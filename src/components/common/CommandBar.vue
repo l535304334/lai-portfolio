@@ -106,6 +106,12 @@ function onGlobalKeyDown(e: KeyboardEvent) {
   if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
     e.preventDefault()
     toggleBar()
+    return
+  }
+  // Esc 全局关闭：不依赖输入框焦点（对话框语义 + 焦点未落定的竞态）
+  if (e.key === 'Escape' && isOpen.value) {
+    e.preventDefault()
+    close()
   }
 }
 

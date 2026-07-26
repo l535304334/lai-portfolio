@@ -160,11 +160,20 @@ await page.emulateMedia({ colorScheme: 'dark' })
 await page.screenshot({ path: path.join(SHOT_DIR, 'home-1280.png') })
 
 // ⌘K 命令栏：Ctrl+K 唤起 + esc 关闭 + Nav 键位帽存在
+// waitFor 确定性等待（Vue Transition 挂载/卸载非同步，isVisible/isHidden 即时读取会竞态）
 await page.keyboard.press('Control+KeyK')
-const cmdbarOpen = await page.locator('[aria-label="命令栏导航"]').isVisible().catch(() => false)
+const cmdbarOpen = await page
+  .locator('[aria-label="命令栏导航"]')
+  .waitFor({ state: 'visible', timeout: 3000 })
+  .then(() => true)
+  .catch(() => false)
 assert(cmdbarOpen, 'Ctrl+K 唤起 CommandBar')
 await page.keyboard.press('Escape')
-const cmdbarClosed = await page.locator('[aria-label="命令栏导航"]').isHidden().catch(() => true)
+const cmdbarClosed = await page
+  .locator('[aria-label="命令栏导航"]')
+  .waitFor({ state: 'hidden', timeout: 3000 })
+  .then(() => true)
+  .catch(() => false)
 assert(cmdbarClosed, 'esc 关闭 CommandBar')
 const cmdkHint = await page.locator('.nav__cmdk').isVisible().catch(() => false)
 assert(cmdkHint, 'NavBar ⌘K 键位帽可见（可发现性）')

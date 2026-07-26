@@ -362,12 +362,19 @@ const { target: skillsCurrentFocus } = useScrollReveal()
   grid-template-columns: 1fr;
 }
 
+/* 窄屏单列：2 列下 340px 内放不下最长的 nowrap chip（门禁 375px 溢出回归） */
 .skills__small-grid {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: 1fr;
 }
 
 .skills__wide-grid {
   grid-template-columns: 1fr;
+}
+
+@media (min-width: 480px) {
+  .skills__small-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (min-width: 768px) {
@@ -391,6 +398,7 @@ const { target: skillsCurrentFocus } = useScrollReveal()
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0; /* 允许 grid 列收缩，长 chip 不得撑破容器 */
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);

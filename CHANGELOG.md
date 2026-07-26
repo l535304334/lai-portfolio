@@ -38,6 +38,14 @@
 
 - 项目详情页与面试卡片的破损渲染（v4-era 组件消费 7 个已删除的 CSS 变量，声明整条静默失效）
 - v3.5 P2-1（Footer 字体 CLS）与 P2-2（Amber 按钮对比度）两项遗留债务
+- 发布门禁首轮实测抓出并根治：Skills 375px 横向溢出（小卡网格窄屏单列 + `min-width: 0`）；CommandBar Esc 关闭依赖输入框焦点的竞态（改全局 Escape 监听）
+- release-gate-v4 开合断言改 `waitFor` 确定性等待（消除 Vue Transition 竞态误报）
+
+### Added（发布收尾增量）
+
+- **面试页每题锚点**：`#分类slug-qN` 深链自动展开并定位；每题 summary 内直达链接（可分享 URL，ROADMAP v4.1 #3 提前落地）
+- README 徽章行（version / Vue / TypeScript / release-gate / license）
+- 验收数据回填：typecheck 0 错误 · build 3.21s（主包 gzip 47.21KB）· og 图生成 · 门禁 **111/111**
 
 ### Docs（v4.0.0 文档体系重构）
 

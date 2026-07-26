@@ -28,3 +28,6 @@ release-gate-test.mjs
 # 测试产物与本地上传目录（本地生成，不提交）
 test-results/
 .uploads/
+
+# 本地 MCP 工具配置（不提交）
+.mcp.json

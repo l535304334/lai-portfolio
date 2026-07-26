@@ -1,5 +1,7 @@
 # Portfolio v4.0.0 «Dossier · 工程档案»
 
+![version](https://img.shields.io/badge/version-4.0.0-d97706) ![vue](https://img.shields.io/badge/Vue-3.5-42b883) ![typescript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![gate](https://img.shields.io/badge/release--gate-Playwright-2ead33) ![license](https://img.shields.io/badge/license-All%20Rights%20Reserved-0a0a0a)
+
 > **面向考研复试导师与校招面试官的软件工程学生技术作品集网站。**
 >
 > 设计哲学：**Claim less, prove more.（少主张，多证据。）**

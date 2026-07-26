@@ -8,6 +8,16 @@
 import type { Metric } from './content'
 import type { DecisionContent } from './decision'
 
+/** 项目复盘三栏数据 — 从 frontmatter.retrospective 解析 */
+export interface Retrospective {
+  /** 做得好的（success 语义色） */
+  done: string[]
+  /** 可以改进的（warning 语义色） */
+  improve: string[]
+  /** 学到的（info 语义色） */
+  learned: string[]
+}
+
 /** 首页项目摘要 — 从 frontmatter 提取，无 HTML */
 export interface ProjectSummary {
   slug: string
@@ -45,4 +55,7 @@ export interface ProjectContent {
   html: string
   /** 技术决策记录（按 slug 匹配 decisions/*.md，可选） */
   decision?: DecisionContent
+  /** 项目复盘三栏（从 frontmatter.retrospective 解析，可选）
+   * 存在时用 RetrospectiveSection 结构化渲染，不存在时复盘内容留在 Markdown body */
+  retrospective?: Retrospective
 }

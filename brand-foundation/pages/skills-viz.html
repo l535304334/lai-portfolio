@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skills 能力可视化重构 — Phase 5</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="relative min-h-screen">
+      <style>
+        /* ===== Scroll Reveal ===== */
+        @keyframes reveal-up {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .reveal { opacity: 0; }
+        .reveal.revealed {
+          animation: reveal-up 500ms var(--lai-ease-out) forwards;
+        }
+
+        /* ===== Noise Overlay ===== */
+        .noise-overlay {
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          opacity: var(--lai-noise-opacity);
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          background-repeat: repeat;
+        }
+
+        /* ===== Typography ===== */
+        .eyebrow {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-muted-foreground);
+        }
+        .page-title {
+          margin-top: 16px;
+          font-family: var(--lai-font-sans);
+          font-size: 40px;
+          font-weight: 600;
+          letter-spacing: -0.025em;
+          line-height: 1.1;
+          color: var(--lai-foreground);
+        }
+        .page-subtitle {
+          margin-top: 16px;
+          font-size: 18px;
+          line-height: 1.5;
+          color: var(--lai-muted-foreground);
+          max-width: 560px;
+        }
+        .section { margin-top: 80px; }
+        .section-label-amber {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-primary);
+        }
+        .section-title {
+          margin-top: 12px;
+          font-family: var(--lai-font-sans);
+          font-size: 30px;
+          font-weight: 600;
+          letter-spacing: -0.02em;
+          color: var(--lai-foreground);
+        }
+        .section-subtitle {
+          margin-top: 8px;
+          font-size: 14px;
+          color: var(--lai-muted-foreground);
+        }
+
+        /* ===== Legend ===== */
+        .legend {
+          margin-top: 20px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 20px;
+          align-items: center;
+        }
+        .legend-item {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .legend-desc {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+
+        /* ===== Capability Card ===== */
+        .cap-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          padding: 24px;
+          box-shadow: inset 0 1px 0 rgba(0,0,0,0.03), inset 0 -1px 0 rgba(0,0,0,0.03);
+        }
+        .cap-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .cap-title-group {
+          display: flex;
+          align-items: baseline;
+          gap: 8px;
+        }
+        .cap-name {
+          font-family: var(--lai-font-sans);
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+        }
+        .cap-count {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+        .cap-level {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          padding: 2px 8px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-sm);
+          color: var(--lai-muted-foreground);
+          white-space: nowrap;
+        }
+        .cap-level-beginner {
+          border-style: dashed;
+          opacity: 0.75;
+        }
+        .cap-bar {
+          margin-top: 16px;
+          height: 4px;
+          background: var(--lai-muted);
+          border-radius: var(--lai-radius-sm);
+          overflow: hidden;
+        }
+        .cap-bar-fill {
+          height: 100%;
+          border-radius: var(--lai-radius-sm);
+        }
+        .cap-tags {
+          margin-top: 16px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+
+        /* ===== Tags ===== */
+        .tag {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          padding: 3px 8px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-sm);
+          color: var(--lai-muted-foreground);
+          line-height: 1.4;
+          white-space: nowrap;
+        }
+        .tag-mastery {
+          border-color: var(--lai-primary);
+          color: var(--lai-primary);
+        }
+        .tag-proficient {
+          border-color: var(--lai-border);
+          color: var(--lai-muted-foreground);
+        }
+        .tag-beginner {
+          border-style: dashed;
+          border-color: var(--lai-border);
+          color: var(--lai-muted-foreground);
+          opacity: 0.65;
+        }
+
+        /* ===== Timeline ===== */
+        .timeline {
+          position: relative;
+          padding-top: 4px;
+        }
+        .timeline-line {
+          position: absolute;
+          top: 11px;
+          left: 12.5%;
+          right: 12.5%;
+          height: 2px;
+          background: var(--lai-border);
+        }
+        .timeline-grid {
+          position: relative;
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+        }
+        .timeline-node {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        .node-circle {
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          background: var(--lai-background);
+          border: 2px solid var(--lai-border);
+          position: relative;
+          z-index: 1;
+        }
+        .node-circle-current {
+          background: var(--lai-primary);
+          border-color: var(--lai-primary);
+        }
+        .node-date {
+          margin-top: 16px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+        .node-name {
+          margin-top: 6px;
+          font-size: 14px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+        }
+        .node-tech {
+          margin-top: 6px;
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          line-height: 1.5;
+        }
+        .node-tech-current {
+          color: var(--lai-primary);
+        }
+
+        /* ===== Evidence Card ===== */
+        .evidence-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          padding: 24px;
+          box-shadow: inset 0 1px 0 rgba(0,0,0,0.03), inset 0 -1px 0 rgba(0,0,0,0.03);
+        }
+        .evidence-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .evidence-title-group {
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+        }
+        .evidence-name {
+          font-family: var(--lai-font-sans);
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+        }
+        .evidence-stage {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+        .evidence-time {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          white-space: nowrap;
+        }
+        .evidence-tags {
+          margin-top: 12px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .evidence-problem {
+          margin-top: 16px;
+          padding-top: 16px;
+          border-top: 1px solid var(--lai-border);
+        }
+        .evidence-problem-label {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          color: var(--lai-muted-foreground);
+        }
+        .evidence-problem-desc {
+          margin-top: 6px;
+          font-size: 14px;
+          line-height: 1.6;
+          color: var(--lai-foreground);
+        }
+
+        /* ===== Learning ===== */
+        .learning-row {
+          display: flex;
+          align-items: baseline;
+          gap: 12px;
+        }
+        .learning-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: var(--lai-primary);
+          flex-shrink: 0;
+        }
+        .learning-direction {
+          font-size: 16px;
+          color: var(--lai-foreground);
+        }
+        .learning-desc {
+          font-size: 14px;
+          color: var(--lai-muted-foreground);
+        }
+
+        /* ===== Footer ===== */
+        .section-footer {
+          margin-top: 64px;
+          padding-top: 32px;
+          border-top: 1px solid var(--lai-border);
+          text-align: center;
+        }
+        .footer-text {
+          font-family: var(--lai-font-mono);
+          font-size: 14px;
+          color: var(--lai-muted-foreground);
+        }
+
+        /* ===== Responsive: Timeline on mobile ===== */
+        @media (max-width: 767px) {
+          .timeline-line { display: none; }
+          .timeline-grid {
+            grid-template-columns: 1fr;
+            gap: 0;
+          }
+          .timeline-node {
+            flex-direction: row;
+            align-items: flex-start;
+            text-align: left;
+            gap: 12px;
+            padding-bottom: 24px;
+            position: relative;
+          }
+          .timeline-node:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 20px;
+            bottom: 4px;
+            width: 2px;
+            background: var(--lai-border);
+          }
+          .node-date { margin-top: 0; }
+          .node-name { margin-top: 2px; }
+          .node-tech { margin-top: 2px; }
+        }
+      </style>
+
+      <noscript>
+        <style>.reveal { opacity: 1 !important; animation: none !important; }</style>
+      </noscript>
+
+      <!-- Noise texture overlay (decorative) -->
+      <div aria-hidden="true" class="noise-overlay"></div>
+
+      <!-- Page container -->
+      <div class="relative z-10 mx-auto" style="max-width:880px;padding:80px 24px 32px;">
+
+        <!-- ===== Section 1: Header ===== -->
+        <section class="reveal" data-reveal-delay="0">
+          <p class="eyebrow">// 技术能力</p>
+          <h1 class="page-title">能力矩阵</h1>
+          <p class="page-subtitle">技术栈 · 成长轨迹 · 项目证据 — 能力不只是知道，更是做到</p>
+        </section>
+
+        <!-- ===== Section 2: Capability Matrix ===== -->
+        <section class="reveal section" data-reveal-delay="80">
+          <p class="section-label-amber">// 能力深度</p>
+          <h2 class="section-title">技术栈深度</h2>
+
+          <div class="legend">
+            <div class="legend-item">
+              <span class="tag tag-mastery">主力使用</span>
+              <span class="legend-desc">日常开发主力</span>
+            </div>
+            <div class="legend-item">
+              <span class="tag tag-proficient">项目实战</span>
+              <span class="legend-desc">项目中用过</span>
+            </div>
+            <div class="legend-item">
+              <span class="tag tag-beginner">学习中</span>
+              <span class="legend-desc">基础应用</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2" style="margin-top:32px;gap:16px;">
+            <!-- Card 1: 后端开发 -->
+            <div class="cap-card">
+              <div class="cap-header">
+                <div class="cap-title-group">
+                  <span class="cap-name">后端开发</span>
+                  <span class="cap-count">9 项</span>
+                </div>
+                <span class="cap-level">项目实战</span>
+              </div>
+              <div class="cap-bar">
+                <div class="cap-bar-fill" style="width:70%;background:var(--lai-foreground);"></div>
+              </div>
+              <div class="cap-tags">
+                <span class="tag tag-mastery">Spring Boot 3</span>
+                <span class="tag tag-mastery">Redis</span>
+                <span class="tag tag-mastery">MySQL</span>
+                <span class="tag tag-proficient">Java 17</span>
+                <span class="tag tag-proficient">MyBatis-Plus</span>
+                <span class="tag tag-proficient">Redisson</span>
+                <span class="tag tag-beginner">JWT</span>
+                <span class="tag tag-beginner">Spring Security</span>
+                <span class="tag tag-beginner">Knife4j</span>
+              </div>
+            </div>
+
+            <!-- Card 2: 前端开发 -->
+            <div class="cap-card">
+              <div class="cap-header">
+                <div class="cap-title-group">
+                  <span class="cap-name">前端开发</span>
+                  <span class="cap-count">8 项</span>
+                </div>
+                <span class="cap-level">项目实战</span>
+              </div>
+              <div class="cap-bar">
+                <div class="cap-bar-fill" style="width:70%;background:var(--lai-foreground);"></div>
+              </div>
+              <div class="cap-tags">
+                <span class="tag tag-mastery">Vue 3</span>
+                <span class="tag tag-mastery">TypeScript</span>
+                <span class="tag tag-proficient">React 18</span>
+                <span class="tag tag-proficient">Vite</span>
+                <span class="tag tag-proficient">Element Plus</span>
+                <span class="tag tag-beginner">ECharts</span>
+                <span class="tag tag-beginner">Zustand</span>
+                <span class="tag tag-beginner">Pinia</span>
+              </div>
+            </div>
+
+            <!-- Card 3: 小程序 & 跨端 -->
+            <div class="cap-card">
+              <div class="cap-header">
+                <div class="cap-title-group">
+                  <span class="cap-name">小程序 &amp; 跨端</span>
+                  <span class="cap-count">4 项</span>
+                </div>
+                <span class="cap-level cap-level-beginner">学习中</span>
+              </div>
+              <div class="cap-bar">
+                <div class="cap-bar-fill" style="width:40%;background:var(--lai-muted-foreground);"></div>
+              </div>
+              <div class="cap-tags">
+                <span class="tag tag-proficient">Taro 4</span>
+                <span class="tag tag-proficient">微信小程序</span>
+                <span class="tag tag-beginner">微信云开发</span>
+                <span class="tag tag-beginner">Serverless</span>
+              </div>
+            </div>
+
+            <!-- Card 4: 工具 & 运维 -->
+            <div class="cap-card">
+              <div class="cap-header">
+                <div class="cap-title-group">
+                  <span class="cap-name">工具 &amp; 运维</span>
+                  <span class="cap-count">8 项</span>
+                </div>
+                <span class="cap-level">项目实战</span>
+              </div>
+              <div class="cap-bar">
+                <div class="cap-bar-fill" style="width:70%;background:var(--lai-foreground);"></div>
+              </div>
+              <div class="cap-tags">
+                <span class="tag tag-proficient">Docker</span>
+                <span class="tag tag-proficient">Git</span>
+                <span class="tag tag-proficient">Nginx</span>
+                <span class="tag tag-proficient">Vitest</span>
+                <span class="tag tag-beginner">Docker Compose</span>
+                <span class="tag tag-beginner">GitHub Actions</span>
+                <span class="tag tag-beginner">Playwright</span>
+                <span class="tag tag-beginner">ESLint</span>
+              </div>
+            </div>
+
+            <!-- Card 5: AI 工程化 -->
+            <div class="cap-card">
+              <div class="cap-header">
+                <div class="cap-title-group">
+                  <span class="cap-name">AI 工程化</span>
+                  <span class="cap-count">4 项</span>
+                </div>
+                <span class="cap-level cap-level-beginner">学习中</span>
+              </div>
+              <div class="cap-bar">
+                <div class="cap-bar-fill" style="width:40%;background:var(--lai-muted-foreground);"></div>
+              </div>
+              <div class="cap-tags">
+                <span class="tag tag-proficient">DeepSeek API</span>
+                <span class="tag tag-proficient">Prompt Engineering</span>
+                <span class="tag tag-beginner">AI 辅助开发</span>
+                <span class="tag tag-beginner">SSE 流式响应</span>
+              </div>
+            </div>
+
+            <!-- Card 6: 软件工程实践 -->
+            <div class="cap-card">
+              <div class="cap-header">
+                <div class="cap-title-group">
+                  <span class="cap-name">软件工程实践</span>
+                  <span class="cap-count">6 项</span>
+                </div>
+                <span class="cap-level">项目实战</span>
+              </div>
+              <div class="cap-bar">
+                <div class="cap-bar-fill" style="width:70%;background:var(--lai-foreground);"></div>
+              </div>
+              <div class="cap-tags">
+                <span class="tag tag-mastery">分布式锁</span>
+                <span class="tag tag-mastery">状态机设计</span>
+                <span class="tag tag-proficient">事件溯源</span>
+                <span class="tag tag-proficient">评分算法</span>
+                <span class="tag tag-beginner">安全加固</span>
+                <span class="tag tag-beginner">技术文档</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 3: Growth Timeline ===== -->
+        <section class="reveal section" data-reveal-delay="160">
+          <p class="section-label-amber">// 成长轨迹</p>
+          <h2 class="section-title">学习路线</h2>
+
+          <div class="timeline" style="margin-top:32px;">
+            <div class="timeline-line"></div>
+            <div class="timeline-grid">
+              <!-- Node 1 -->
+              <div class="timeline-node">
+                <div class="node-circle"></div>
+                <div class="node-date">2026.05</div>
+                <div class="node-name">基础入门</div>
+                <div class="node-tech">Vanilla JS · CSS 设计令牌</div>
+              </div>
+              <!-- Node 2 -->
+              <div class="timeline-node">
+                <div class="node-circle"></div>
+                <div class="node-date">2026.06</div>
+                <div class="node-name">前端工程化</div>
+                <div class="node-tech">React · TypeScript · Taro · 云开发</div>
+              </div>
+              <!-- Node 3 -->
+              <div class="timeline-node">
+                <div class="node-circle"></div>
+                <div class="node-date">2026.07</div>
+                <div class="node-name">后端与分布式</div>
+                <div class="node-tech">Spring Boot · Java · Redis · Docker</div>
+              </div>
+              <!-- Node 4 (Current) -->
+              <div class="timeline-node">
+                <div class="node-circle node-circle-current"></div>
+                <div class="node-date">现在</div>
+                <div class="node-name">深入与备考</div>
+                <div class="node-tech node-tech-current">分布式深入 · 计算机基础 · 考研</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 4: Project Evidence ===== -->
+        <section class="reveal section" data-reveal-delay="240">
+          <p class="section-label-amber">// 项目证据</p>
+          <h2 class="section-title">技术落地</h2>
+          <p class="section-subtitle">技术栈不是简历关键词，而是解决实际问题的工具</p>
+
+          <div class="flex flex-col" style="margin-top:32px;gap:16px;">
+            <!-- Evidence 1 -->
+            <div class="evidence-card">
+              <div class="evidence-header">
+                <div class="evidence-title-group">
+                  <span class="evidence-name">医学考试刷题系统</span>
+                  <span class="evidence-stage">阶段 01</span>
+                </div>
+                <span class="evidence-time">2026.05</span>
+              </div>
+              <div class="evidence-tags">
+                <span class="tag tag-mastery">Vanilla JS</span>
+                <span class="tag tag-mastery">CSS</span>
+                <span class="tag tag-mastery">SM-2 算法</span>
+                <span class="tag tag-mastery">localStorage</span>
+              </div>
+              <div class="evidence-problem">
+                <p class="evidence-problem-label">解决的问题</p>
+                <p class="evidence-problem-desc">用单文件实现间隔复习算法，浏览器本地存储题库，无后端依赖</p>
+              </div>
+            </div>
+
+            <!-- Evidence 2 -->
+            <div class="evidence-card">
+              <div class="evidence-header">
+                <div class="evidence-title-group">
+                  <span class="evidence-name">两地书 Love</span>
+                  <span class="evidence-stage">阶段 02</span>
+                </div>
+                <span class="evidence-time">2026.06</span>
+              </div>
+              <div class="evidence-tags">
+                <span class="tag tag-mastery">Taro</span>
+                <span class="tag tag-mastery">TypeScript</span>
+                <span class="tag tag-mastery">微信云开发</span>
+                <span class="tag tag-mastery">DeepSeek API</span>
+                <span class="tag tag-mastery">SSE</span>
+              </div>
+              <div class="evidence-problem">
+                <p class="evidence-problem-label">解决的问题</p>
+                <p class="evidence-problem-desc">Serverless 架构免服务器运维，AI 生成情感文案，SSE 流式响应降低首字延迟</p>
+              </div>
+            </div>
+
+            <!-- Evidence 3 -->
+            <div class="evidence-card">
+              <div class="evidence-header">
+                <div class="evidence-title-group">
+                  <span class="evidence-name">江南出行</span>
+                  <span class="evidence-stage">阶段 03</span>
+                </div>
+                <span class="evidence-time">2026.07</span>
+              </div>
+              <div class="evidence-tags">
+                <span class="tag tag-mastery">Spring Boot</span>
+                <span class="tag tag-mastery">Redis</span>
+                <span class="tag tag-mastery">二阶分布式锁</span>
+                <span class="tag tag-mastery">Docker</span>
+                <span class="tag tag-mastery">Vue 3</span>
+              </div>
+              <div class="evidence-problem">
+                <p class="evidence-problem-label">解决的问题</p>
+                <p class="evidence-problem-desc">二阶分布式锁解决 100 订单 × 20 司机并发超卖，Docker 容器化保证环境一致</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 5: Learning Now ===== -->
+        <section class="reveal section" data-reveal-delay="320">
+          <p class="section-label-amber">// 持续学习</p>
+          <h2 class="section-title">当前学习</h2>
+
+          <div class="flex flex-col" style="margin-top:32px;gap:16px;max-width:576px;">
+            <div class="learning-row">
+              <span class="learning-dot"></span>
+              <div>
+                <span class="learning-direction">分布式系统设计</span>
+                <span class="learning-desc"> — 一致性协议、共识算法（Raft/Paxos）</span>
+              </div>
+            </div>
+            <div class="learning-row">
+              <span class="learning-dot"></span>
+              <div>
+                <span class="learning-direction">考研计算机基础</span>
+                <span class="learning-desc"> — 数据结构、操作系统、计算机网络</span>
+              </div>
+            </div>
+            <div class="learning-row">
+              <span class="learning-dot"></span>
+              <div>
+                <span class="learning-direction">TypeScript 高级类型</span>
+                <span class="learning-desc"> — 类型体操、条件类型、模板字面量类型</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 6: Footer ===== -->
+        <footer class="reveal section-footer" data-reveal-delay="400">
+          <p class="footer-text">技术栈是工具，解决问题才是能力</p>
+        </footer>
+      </div>
+
+      <script>
+        (function() {
+          var reveals = document.querySelectorAll('.reveal');
+          if (!('IntersectionObserver' in window)) {
+            reveals.forEach(function(el) { el.classList.add('revealed'); });
+            return;
+          }
+          var observer = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+              if (entry.isIntersecting) {
+                var delay = entry.target.getAttribute('data-reveal-delay') || 0;
+                entry.target.style.animationDelay = delay + 'ms';
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+          reveals.forEach(function(el) { observer.observe(el); });
+          setTimeout(function() {
+            reveals.forEach(function(el) {
+              if (!el.classList.contains('revealed')) {
+                el.classList.add('revealed');
+              }
+            });
+          }, 3000);
+        })();
+      </script>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

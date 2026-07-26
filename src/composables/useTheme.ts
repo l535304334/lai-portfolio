@@ -37,7 +37,29 @@ let listenerAttached = false
 
 function applyTheme() {
   if (typeof document === 'undefined') return
-  document.documentElement.setAttribute('data-theme', resolved.value)
+  const root = document.documentElement
+
+  // View Transitions API — 平滑主题切换（渐进增强）
+  // 支持的浏览器：Chrome 111+ / Edge 111+ / Safari 18+；其他浏览器直接设置属性
+  const supportsVT = typeof (document as Document & {
+    startViewTransition?: unknown
+  }).startViewTransition === 'function'
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  if (supportsVT && !prefersReducedMotion) {
+    ;(
+      document as Document & {
+        startViewTransition: (cb: () => void) => void
+      }
+    ).startViewTransition(() => {
+      root.setAttribute('data-theme', resolved.value)
+    })
+  } else {
+    root.setAttribute('data-theme', resolved.value)
+  }
 }
 
 function ensureListener() {

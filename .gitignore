@@ -24,3 +24,7 @@ release-gate-test.mjs
 
 # TypeScript 增量构建缓存（tsconfig.json incremental: true 生成，不提交）
 *.tsbuildinfo
+
+# 测试产物与本地上传目录（本地生成，不提交）
+test-results/
+.uploads/

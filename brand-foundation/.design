@@ -1,0 +1,250 @@
+{
+  "data": [
+    {
+      "id": "page-logo-mark",
+      "title": "品牌符号探索",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784557320000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/logo-mark.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-brand-statement",
+      "title": "品牌主张",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784557320000,
+      "canvasData": {
+        "x": 620,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/brand-statement.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-amber-system",
+      "title": "Amber 品牌时刻",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784557320000,
+      "canvasData": {
+        "x": 1240,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/amber-system.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-signature-motion",
+      "title": "Signature Animation",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784557320000,
+      "canvasData": {
+        "x": 1860,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/signature-motion.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-hero-redesign",
+      "title": "Hero 重构 — Phase 1",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784643720000,
+      "canvasData": {
+        "x": 0,
+        "y": 925,
+        "group": 1
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/hero-redesign.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-home-narrative",
+      "title": "首页叙事重构 — Phase 2",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784728920000,
+      "canvasData": {
+        "x": 620,
+        "y": 925,
+        "group": 1
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/home-narrative.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-detail-climax",
+      "title": "项目详情高潮重构 — Phase 3",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784815320000,
+      "canvasData": {
+        "x": 1240,
+        "y": 900,
+        "group": 1
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/detail-climax.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-about-profile",
+      "title": "关于页人物画像重构 — Phase 4",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784901720000,
+      "canvasData": {
+        "x": 1860,
+        "y": 900,
+        "group": 1
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/about-profile.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-skills-viz",
+      "title": "Skills 能力可视化重构 — Phase 5",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1784988120000,
+      "canvasData": {
+        "x": 0,
+        "y": 1800,
+        "group": 2
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/skills-viz.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-resume-redesign",
+      "title": "Resume 重构 — Phase 6",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785074520000,
+      "canvasData": {
+        "x": 620,
+        "y": 1800,
+        "group": 2
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/resume-redesign.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-interview-redesign",
+      "title": "Interview 重构 — Phase 6",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785074520000,
+      "canvasData": {
+        "x": 1240,
+        "y": 1800,
+        "group": 2
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/interview-redesign.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-motion-system",
+      "title": "Motion System 升级 — Phase 7",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785160920000,
+      "canvasData": {
+        "x": 1860,
+        "y": 1800,
+        "group": 2
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/motion-system.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-brand-system",
+      "title": "Brand System 落地 — Phase 8",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785247320000,
+      "canvasData": {
+        "x": 0,
+        "y": 2700,
+        "group": 3
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/brand-system.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-interaction-system",
+      "title": "Interaction System 升级 — Phase 9",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785333720000,
+      "canvasData": {
+        "x": 620,
+        "y": 2700,
+        "group": 3
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/interaction-system.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "page-emotional-design",
+      "title": "Emotional Design 强化 — Phase 10",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785420120000,
+      "canvasData": {
+        "x": 1240,
+        "y": 2700,
+        "group": 3
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/emotional-design.html",
+        "interactions": []
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": false,
+    "deviceType": "desktop",
+    "projectName": "品牌基建 — Portfolio Phase 0",
+    "visualEditorEnabled": true
+  }
+}

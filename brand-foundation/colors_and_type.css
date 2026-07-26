@@ -1,0 +1,110 @@
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}

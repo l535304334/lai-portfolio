@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>品牌符号探索</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  --lai-secondary: rgba(10, 10, 10, 0.06);
+  --lai-secondary-foreground: #0a0a0a;
+
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  --lai-secondary: rgba(250, 250, 250, 0.06);
+  --lai-secondary-foreground: #fafafa;
+
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-secondary: var(--lai-secondary);
+    --color-secondary-foreground: var(--lai-secondary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-secondary { background-color: var(--lai-secondary); }
+      .text-secondary { color: var(--lai-secondary); }
+      .border-secondary { border-color: var(--lai-secondary); }
+      .ring-secondary { --tw-ring-color: var(--lai-secondary); }
+      .bg-secondary-foreground { background-color: var(--lai-secondary-foreground); }
+      .text-secondary-foreground { color: var(--lai-secondary-foreground); }
+      .border-secondary-foreground { border-color: var(--lai-secondary-foreground); }
+      .ring-secondary-foreground { --tw-ring-color: var(--lai-secondary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <style>
+      .lai-noise-overlay {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: var(--lai-noise-opacity);
+        background-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="160"%3E%3Cfilter id="n"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="160" height="160" filter="url(%23n)"/%3E%3C/svg%3E');
+        z-index: 0;
+      }
+      .lai-tag {
+        font-family: var(--lai-font-mono);
+        font-size: 11px;
+        padding: 3px 8px;
+        border: 1px solid var(--lai-border);
+        border-radius: var(--lai-radius-sm);
+        background: var(--lai-muted);
+        color: var(--lai-muted-foreground);
+        letter-spacing: 0.02em;
+        line-height: 1.4;
+      }
+      .lai-logo-cell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 148px;
+        border-radius: var(--lai-radius-md);
+        background: var(--lai-background);
+        border: 1px solid var(--lai-border);
+      }
+      .lai-candidate-card {
+        border: 1px solid var(--lai-border);
+        border-radius: var(--lai-radius-lg);
+        background: var(--lai-card);
+        box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .lai-principle-row {
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        gap: 24px;
+        align-items: start;
+        padding: 24px 0;
+        border-top: 1px solid var(--lai-border);
+      }
+    </style>
+    <main class="relative" style="min-height:100vh">
+      <!-- 噪点纹理叠层 -->
+      <div class="lai-noise-overlay" aria-hidden="true"></div>
+
+      <div class="relative mx-auto w-full" style="z-index:1;max-width:1120px;padding:72px 32px 64px">
+
+        <!-- ============ Section 1: Header ============ -->
+        <section style="margin-bottom:80px">
+          <div style="display:flex;flex-direction:column;gap:18px">
+            <span style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-muted-foreground);letter-spacing:0.18em;text-transform:uppercase">Portfolio Phase 0 — Brand Foundation</span>
+            <h1 style="font-family:var(--lai-font-sans);font-size:clamp(48px,7vw,84px);font-weight:500;line-height:1.0;letter-spacing:-0.045em;color:var(--lai-foreground);margin:0">品牌符号探索</h1>
+            <p style="font-family:var(--lai-font-mono);font-size:14px;color:var(--lai-muted-foreground);letter-spacing:0.02em;margin:0">Brand Mark Exploration — Portfolio Phase 0</p>
+            <div style="height:1px;width:100%;background:var(--lai-border);margin-top:6px"></div>
+            <p style="font-family:var(--lai-font-sans);font-size:16px;color:var(--lai-foreground);line-height:1.7;max-width:620px;margin:0;opacity:0.85">为赖睿轩个人作品集定义标志性视觉符号，建立品牌识别度</p>
+          </div>
+        </section>
+
+        <!-- ============ Section 2: Logo 候选网格 ============ -->
+        <section style="margin-bottom:80px">
+          <div style="display:flex;align-items:baseline;gap:16px;margin-bottom:28px">
+            <span style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-muted-foreground);letter-spacing:0.12em">01</span>
+            <h2 style="font-family:var(--lai-font-sans);font-size:28px;font-weight:500;letter-spacing:-0.02em;color:var(--lai-foreground);margin:0">候选方案</h2>
+            <span style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-muted-foreground);margin-left:auto;letter-spacing:0.05em">4 directions</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2" style="gap:32px">
+
+            <!-- 候选 A: 斜切方块 Beveled Block -->
+            <article class="lai-candidate-card">
+              <div class="lai-logo-cell">
+                <div style="width:76px;height:76px;background:var(--lai-foreground);border-radius:var(--lai-radius-md);box-shadow:var(--lai-inset-bevel-strong),var(--lai-inset-ring);display:flex;align-items:center;justify-content:center">
+                  <span style="font-family:var(--lai-font-sans);font-size:42px;font-weight:500;color:var(--lai-background);line-height:1;letter-spacing:-0.04em">L</span>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div style="display:flex;align-items:baseline;gap:10px">
+                  <h3 style="font-family:var(--lai-font-sans);font-size:18px;font-weight:600;color:var(--lai-foreground);margin:0;letter-spacing:-0.01em">斜切方块</h3>
+                  <span style="font-family:var(--lai-font-mono);font-size:13px;color:var(--lai-muted-foreground)">Beveled Block</span>
+                </div>
+                <p style="font-family:var(--lai-font-sans);font-size:14px;color:var(--lai-muted-foreground);line-height:1.65;margin:0">呼应 Kimi 双内阴影工业材质，方块代表工程基石，斜切建立切削感</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <span class="lai-tag">Navbar</span>
+                <span class="lai-tag">Favicon</span>
+              </div>
+            </article>
+
+            <!-- 候选 B: 几何字母 Geometric L -->
+            <article class="lai-candidate-card">
+              <div class="lai-logo-cell">
+                <div style="position:relative;width:64px;height:76px">
+                  <div style="position:absolute;left:0;top:0;width:18px;height:76px;background:var(--lai-foreground);border-radius:var(--lai-radius-sm)"></div>
+                  <div style="position:absolute;left:0;bottom:0;width:60px;height:9px;background:var(--lai-foreground);border-radius:var(--lai-radius-sm)"></div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div style="display:flex;align-items:baseline;gap:10px">
+                  <h3 style="font-family:var(--lai-font-sans);font-size:18px;font-weight:600;color:var(--lai-foreground);margin:0;letter-spacing:-0.01em">几何字母</h3>
+                  <span style="font-family:var(--lai-font-mono);font-size:13px;color:var(--lai-muted-foreground)">Geometric L</span>
+                </div>
+                <p style="font-family:var(--lai-font-sans);font-size:14px;color:var(--lai-muted-foreground);line-height:1.65;margin:0">极简字母组合，Geist 字体风格，负字距建立紧凑精密感</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <span class="lai-tag">Navbar</span>
+                <span class="lai-tag">Footer</span>
+              </div>
+            </article>
+
+            <!-- 候选 C: 光斑字母 Amber Glow -->
+            <article class="lai-candidate-card">
+              <div class="lai-logo-cell" style="background:var(--lai-foreground);position:relative;overflow:hidden">
+                <div style="position:absolute;width:84px;height:84px;border-radius:50%;background:rgba(217,119,6,0.10);box-shadow:0 0 24px rgba(217,119,6,0.4),0 0 48px rgba(217,119,6,0.22)"></div>
+                <span style="position:relative;font-family:var(--lai-font-sans);font-size:54px;font-weight:500;color:var(--lai-background);line-height:1;letter-spacing:-0.04em">L</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div style="display:flex;align-items:baseline;gap:10px">
+                  <h3 style="font-family:var(--lai-font-sans);font-size:18px;font-weight:600;color:var(--lai-foreground);margin:0;letter-spacing:-0.01em">光斑字母</h3>
+                  <span style="font-family:var(--lai-font-mono);font-size:13px;color:var(--lai-muted-foreground)">Amber Glow</span>
+                </div>
+                <p style="font-family:var(--lai-font-sans);font-size:14px;color:var(--lai-muted-foreground);line-height:1.65;margin:0">品牌色作为签名元素，Amber 光斑是品牌锚点，深色底增强对比</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <span class="lai-tag">Hero</span>
+                <span class="lai-tag">Loading</span>
+              </div>
+            </article>
+
+            <!-- 候选 D: 注释符号 Comment Mark -->
+            <article class="lai-candidate-card">
+              <div class="lai-logo-cell">
+                <span style="font-family:var(--lai-font-mono);font-size:62px;font-weight:500;color:var(--lai-primary);line-height:1;letter-spacing:-0.02em">//</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div style="display:flex;align-items:baseline;gap:10px">
+                  <h3 style="font-family:var(--lai-font-sans);font-size:18px;font-weight:600;color:var(--lai-foreground);margin:0;letter-spacing:-0.01em">注释符号</h3>
+                  <span style="font-family:var(--lai-font-mono);font-size:13px;color:var(--lai-muted-foreground)">Comment Mark</span>
+                </div>
+                <p style="font-family:var(--lai-font-sans);font-size:14px;color:var(--lai-muted-foreground);line-height:1.65;margin:0">工程师身份标识，代码注释是开发者的签名，// 是最自然的品牌符号</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <span class="lai-tag">Navbar</span>
+                <span class="lai-tag">404</span>
+              </div>
+            </article>
+
+          </div>
+        </section>
+
+        <!-- ============ Section 3: 设计方向 ============ -->
+        <section style="margin-bottom:80px">
+          <div style="display:flex;align-items:baseline;gap:16px;margin-bottom:28px">
+            <span style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-muted-foreground);letter-spacing:0.12em">02</span>
+            <h2 style="font-family:var(--lai-font-sans);font-size:28px;font-weight:500;letter-spacing:-0.02em;color:var(--lai-foreground);margin:0">设计方向</h2>
+          </div>
+
+          <ol style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column">
+            <li class="lai-principle-row">
+              <span style="font-family:var(--lai-font-mono);font-size:13px;color:var(--lai-primary);padding-top:3px;letter-spacing:0.05em">01</span>
+              <p style="font-family:var(--lai-font-sans);font-size:17px;color:var(--lai-foreground);line-height:1.7;margin:0;letter-spacing:-0.005em">品牌符号必须呼应工程师身份 — 不是装饰图形，而是身份标识</p>
+            </li>
+            <li class="lai-principle-row">
+              <span style="font-family:var(--lai-font-mono);font-size:13px;color:var(--lai-primary);padding-top:3px;letter-spacing:0.05em">02</span>
+              <p style="font-family:var(--lai-font-sans);font-size:17px;color:var(--lai-foreground);line-height:1.7;margin:0;letter-spacing:-0.005em">Amber 品牌色在符号中建立锚点 — 光斑、高亮、实色三种用法</p>
+            </li>
+            <li class="lai-principle-row" style="border-bottom:1px solid var(--lai-border)">
+              <span style="font-family:var(--lai-font-mono);font-size:13px;color:var(--lai-primary);padding-top:3px;letter-spacing:0.05em">03</span>
+              <p style="font-family:var(--lai-font-sans);font-size:17px;color:var(--lai-foreground);line-height:1.7;margin:0;letter-spacing:-0.005em">符号必须在小尺寸（16px Favicon）下仍可识别 — 避免过度复杂</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- ============ Section 4: Footer ============ -->
+        <footer style="display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:32px;border-top:1px solid var(--lai-border)">
+          <p style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-muted-foreground);letter-spacing:0.05em;margin:0">Portfolio Phase 0 · 品牌基建</p>
+          <p style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-muted-foreground);letter-spacing:0.05em;margin:0">2026-07-20</p>
+        </footer>
+
+      </div>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

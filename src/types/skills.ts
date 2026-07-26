@@ -32,6 +32,18 @@ export interface SkillCategory {
   colorTier?: SkillColorTier
 }
 
+/** 学习路线阶段（画布 skills-viz.html 结构化对齐） */
+export interface LearningPathStage {
+  /** 日期标签（如 "2026.05"） */
+  date: string
+  /** 阶段标题（如 "基础入门"） */
+  title: string
+  /** 学习焦点（如 "Vanilla JS + CSS 设计令牌"） */
+  focus: string
+  /** 阶段描述 */
+  description: string
+}
+
 /** 技术能力页面内容（单文件 Markdown 渲染） */
 export interface SkillsContent {
   slug: string
@@ -41,6 +53,10 @@ export interface SkillsContent {
   subtitle?: string
   /** 技术栈分类（结构化卡片数据） */
   categories?: SkillCategory[]
+  /** 结构化学习路线 — 存在时用卡片布局，不存在时 fallback 到 html */
+  learningPath?: LearningPathStage[]
+  /** 当前学习要点（结构化数组） */
+  currentFocus?: string[]
   /** Markdown body 渲染后的 HTML（学习路线 + 当前学习） */
   html: string
 }

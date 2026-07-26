@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关于页人物画像重构 — Phase 4</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="relative min-h-screen">
+      <!-- Noise texture overlay (very light) -->
+      <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0" style="background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;); opacity: var(--lai-noise-opacity);"></div>
+
+      <style>
+        @keyframes scroll-reveal {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .reveal { opacity: 0; animation: scroll-reveal 600ms var(--lai-ease-out) forwards; }
+        .reveal-d1 { animation-delay: 120ms; }
+        .reveal-d2 { animation-delay: 240ms; }
+        .reveal-d3 { animation-delay: 360ms; }
+        .reveal-d4 { animation-delay: 480ms; }
+        .reveal-d5 { animation-delay: 600ms; }
+        .reveal-d6 { animation-delay: 720ms; }
+
+        .section-label {
+          font-family: var(--lai-font-mono);
+          font-size: 14px;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          color: var(--lai-primary);
+        }
+        .section-title {
+          margin-top: 8px;
+          font-size: 30px;
+          font-weight: 600;
+          letter-spacing: -0.02em;
+          line-height: 1.2;
+        }
+        .surface-card {
+          border-radius: var(--lai-radius-lg);
+          border: 1px solid var(--lai-border);
+          background: var(--lai-card);
+          box-shadow: var(--lai-inset-bevel), var(--lai-inset-ring);
+          padding: 28px;
+        }
+        .value-num {
+          font-family: var(--lai-font-mono);
+          font-size: 30px;
+          line-height: 1;
+          font-weight: 400;
+          color: var(--lai-border);
+        }
+        .quote-anchor {
+          width: 3px;
+          height: 32px;
+          background: var(--lai-primary);
+          margin: 0 auto 24px;
+        }
+        .fact-label {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          color: var(--lai-muted-foreground);
+        }
+        .fact-value {
+          margin-top: 6px;
+          font-size: 14px;
+          color: var(--lai-foreground);
+        }
+        .trait-num {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          flex-shrink: 0;
+          min-width: 20px;
+        }
+        .trait-title {
+          font-size: 14px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+        }
+        .trait-desc {
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          margin-top: 2px;
+          line-height: 1.6;
+        }
+        .method-arrow {
+          color: var(--lai-primary);
+          font-size: 14px;
+          flex-shrink: 0;
+          font-family: var(--lai-font-mono);
+          min-width: 16px;
+        }
+        .cta-primary {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 20px;
+          background: var(--lai-primary);
+          color: var(--lai-primary-foreground);
+          border-radius: var(--lai-radius-md);
+          font-size: 14px;
+          font-weight: 500;
+          transition: background var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .cta-primary:hover { background: var(--lai-amber-strong); }
+        .cta-ghost {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 20px;
+          background: transparent;
+          color: var(--lai-foreground);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          font-size: 14px;
+          font-weight: 500;
+          transition: border-color var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .cta-ghost:hover { border-color: var(--lai-foreground); }
+
+        @media (max-width: 767px) {
+          .surface-card { padding: 24px; }
+          .section-title { font-size: 26px; }
+        }
+      </style>
+
+      <div class="relative z-10 mx-auto max-w-3xl px-6 md:px-8" style="padding-bottom: 80px;">
+
+        <!-- Section 1: Hero — 我是谁 -->
+        <section class="reveal flex flex-col justify-center items-start" style="min-height: 60vh; padding-top: 80px;">
+          <div style="font-family: var(--lai-font-mono); font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lai-muted-foreground);">// 关于</div>
+          <h1 style="margin-top: 16px; font-size: 48px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1;">我是<span style="color: var(--lai-primary);">赖睿轩</span></h1>
+          <p style="margin-top: 16px; font-size: 20px; color: var(--lai-muted-foreground);">软件工程学生 · 后端开发 · 分布式系统</p>
+          <p style="margin-top: 32px; font-size: 18px; max-width: 42rem; line-height: 1.7; color: var(--lai-foreground);">能独立分析并发调度问题，设计分布式锁方案，用压力测试验证结果。三个完整项目，覆盖客户端存储、AI 工程化、并发控制。</p>
+          <div class="grid grid-cols-2 w-full" style="margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--lai-border); gap: 24px 48px;">
+            <div>
+              <div class="fact-label">教育</div>
+              <div class="fact-value">南昌大学 · 软件工程 · 2023 级</div>
+            </div>
+            <div>
+              <div class="fact-label">方向</div>
+              <div class="fact-value">后端开发 · 分布式系统</div>
+            </div>
+            <div>
+              <div class="fact-label">考研</div>
+              <div class="fact-value">408 计算机科学 · 2027</div>
+            </div>
+            <div>
+              <div class="fact-label">GitHub</div>
+              <div class="fact-value">github.com/l535304334</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Quote — 品牌时刻 -->
+        <section class="reveal reveal-d1 text-center" style="padding: 80px 0;">
+          <div class="quote-anchor"></div>
+          <p style="font-size: 30px; font-style: italic; font-weight: 500; line-height: 1.4; max-width: 42rem; margin-left: auto; margin-right: auto; color: var(--lai-foreground); opacity: 0.9;">在工程实践中学习克制，在理论学习中培养严谨</p>
+          <div style="margin-top: 16px; font-family: var(--lai-font-mono); font-size: 14px; color: var(--lai-muted-foreground);">— 我对自己的期许</div>
+        </section>
+
+        <!-- Section 3: Values — 我相信什么 -->
+        <section class="reveal reveal-d2" style="margin-bottom: 96px;">
+          <div class="section-label">// 我相信什么</div>
+          <h2 class="section-title">工程价值观</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3" style="gap: 16px; margin-top: 32px;">
+            <div class="surface-card">
+              <div class="value-num">01</div>
+              <h3 style="margin-top: 12px; font-size: 18px; font-weight: 600; color: var(--lai-foreground);">证据先于主张</h3>
+              <p style="margin-top: 8px; font-size: 14px; line-height: 1.7; color: var(--lai-muted-foreground);">我说自己擅长分布式系统，就要能拿出压测数据和锁方案对比。自评没有意义，证据才有。</p>
+            </div>
+            <div class="surface-card">
+              <div class="value-num">02</div>
+              <h3 style="margin-top: 12px; font-size: 18px; font-weight: 600; color: var(--lai-foreground);">克制优于炫技</h3>
+              <p style="margin-top: 8px; font-size: 14px; line-height: 1.7; color: var(--lai-muted-foreground);">提醒自己别堆砌技术名词，别追逐框架热点。用最简单的方案解决问题，用最少的代码表达意图。</p>
+            </div>
+            <div class="surface-card">
+              <div class="value-num">03</div>
+              <h3 style="margin-top: 12px; font-size: 18px; font-weight: 600; color: var(--lai-foreground);">完整闭环才有价值</h3>
+              <p style="margin-top: 8px; font-size: 14px; line-height: 1.7; color: var(--lai-muted-foreground);">要求自己从需求分析到压力测试都走完。半成品没有意义，完整闭环才能检验方案是否真正成立。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: Story — 我从哪里来 -->
+        <section class="reveal reveal-d3" style="margin-bottom: 96px;">
+          <div class="section-label">// 我从哪里来</div>
+          <h2 class="section-title">成长故事</h2>
+          <div style="margin-top: 32px; max-width: 42rem;">
+            <p style="font-size: 18px; line-height: 1.8; color: var(--lai-foreground);">大二那年，我用一个 14,000 行的单文件 HTML 写完了医学考试刷题系统。当时不懂什么是模块化，只是想把 SM-2 间隔复习算法做出来。代码写得很乱，但它能跑，也帮我和同学复习了很多题。</p>
+            <p style="margin-top: 24px; font-size: 18px; line-height: 1.8; color: var(--lai-muted-foreground);">后来做两地书 Love，第一次接触 Serverless，第一次和 AI 协作。那次我学到一件事：工程化是写更少但更对的代码，不是写更多代码。</p>
+            <p style="margin-top: 24px; font-size: 18px; line-height: 1.8; color: var(--lai-foreground);">江南出行是我第一次真正面对并发。100 订单×20 司机的压测场景下，我设计了一个二阶分布式锁，跑出了零超卖。那一刻我意识到，工程的价值在于用严谨的方案处理混乱的现实。</p>
+            <p style="margin-top: 24px; font-size: 16px; line-height: 1.8; font-style: italic; color: var(--lai-muted-foreground);">现在我在准备 408 考研。理由很简单：我想把计算机系统的底层理解得更扎实一些，从算法到操作系统，从网络到组成原理。基础越厚，工程的 ceiling 才越高。</p>
+          </div>
+        </section>
+
+        <!-- Section 5: Personality — 我是怎样的人 -->
+        <section class="reveal reveal-d4" style="margin-bottom: 96px;">
+          <div class="section-label">// 我怎样做事</div>
+          <h2 class="section-title">学习与工作方式</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2" style="gap: 32px; margin-top: 32px;">
+            <!-- 左栏：学习方式（聚焦"我怎样学习"，与价值观"我相信什么"区分）-->
+            <div class="surface-card">
+              <div style="font-family: var(--lai-font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lai-muted-foreground); margin-bottom: 20px;">// 学习方式</div>
+              <ul style="display: flex; flex-direction: column; gap: 16px;">
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="trait-num">01</span>
+                  <div>
+                    <div class="trait-title">从项目中学</div>
+                    <div class="trait-desc">遇到不懂的就去查，查完立刻用到项目里验证</div>
+                  </div>
+                </li>
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="trait-num">02</span>
+                  <div>
+                    <div class="trait-title">原理优先</div>
+                    <div class="trait-desc">套模板前先搞懂为什么这么写</div>
+                  </div>
+                </li>
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="trait-num">03</span>
+                  <div>
+                    <div class="trait-title">写下来才算懂</div>
+                    <div class="trait-desc">能讲清楚的东西才记忆，文档和笔记是学习的一部分</div>
+                  </div>
+                </li>
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="trait-num">04</span>
+                  <div>
+                    <div class="trait-title">压测验证</div>
+                    <div class="trait-desc">跑通不算会，压测过才算会</div>
+                  </div>
+                </li>
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="trait-num">05</span>
+                  <div>
+                    <div class="trait-title">基础反刍</div>
+                    <div class="trait-desc">项目做完回头补底层，考研是系统补基础的机会</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <!-- 右栏：工作方式 -->
+            <div class="surface-card">
+              <div style="font-family: var(--lai-font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lai-muted-foreground); margin-bottom: 20px;">// 工作方式</div>
+              <ul style="display: flex; flex-direction: column; gap: 16px;">
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="method-arrow">→</span>
+                  <div>
+                    <div class="trait-title">先画图再写码</div>
+                    <div class="trait-desc">动手前先在纸上理清数据流和状态转换</div>
+                  </div>
+                </li>
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="method-arrow">→</span>
+                  <div>
+                    <div class="trait-title">写测试验证设计</div>
+                    <div class="trait-desc">测试先跑红，再写实现让它变绿</div>
+                  </div>
+                </li>
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="method-arrow">→</span>
+                  <div>
+                    <div class="trait-title">决策都留痕</div>
+                    <div class="trait-desc">为什么选 A 不选 B，写在 ADR 里备查</div>
+                  </div>
+                </li>
+                <li class="flex items-baseline" style="gap: 12px;">
+                  <span class="method-arrow">→</span>
+                  <div>
+                    <div class="trait-title">项目结束写复盘</div>
+                    <div class="trait-desc">做得好和做得差都记下来，下一个项目少踩坑</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 6: Philosophy — 工程哲学 -->
+        <section class="reveal reveal-d5 text-center" style="padding: 80px 0; border-top: 1px solid var(--lai-border);">
+          <div class="section-label">// 工程哲学</div>
+          <p style="margin-top: 24px; font-size: 30px; font-style: italic; font-weight: 500; line-height: 1.5; max-width: 48rem; margin-left: auto; margin-right: auto; color: var(--lai-foreground);">工程的价值，在于用简单的方案处理复杂的现实。</p>
+          <div style="margin-top: 20px; font-family: var(--lai-font-mono); font-size: 14px; color: var(--lai-muted-foreground);">— 赖睿轩 · 学习笔记</div>
+        </section>
+
+        <!-- Section 7: Footer — 联系锚点 -->
+        <footer class="reveal reveal-d6" style="padding-top: 64px; border-top: 1px solid var(--lai-border);">
+          <p style="font-size: 16px; color: var(--lai-muted-foreground); text-align: center;">如果你想了解更多，欢迎查看我的项目或直接联系我。</p>
+          <div class="flex justify-center flex-wrap" style="gap: 16px; margin-top: 24px;">
+            <a href="#" class="cta-primary">
+              浏览项目
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="https://github.com/l535304334" class="cta-ghost">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+              GitHub
+            </a>
+          </div>
+          <div style="margin-top: 48px; font-family: var(--lai-font-mono); font-size: 12px; color: var(--lai-muted-foreground); text-align: center;">南昌大学 · 软件工程 · 2023 级 · 2027 考研</div>
+        </footer>
+
+      </div>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

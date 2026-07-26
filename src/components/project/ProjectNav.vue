@@ -43,13 +43,18 @@ defineProps<{
 </template>
 
 <style scoped>
+/*
+ * System as Artifact — ProjectNav (Glass/Glow 重构)
+ * 深度来自 backdrop-blur + inset-bevel 斜切 + Amber glow 光晕层叠
+ * hover title 转 accent 语义色 + text-shadow glow（Apple/Nothing 风格）
+ */
 .project-nav {
   display: flex;
   justify-content: space-between;
   gap: var(--space-4);
   margin-top: var(--space-20);
   padding-top: var(--space-10);
-  border-top: 2px solid var(--color-border);
+  border-top: 1px solid var(--color-border);
 }
 
 .project-nav__item {
@@ -57,18 +62,26 @@ defineProps<{
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--inset-bevel), var(--shadow-md);
   transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    transform var(--transition-fast) var(--ease-out),
+    border-color var(--transition-fast) var(--ease-in-out),
+    box-shadow var(--transition-fast) var(--ease-in-out);
   flex: 1;
   max-width: 50%;
+  text-decoration: none;
+  color: inherit;
 }
 
 .project-nav__item:hover {
-  border-color: var(--color-accent);
-  box-shadow: var(--shadow-sm);
+  transform: translateY(-3px);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--inset-bevel), var(--shadow-lg), 0 0 var(--glow-spread) var(--glow-accent);
 }
 
 .project-nav__item--next {
@@ -88,10 +101,11 @@ defineProps<{
 }
 
 .project-nav__label {
-  font-size: var(--text-xs);
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
 }
 
 .project-nav__title {
@@ -99,5 +113,33 @@ defineProps<{
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
+  transition:
+    color var(--transition-fast) var(--ease-out),
+    text-shadow var(--transition-fast) var(--ease-out);
+}
+
+/* hover 时 title 转 accent 语义色 + Amber text-shadow glow，提供交互反馈 */
+.project-nav__item:hover .project-nav__title {
+  color: var(--color-accent);
+  text-shadow: 0 0 12px var(--glow-accent);
+}
+
+/* 无障碍：降低动效偏好下禁用 transform/y 轴位移与 glow 过渡
+ * 保留基础玻璃阴影，移除 hover 触发的 glow 光晕与 text-shadow */
+@media (prefers-reduced-motion: reduce) {
+  .project-nav__item,
+  .project-nav__title {
+    transition: none;
+  }
+
+  .project-nav__item:hover {
+    transform: none;
+    box-shadow: var(--inset-bevel), var(--shadow-md);
+  }
+
+  .project-nav__item:hover .project-nav__title {
+    text-shadow: none;
+  }
 }
 </style>

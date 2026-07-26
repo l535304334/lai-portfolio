@@ -9,6 +9,7 @@ import MetricCard from '@/components/project/MetricCard.vue'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
 import ArchitectureDiagram from '@/components/project/ArchitectureDiagram.vue'
 import DecisionSection from '@/components/project/DecisionSection.vue'
+import RetrospectiveSection from '@/components/project/RetrospectiveSection.vue'
 import ProjectNav from '@/components/project/ProjectNav.vue'
 
 const route = useRoute()
@@ -81,6 +82,11 @@ onMounted(() => {
       <ArchitectureDiagram
         :architecture="project.architecture"
         :project-title="project.title"
+      />
+
+      <RetrospectiveSection
+        v-if="project.retrospective"
+        :retrospective="project.retrospective"
       />
 
       <DecisionSection v-if="project.decision" :decision="project.decision" />

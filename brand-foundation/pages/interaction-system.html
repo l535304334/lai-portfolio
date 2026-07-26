@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interaction System 升级 — Phase 9</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="relative z-10 min-h-screen">
+      <style>
+        /* === Noise Texture === */
+        body::before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          opacity: var(--lai-noise-opacity);
+        }
+
+        /* === Typography === */
+        .eyebrow {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-muted-foreground);
+        }
+        .page-title {
+          margin-top: 16px;
+          font-family: var(--lai-font-sans);
+          font-size: clamp(2.25rem, 5vw, 3.25rem);
+          font-weight: 600;
+          letter-spacing: -0.025em;
+          line-height: 1.05;
+          color: var(--lai-foreground);
+          text-wrap: balance;
+          word-break: keep-all;
+          overflow-wrap: break-word;
+        }
+        .page-subtitle {
+          margin-top: 16px;
+          font-size: 17px;
+          line-height: 1.55;
+          color: var(--lai-muted-foreground);
+          max-width: 580px;
+        }
+        .section {
+          margin-top: 80px;
+          padding-top: 80px;
+          border-top: 1px solid var(--lai-border);
+        }
+        .section-label-amber {
+          display: inline-block;
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-primary);
+          white-space: nowrap;
+        }
+        .section-title {
+          margin-top: 12px;
+          font-family: var(--lai-font-sans);
+          font-size: 28px;
+          font-weight: 600;
+          letter-spacing: -0.02em;
+          line-height: 1.18;
+          color: var(--lai-foreground);
+          text-wrap: balance;
+          word-break: keep-all;
+          overflow-wrap: break-word;
+        }
+        .section-subtitle {
+          margin-top: 10px;
+          font-size: 15px;
+          line-height: 1.6;
+          color: var(--lai-muted-foreground);
+          max-width: 620px;
+        }
+        .section-num {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.12em;
+          white-space: nowrap;
+        }
+        .section-header {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 32px;
+          flex-wrap: wrap;
+          margin-bottom: 36px;
+        }
+
+        /* === Badge === */
+        .badge-amber {
+          display: inline-flex;
+          align-items: center;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          padding: 5px 12px;
+          border: 1px solid var(--lai-amber-glow);
+          border-radius: var(--lai-radius-md);
+          color: var(--lai-primary);
+          background: var(--lai-amber-light);
+          white-space: nowrap;
+        }
+
+        /* === Spec Label === */
+        .spec-label {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          margin-bottom: 14px;
+        }
+
+        /* === Demo Card === */
+        .demo-card {
+          background: #0a0a0a;
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+          position: relative;
+          overflow: hidden;
+        }
+
+        /* === Spec Table === */
+        .spec-table {
+          display: grid;
+          gap: 0;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          overflow: hidden;
+          background: var(--lai-card);
+        }
+        .spec-cell {
+          padding: 14px 18px;
+          border-right: 1px solid var(--lai-border);
+          border-bottom: 1px solid var(--lai-border);
+        }
+        .spec-cell:nth-child(3n) { border-right: none; }
+        .spec-cell:nth-last-child(-n+3) { border-bottom: none; }
+        .spec-key {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          margin: 0 0 6px;
+        }
+        .spec-val {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          color: var(--lai-foreground);
+          font-weight: 500;
+          margin: 0;
+        }
+        .spec-val .amber { color: var(--lai-primary); }
+
+        /* === Spec Card === */
+        .spec-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          padding: 24px;
+          height: 100%;
+        }
+        .spec-card-title {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-primary);
+          margin: 0 0 16px;
+          text-wrap: balance;
+          word-break: keep-all;
+          overflow-wrap: break-word;
+        }
+        .spec-bullet-list {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .spec-bullet-list li {
+          font-size: 13px;
+          color: var(--lai-foreground);
+          line-height: 1.55;
+          padding-left: 16px;
+          position: relative;
+        }
+        .spec-bullet-list li::before {
+          content: "—";
+          position: absolute;
+          left: 0;
+          color: var(--lai-primary);
+          font-family: var(--lai-font-mono);
+        }
+
+        /* === Rule Strip === */
+        .rule-strip {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 16px 20px;
+          background: var(--lai-muted);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+        }
+        .rule-strip-icon {
+          flex-shrink: 0;
+          width: 22px;
+          height: 22px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: var(--lai-amber-light);
+          border: 1px solid var(--lai-amber-glow);
+        }
+        .rule-strip-text {
+          font-size: 14px;
+          color: var(--lai-foreground);
+          line-height: 1.55;
+          margin: 0;
+        }
+        .rule-strip-text .amber { color: var(--lai-primary); font-weight: 600; }
+        .rule-strip-icon svg { stroke: var(--lai-primary); }
+        .phone-nav svg { stroke: var(--lai-foreground); }
+
+        /* === Section 1: Command Bar === */
+        .cmd-stage {
+          padding: 56px 24px 28px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+          min-height: 480px;
+        }
+        .cmd-hint {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: rgba(255, 255, 255, 0.35);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+        .cmd-bar {
+          width: 100%;
+          max-width: 600px;
+          background: rgba(20, 20, 20, 0.85);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: var(--lai-radius-lg);
+          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), var(--lai-inset-ring);
+          overflow: hidden;
+        }
+        .cmd-search {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 14px 16px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .cmd-search-icon {
+          color: rgba(255, 255, 255, 0.4);
+          flex-shrink: 0;
+        }
+        .cmd-input {
+          flex: 1;
+          min-width: 0;
+          font-family: var(--lai-font-sans);
+          font-size: 15px;
+          color: rgba(255, 255, 255, 0.35);
+        }
+        .cmd-kbd {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          padding: 3px 8px;
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          border-radius: var(--lai-radius-sm);
+          color: rgba(255, 255, 255, 0.5);
+          background: rgba(255, 255, 255, 0.04);
+          white-space: nowrap;
+        }
+        .cmd-list {
+          padding: 8px 0;
+        }
+        .cmd-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 16px;
+          border-left: 2px solid transparent;
+        }
+        .cmd-item.active {
+          border-left-color: var(--lai-primary);
+          background: var(--lai-amber-light);
+        }
+        .cmd-item-icon {
+          color: rgba(255, 255, 255, 0.5);
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .cmd-item.active .cmd-item-icon {
+          color: var(--lai-primary);
+        }
+        .cmd-item-title {
+          flex: 1;
+          min-width: 0;
+          font-family: var(--lai-font-sans);
+          font-size: 14px;
+          color: rgba(255, 255, 255, 0.85);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .cmd-item.active .cmd-item-title {
+          color: rgba(255, 255, 255, 0.98);
+          font-weight: 500;
+        }
+        .cmd-item-path {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: rgba(255, 255, 255, 0.35);
+          flex-shrink: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .cmd-item.active .cmd-item-path {
+          color: var(--lai-primary);
+        }
+        .cmd-status {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 10px 16px;
+          border-top: 1px solid rgba(255, 255, 255, 0.08);
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: rgba(255, 255, 255, 0.35);
+        }
+
+        /* === Section 2: Skeleton === */
+        .sk-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+        }
+        .sk-col {
+          display: flex;
+          flex-direction: column;
+        }
+        .sk-label {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          padding: 7px 12px;
+          border-radius: var(--lai-radius-md);
+          border: 1px solid var(--lai-border);
+          text-align: center;
+          margin-bottom: 10px;
+        }
+        .sk-label-before {
+          color: var(--lai-muted-foreground);
+          background: var(--lai-card);
+        }
+        .sk-label-after {
+          color: var(--lai-primary);
+          border-color: var(--lai-amber-glow);
+          background: var(--lai-amber-light);
+        }
+        .sk-canvas {
+          flex: 1;
+          min-height: 260px;
+          display: flex;
+          flex-direction: column;
+          padding: 24px 20px;
+        }
+        .sk-canvas-before {
+          align-items: center;
+          justify-content: center;
+        }
+        .sk-canvas-after {
+          gap: 10px;
+        }
+        .sk-caption {
+          margin-top: 10px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          text-align: center;
+        }
+        .sk-caption .amber { color: var(--lai-primary); }
+        .spinner {
+          width: 32px;
+          height: 32px;
+          border: 2px solid rgba(255, 255, 255, 0.08);
+          border-top-color: rgba(255, 255, 255, 0.4);
+          border-radius: 50%;
+        }
+        .spinner-label {
+          margin-top: 16px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: rgba(255, 255, 255, 0.35);
+        }
+        .sk-block {
+          background: rgba(255, 255, 255, 0.05);
+          border-radius: var(--lai-radius-sm);
+          position: relative;
+          overflow: hidden;
+        }
+        .sk-block::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.08) 50%, transparent 100%);
+          background-size: 200% 100%;
+        }
+        .sk-title { height: 16px; width: 50%; }
+        .sk-line { height: 8px; }
+        .sk-line.w90 { width: 90%; }
+        .sk-line.w78 { width: 78%; }
+        .sk-line.w84 { width: 84%; }
+        .sk-card-block { height: 56px; width: 100%; border-radius: var(--lai-radius-md); margin-top: 8px; }
+
+        /* === Section 3: Mobile === */
+        .phone-stage {
+          display: flex;
+          justify-content: center;
+          padding: 40px 24px;
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+        }
+        .phone-frame {
+          width: 100%;
+          max-width: 340px;
+          border-radius: 32px;
+          border: 2px solid var(--lai-border);
+          overflow: hidden;
+          background: var(--lai-background);
+          flex-shrink: 0;
+        }
+        .phone-screen {
+          display: flex;
+          flex-direction: column;
+          height: 560px;
+        }
+        .phone-statusbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 10px 20px 4px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-foreground);
+          font-weight: 600;
+        }
+        .phone-statusbar-icons {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          color: var(--lai-foreground);
+        }
+        .phone-nav {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 6px 16px 12px;
+          border-bottom: 1px solid var(--lai-border);
+        }
+        .phone-nav-logo {
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          background: var(--lai-foreground);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: var(--lai-font-sans);
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--lai-background);
+          flex-shrink: 0;
+          box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 10px var(--lai-amber-glow);
+        }
+        .phone-content {
+          flex: 1;
+          overflow: hidden;
+          padding: 14px 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .phone-content-label {
+          font-family: var(--lai-font-mono);
+          font-size: 10px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          margin: 0 0 2px 4px;
+        }
+        .phone-card {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 11px 12px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          background: var(--lai-card);
+        }
+        .phone-card.pressed {
+          transform: scale(0.97);
+          border-color: var(--lai-primary);
+          background: var(--lai-amber-light);
+          box-shadow: 0 0 0 1px var(--lai-amber-glow);
+        }
+        .phone-card-icon {
+          width: 28px;
+          height: 28px;
+          border-radius: var(--lai-radius-sm);
+          background: var(--lai-muted);
+          border: 1px solid var(--lai-border);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--lai-muted-foreground);
+          flex-shrink: 0;
+        }
+        .phone-card.pressed .phone-card-icon {
+          color: var(--lai-primary);
+          border-color: var(--lai-amber-glow);
+        }
+        .phone-card-body {
+          flex: 1;
+          min-width: 0;
+        }
+        .phone-card-title {
+          font-family: var(--lai-font-sans);
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .phone-card-sub {
+          font-family: var(--lai-font-mono);
+          font-size: 10px;
+          color: var(--lai-muted-foreground);
+          margin-top: 2px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .phone-card-arrow {
+          color: var(--lai-muted-foreground);
+          flex-shrink: 0;
+        }
+        .phone-card.pressed .phone-card-arrow {
+          color: var(--lai-primary);
+        }
+        .phone-note {
+          margin-top: 16px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          justify-content: center;
+        }
+        .phone-note-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: var(--lai-primary);
+          flex-shrink: 0;
+        }
+
+        /* === Compare Table === */
+        .compare-table {
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          overflow: hidden;
+          background: var(--lai-card);
+        }
+        .ct-row {
+          display: grid;
+          border-bottom: 1px solid var(--lai-border);
+        }
+        .ct-row:last-child { border-bottom: none; }
+        .ct-row.ct-head { background: var(--lai-muted); }
+        .ct-cell {
+          padding: 12px 16px;
+          font-size: 13px;
+          color: var(--lai-foreground);
+          border-right: 1px solid var(--lai-border);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .ct-cell:last-child { border-right: none; }
+        .ct-head .ct-cell {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+        }
+        .ct-cell.ct-label {
+          font-weight: 600;
+          color: var(--lai-foreground);
+        }
+        .ct-cell.ct-amber {
+          color: var(--lai-primary);
+        }
+        .compare-table.cols-3 .ct-row { grid-template-columns: 0.8fr 1.1fr 1.1fr; }
+        .compare-table.cols-4 .ct-row { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+        /* === Section 4: Three States === */
+        .states-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 16px;
+        }
+        .state-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+        .state-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 12px 16px;
+          border-bottom: 1px solid var(--lai-border);
+          background: var(--lai-background);
+        }
+        .state-tag {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          padding: 3px 8px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-sm);
+          color: var(--lai-muted-foreground);
+          background: var(--lai-card);
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+        }
+        .state-tag-error {
+          color: var(--lai-primary);
+          border-color: var(--lai-amber-glow);
+          background: var(--lai-amber-light);
+        }
+        .state-body {
+          padding: 24px 20px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 14px;
+          flex: 1;
+          min-height: 260px;
+          justify-content: center;
+          text-align: center;
+        }
+        .state-body-dark {
+          background: #0a0a0a;
+          gap: 12px;
+        }
+        .state-icon {
+          width: 40px;
+          height: 40px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          border: 1px solid var(--lai-border);
+          color: var(--lai-muted-foreground);
+        }
+        .state-icon-error {
+          color: var(--lai-primary);
+          border-color: var(--lai-amber-glow);
+          background: var(--lai-amber-light);
+        }
+        .state-title {
+          font-family: var(--lai-font-sans);
+          font-size: 15px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+          margin: 0;
+        }
+        .state-body-dark .state-title {
+          color: rgba(255, 255, 255, 0.92);
+        }
+        .state-desc {
+          font-size: 13px;
+          color: var(--lai-muted-foreground);
+          line-height: 1.5;
+          max-width: 240px;
+          margin: 0;
+        }
+        .state-body-dark .state-desc {
+          color: rgba(255, 255, 255, 0.5);
+        }
+        .state-btn-amber {
+          font-family: var(--lai-font-sans);
+          font-size: 13px;
+          font-weight: 500;
+          padding: 8px 22px;
+          border: 1px solid var(--lai-primary);
+          border-radius: var(--lai-radius-md);
+          background: var(--lai-primary);
+          color: var(--lai-primary-foreground);
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .state-btn-secondary {
+          font-family: var(--lai-font-sans);
+          font-size: 13px;
+          font-weight: 500;
+          padding: 8px 22px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          background: var(--lai-background);
+          color: var(--lai-foreground);
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .state-error-code {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.04em;
+          margin: 0;
+        }
+        .state-progress {
+          width: 100%;
+          max-width: 200px;
+          height: 3px;
+          background: rgba(255, 255, 255, 0.08);
+          border-radius: var(--lai-radius-sm);
+          overflow: hidden;
+          position: relative;
+        }
+        .state-progress-bar {
+          position: absolute;
+          top: 0;
+          left: 0;
+          height: 100%;
+          width: 40%;
+          background: var(--lai-primary);
+          border-radius: var(--lai-radius-sm);
+        }
+        .state-loading-text {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: rgba(255, 255, 255, 0.5);
+          margin: 0;
+        }
+        .state-sk-group {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        /* === Footer === */
+        .score-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel);
+          padding: 36px 28px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 18px;
+          text-align: center;
+        }
+        .score-label {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+        .score-display {
+          display: flex;
+          align-items: baseline;
+          gap: 16px;
+        }
+        .score-before {
+          font-family: var(--lai-font-sans);
+          font-size: 42px;
+          font-weight: 300;
+          color: var(--lai-muted-foreground);
+          letter-spacing: -0.03em;
+        }
+        .score-before .score-unit {
+          font-size: 18px;
+          font-weight: 400;
+          color: var(--lai-muted-foreground);
+        }
+        .score-arrow {
+          font-family: var(--lai-font-mono);
+          font-size: 24px;
+          color: var(--lai-muted-foreground);
+        }
+        .score-after {
+          font-family: var(--lai-font-sans);
+          font-size: 56px;
+          font-weight: 600;
+          color: var(--lai-primary);
+          letter-spacing: -0.03em;
+        }
+        .score-after .score-unit {
+          font-size: 22px;
+          font-weight: 500;
+          color: var(--lai-primary);
+          opacity: 0.7;
+        }
+        .score-delta {
+          font-family: var(--lai-font-mono);
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--lai-primary);
+          padding: 4px 12px;
+          border: 1px solid var(--lai-amber-glow);
+          border-radius: var(--lai-radius-md);
+          background: var(--lai-amber-light);
+        }
+        .score-breakdown {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 8px;
+        }
+        .score-breakdown-item {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          padding: 5px 10px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-sm);
+          background: var(--lai-background);
+        }
+        .score-breakdown-item .amber { color: var(--lai-primary); font-weight: 500; }
+
+        .upgrade-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 12px;
+          margin-top: 20px;
+        }
+        .upgrade-item {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          padding: 20px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          align-items: center;
+          text-align: center;
+        }
+        .upgrade-num {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-primary);
+          font-weight: 500;
+          letter-spacing: 0.05em;
+        }
+        .upgrade-title {
+          font-family: var(--lai-font-sans);
+          font-size: 15px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+          margin: 0;
+        }
+        .upgrade-desc {
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          line-height: 1.5;
+          margin: 0;
+        }
+
+        .footer-summary {
+          margin-top: 28px;
+          padding: 24px;
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          border-left: 3px solid var(--lai-primary);
+          text-align: center;
+        }
+        .footer-summary-text {
+          font-size: 17px;
+          line-height: 1.6;
+          color: var(--lai-foreground);
+          margin: 0;
+        }
+        .footer-summary-text .highlight {
+          color: var(--lai-primary);
+          font-weight: 600;
+        }
+        .footer-meta {
+          margin-top: 40px;
+          padding-top: 24px;
+          border-top: 1px solid var(--lai-border);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 12px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          flex-wrap: wrap;
+        }
+
+        /* === Reveal Animation === */
+        @media (prefers-reduced-motion: no-preference) {
+          .reveal { opacity: 0; transform: translateY(20px); transition: opacity 500ms var(--lai-ease-out), transform 500ms var(--lai-ease-out); }
+          .reveal.revealed { opacity: 1; transform: translateY(0); }
+          .spinner { animation: spin 0.8s linear infinite; }
+          .sk-block::after { animation: shimmer 1.5s linear infinite; }
+          .state-progress-bar { animation: progress 2s ease-in-out infinite; }
+          .state-card, .upgrade-item, .spec-card { transition: border-color var(--lai-duration-fast) var(--lai-ease-out), transform var(--lai-duration-fast) var(--lai-ease-out); }
+          .state-card:hover, .upgrade-item:hover, .spec-card:hover { border-color: var(--lai-amber-glow); }
+          .state-btn-amber, .state-btn-secondary { transition: transform var(--lai-duration-fast) var(--lai-ease-out), box-shadow var(--lai-duration-fast) var(--lai-ease-out); }
+          .state-btn-amber:hover { transform: translateY(-1px); box-shadow: 0 4px 12px var(--lai-amber-glow); }
+          .state-btn-secondary:hover { transform: translateY(-1px); border-color: var(--lai-primary); }
+        }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes shimmer {
+          0% { background-position: -200% 0; }
+          100% { background-position: 200% 0; }
+        }
+        @keyframes progress {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(250%); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .reveal { opacity: 1 !important; transform: none !important; }
+          .spinner, .sk-block::after, .state-progress-bar { animation: none !important; }
+          .state-card:hover, .upgrade-item:hover, .spec-card:hover,
+          .state-btn-amber:hover, .state-btn-secondary:hover { transform: none; }
+        }
+
+        /* === Responsive === */
+        @media (max-width: 767px) {
+          .sk-grid { grid-template-columns: 1fr; }
+          .states-grid { grid-template-columns: 1fr; }
+          .upgrade-grid { grid-template-columns: repeat(2, 1fr); }
+          .compare-table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+          .compare-table.cols-4 .ct-row { min-width: 480px; }
+          .compare-table.cols-3 .ct-row { min-width: 360px; }
+          .cmd-stage { min-height: 420px; padding: 40px 16px 24px; }
+          .section-header { margin-bottom: 24px; }
+          .score-display { flex-wrap: wrap; justify-content: center; }
+        }
+      </style>
+      <noscript>
+        <style>.reveal { opacity: 1 !important; transform: none !important; }</style>
+      </noscript>
+      <div class="relative z-10 mx-auto" style="max-width:1040px;padding:80px 24px 32px;">
+        <!-- ============ Header ============ -->
+        <header class="reveal">
+          <p class="eyebrow">// Phase 9 · Interaction System</p>
+          <h1 class="page-title">交互系统升级</h1>
+          <p class="page-subtitle">从"装饰级"到"产品级" — 命令栏、骨架屏、触摸反馈、三态完整性</p>
+          <div style="margin-top:20px;">
+            <span class="badge-amber">4 项升级 · 交互体验 8.0 → 9.5</span>
+          </div>
+        </header>
+
+        <!-- ============ Section 1: Command Bar ============ -->
+        <section class="reveal section">
+          <div class="section-header">
+            <div>
+              <span class="section-label-amber">P2 · Command Bar</span>
+              <h2 class="section-title">⌘K 命令栏快捷导航</h2>
+              <p class="section-subtitle">Raycast 风格命令栏，快捷导航 + 项目搜索，提升产品感</p>
+            </div>
+            <span class="section-num">01 / 04</span>
+          </div>
+
+          <!-- Demo: Command Bar -->
+          <div class="demo-card cmd-stage">
+            <span class="cmd-hint">按下 ⌘K 唤起命令栏</span>
+            <div class="cmd-bar">
+              <!-- Search Row -->
+              <div class="cmd-search">
+                <span class="cmd-search-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <span class="cmd-input">搜索页面或项目...</span>
+                <span class="cmd-kbd">⌘K</span>
+              </div>
+              <!-- Result List -->
+              <div class="cmd-list">
+                <div class="cmd-item active">
+                  <span class="cmd-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                  </span>
+                  <span class="cmd-item-title">首页</span>
+                  <span class="cmd-item-path">/</span>
+                </div>
+                <div class="cmd-item">
+                  <span class="cmd-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                  </span>
+                  <span class="cmd-item-title">项目详情</span>
+                  <span class="cmd-item-path">/projects/jiangnan-travel</span>
+                </div>
+                <div class="cmd-item">
+                  <span class="cmd-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </span>
+                  <span class="cmd-item-title">关于</span>
+                  <span class="cmd-item-path">/about</span>
+                </div>
+                <div class="cmd-item">
+                  <span class="cmd-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+                  </span>
+                  <span class="cmd-item-title">Skills</span>
+                  <span class="cmd-item-path">/skills</span>
+                </div>
+                <div class="cmd-item">
+                  <span class="cmd-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                  </span>
+                  <span class="cmd-item-title">简历</span>
+                  <span class="cmd-item-path">/resume</span>
+                </div>
+                <div class="cmd-item">
+                  <span class="cmd-item-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <span class="cmd-item-title">面试准备</span>
+                  <span class="cmd-item-path">/interview</span>
+                </div>
+              </div>
+              <!-- Status Bar -->
+              <div class="cmd-status">
+                <span>↑↓ 导航</span>
+                <span>↵ 跳转</span>
+                <span>esc 关闭</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Spec Table -->
+          <div style="margin-top:28px;">
+            <p class="spec-label">命令栏规范</p>
+            <div class="spec-table" style="grid-template-columns:repeat(3,1fr);">
+              <div class="spec-cell"><p class="spec-key">触发</p><p class="spec-val">⌘K / Ctrl+K</p></div>
+              <div class="spec-cell"><p class="spec-key">位置</p><p class="spec-val">居中顶部 25%</p></div>
+              <div class="spec-cell"><p class="spec-key">背景</p><p class="spec-val"><span class="amber">backdrop-blur(12px)</span></p></div>
+              <div class="spec-cell"><p class="spec-key">最大结果</p><p class="spec-val">8 项</p></div>
+              <div class="spec-cell"><p class="spec-key">键盘导航</p><p class="spec-val">↑↓↵esc</p></div>
+              <div class="spec-cell"><p class="spec-key">搜索</p><p class="spec-val">fuzzy match</p></div>
+            </div>
+          </div>
+
+          <!-- Rule Strip -->
+          <div class="rule-strip" style="margin-top:20px;">
+            <div class="rule-strip-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--lai-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <p class="rule-strip-text">替代原有顶部导航的下钻，保留导航但增加<span class="amber">快捷路径</span></p>
+          </div>
+        </section>
+
+        <!-- ============ Section 2: Skeleton ============ -->
+        <section class="reveal section">
+          <div class="section-header">
+            <div>
+              <span class="section-label-amber">P2 · Route Skeleton</span>
+              <h2 class="section-title">路由切换骨架屏</h2>
+              <p class="section-subtitle">页面切换时显示 Skeleton 骨架屏，消除白屏闪烁，提升加载感知速度</p>
+            </div>
+            <span class="section-num">02 / 04</span>
+          </div>
+
+          <!-- Demo: Before / After -->
+          <div class="sk-grid">
+            <!-- Before -->
+            <div class="sk-col">
+              <div class="sk-label sk-label-before">升级前</div>
+              <div class="demo-card">
+                <div class="sk-canvas sk-canvas-before">
+                  <div class="spinner"></div>
+                  <p class="spinner-label">Loading...</p>
+                </div>
+              </div>
+              <p class="sk-caption">白屏 <span style="color:var(--lai-muted-foreground);font-weight:500;">800ms</span> · 感知慢</p>
+            </div>
+            <!-- After -->
+            <div class="sk-col">
+              <div class="sk-label sk-label-after">升级后</div>
+              <div class="demo-card">
+                <div class="sk-canvas sk-canvas-after">
+                  <div class="sk-block sk-title"></div>
+                  <div class="sk-block sk-line w90"></div>
+                  <div class="sk-block sk-line w78"></div>
+                  <div class="sk-block sk-line w84"></div>
+                  <div class="sk-block sk-card-block"></div>
+                </div>
+              </div>
+              <p class="sk-caption">骨架 <span class="amber">200ms</span> 出现 · 感知快</p>
+            </div>
+          </div>
+
+          <!-- Spec Table -->
+          <div style="margin-top:28px;">
+            <p class="spec-label">骨架屏规范</p>
+            <div class="spec-table" style="grid-template-columns:repeat(3,1fr);">
+              <div class="spec-cell"><p class="spec-key">骨架块背景</p><p class="spec-val">var(--lai-muted)</p></div>
+              <div class="spec-cell"><p class="spec-key">shimmer 动画</p><p class="spec-val"><span class="amber">1.5s linear infinite</span></p></div>
+              <div class="spec-cell"><p class="spec-key">骨架结构</p><p class="spec-val">匹配真实布局</p></div>
+              <div class="spec-cell"><p class="spec-key">最小显示时间</p><p class="spec-val">300ms</p></div>
+              <div class="spec-cell"><p class="spec-key">过渡衔接</p><p class="spec-val">Phase 7 fade+scale+blur</p></div>
+              <div class="spec-cell"><p class="spec-key">闪烁防御</p><p class="spec-val"><span class="amber">最小 300ms 防闪</span></p></div>
+            </div>
+          </div>
+
+          <!-- Rule Strip -->
+          <div class="rule-strip" style="margin-top:20px;">
+            <div class="rule-strip-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--lai-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <p class="rule-strip-text">结合 Phase 7 页面切换增强过渡（fade+scale+blur），<span class="amber">Skeleton 在过渡后显示</span></p>
+          </div>
+        </section>
+
+        <!-- ============ Section 3: Touch Feedback ============ -->
+        <section class="reveal section">
+          <div class="section-header">
+            <div>
+              <span class="section-label-amber">P2 · Touch Feedback</span>
+              <h2 class="section-title">移动端触摸反馈</h2>
+              <p class="section-subtitle">触摸设备用 tap highlight + haptic-like scale 替代无效的 tilt / 磁吸</p>
+            </div>
+            <span class="section-num">03 / 04</span>
+          </div>
+
+          <!-- Demo: Phone Frame -->
+          <div class="phone-stage">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <!-- Status Bar -->
+                <div class="phone-statusbar">
+                  <span>9:41</span>
+                  <div class="phone-statusbar-icons">
+                    <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="6" width="2" height="4" rx="0.5"/><rect x="3.5" y="4" width="2" height="6" rx="0.5"/><rect x="7" y="2" width="2" height="8" rx="0.5"/><rect x="10.5" y="0" width="2" height="10" rx="0.5"/></svg>
+                    <svg width="13" height="10" viewBox="0 0 13 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M1 4 Q6.5 -0.5 12 4"/><path d="M3 6 Q6.5 3 10 6"/><circle cx="6.5" cy="8.5" r="0.7" fill="currentColor"/></svg>
+                    <svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="0.8"><rect x="0.5" y="1" width="14" height="8" rx="1.5"/><rect x="2" y="2.5" width="11" height="5" rx="0.5" fill="currentColor"/><rect x="15.5" y="3.5" width="1.5" height="3" rx="0.5" fill="currentColor"/></svg>
+                  </div>
+                </div>
+                <!-- Nav Bar -->
+                <div class="phone-nav">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--lai-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                  <div class="phone-nav-logo">L</div>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--lai-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                </div>
+                <!-- Content -->
+                <div class="phone-content">
+                  <p class="phone-content-label">项目</p>
+                  <div class="phone-card">
+                    <div class="phone-card-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                    </div>
+                    <div class="phone-card-body">
+                      <p class="phone-card-title">江南出行</p>
+                      <p class="phone-card-sub">分布式锁项目</p>
+                    </div>
+                    <svg class="phone-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                  </div>
+                  <div class="phone-card pressed">
+                    <div class="phone-card-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+                    </div>
+                    <div class="phone-card-body">
+                      <p class="phone-card-title">Skills 可视化</p>
+                      <p class="phone-card-sub">能力矩阵图</p>
+                    </div>
+                    <svg class="phone-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                  </div>
+                  <div class="phone-card">
+                    <div class="phone-card-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <div class="phone-card-body">
+                      <p class="phone-card-title">面试题库</p>
+                      <p class="phone-card-sub">八股 + 项目深挖</p>
+                    </div>
+                    <svg class="phone-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                  </div>
+                  <div class="phone-card">
+                    <div class="phone-card-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                    </div>
+                    <div class="phone-card-body">
+                      <p class="phone-card-title">个人简历</p>
+                      <p class="phone-card-sub">教育 + 项目经历</p>
+                    </div>
+                    <svg class="phone-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="phone-note">
+            <span class="phone-note-dot"></span>
+            <span>第二张卡片处于"触摸按下"状态 — <span style="color:var(--lai-primary);">scale(0.97) + Amber tap highlight</span></span>
+          </div>
+
+          <!-- Spec Table -->
+          <div style="margin-top:28px;">
+            <p class="spec-label">触摸反馈规范</p>
+            <div class="spec-table" style="grid-template-columns:repeat(3,1fr);">
+              <div class="spec-cell"><p class="spec-key">active 态</p><p class="spec-val">scale(0.97)</p></div>
+              <div class="spec-cell"><p class="spec-key">tap highlight</p><p class="spec-val"><span class="amber">var(--lai-amber-light)</span></p></div>
+              <div class="spec-cell"><p class="spec-key">duration</p><p class="spec-val">100ms</p></div>
+              <div class="spec-cell"><p class="spec-key">禁用交互</p><p class="spec-val">hover-only</p></div>
+              <div class="spec-cell"><p class="spec-key">替代方案</p><p class="spec-val">tilt / 磁吸</p></div>
+              <div class="spec-cell"><p class="spec-key">触发方式</p><p class="spec-val"><span class="amber">touchstart</span></p></div>
+            </div>
+          </div>
+
+          <!-- Compare Table -->
+          <div style="margin-top:24px;">
+            <p class="spec-label">桌面端 vs 移动端 交互对比</p>
+            <div class="compare-table cols-3">
+              <div class="ct-row ct-head">
+                <div class="ct-cell">交互</div>
+                <div class="ct-cell">桌面端</div>
+                <div class="ct-cell">移动端</div>
+              </div>
+              <div class="ct-row">
+                <div class="ct-cell ct-label">卡片</div>
+                <div class="ct-cell">tilt 3D + 磁吸</div>
+                <div class="ct-cell ct-amber">scale(0.97) + tap highlight</div>
+              </div>
+              <div class="ct-row">
+                <div class="ct-cell ct-label">按钮</div>
+                <div class="ct-cell">hover glow</div>
+                <div class="ct-cell ct-amber">active scale(0.95)</div>
+              </div>
+              <div class="ct-row">
+                <div class="ct-cell ct-label">链接</div>
+                <div class="ct-cell">hover underline</div>
+                <div class="ct-cell ct-amber">active color change</div>
+              </div>
+              <div class="ct-row">
+                <div class="ct-cell ct-label">导航</div>
+                <div class="ct-cell">hover 展开</div>
+                <div class="ct-cell ct-amber">tap 展开 + focus trap</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rule Strip -->
+          <div class="rule-strip" style="margin-top:20px;">
+            <div class="rule-strip-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--lai-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <p class="rule-strip-text">移动端<span class="amber">禁用 hover-only 交互</span>，用 tap highlight + scale 替代无效的 tilt / 磁吸</p>
+          </div>
+        </section>
+
+        <!-- ============ Section 4: Three States ============ -->
+        <section class="reveal section">
+          <div class="section-header">
+            <div>
+              <span class="section-label-amber">P2 · Three States</span>
+              <h2 class="section-title">Loading / Error / Empty 三态完整</h2>
+              <p class="section-subtitle">每个数据驱动区域都有完整的三态设计，消除"白屏"和"无反馈"</p>
+            </div>
+            <span class="section-num">04 / 04</span>
+          </div>
+
+          <!-- Three State Cards -->
+          <div class="states-grid">
+            <!-- Loading -->
+            <div class="state-card">
+              <div class="state-header">
+                <span class="state-tag">Loading</span>
+              </div>
+              <div class="state-body state-body-dark">
+                <div class="state-sk-group">
+                  <div class="sk-block sk-title"></div>
+                  <div class="sk-block sk-line w90"></div>
+                  <div class="sk-block sk-line w78"></div>
+                </div>
+                <div class="state-progress">
+                  <div class="state-progress-bar"></div>
+                </div>
+                <p class="state-loading-text">加载中...</p>
+              </div>
+            </div>
+            <!-- Error -->
+            <div class="state-card">
+              <div class="state-header">
+                <span class="state-tag state-tag-error">Error</span>
+              </div>
+              <div class="state-body">
+                <div class="state-icon state-icon-error">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                </div>
+                <p class="state-title">加载失败</p>
+                <p class="state-desc">网络连接超时，请检查网络后重试</p>
+                <button class="state-btn-amber">重试</button>
+                <p class="state-error-code">ERR_500</p>
+              </div>
+            </div>
+            <!-- Empty -->
+            <div class="state-card">
+              <div class="state-header">
+                <span class="state-tag">Empty</span>
+              </div>
+              <div class="state-body">
+                <div class="state-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                </div>
+                <p class="state-title">暂无内容</p>
+                <p class="state-desc">这里还没有内容，去浏览其他页面吧</p>
+                <button class="state-btn-secondary">去浏览</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Three State Spec Cards -->
+          <div style="margin-top:28px;">
+            <p class="spec-label">三态规范</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="spec-card">
+                <h3 class="spec-card-title">Loading</h3>
+                <ul class="spec-bullet-list">
+                  <li>Skeleton 骨架 + 进度条</li>
+                  <li>最小 300ms 显示</li>
+                  <li>禁用 spinner（骨架更优）</li>
+                </ul>
+              </div>
+              <div class="spec-card">
+                <h3 class="spec-card-title">Error</h3>
+                <ul class="spec-bullet-list">
+                  <li>明确错误原因 + 重试操作</li>
+                  <li>错误码辅助排查</li>
+                  <li>Amber 用于"重试"按钮</li>
+                </ul>
+              </div>
+              <div class="spec-card">
+                <h3 class="spec-card-title">Empty</h3>
+                <ul class="spec-bullet-list">
+                  <li>引导下一步操作 · 不留白</li>
+                  <li>图标 + 文案 + CTA</li>
+                  <li>消除"无反馈"体验</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Application Position Table -->
+          <div style="margin-top:24px;">
+            <p class="spec-label">三态应用位置</p>
+            <div class="compare-table cols-4">
+              <div class="ct-row ct-head">
+                <div class="ct-cell">位置</div>
+                <div class="ct-cell">Loading</div>
+                <div class="ct-cell">Error</div>
+                <div class="ct-cell">Empty</div>
+              </div>
+              <div class="ct-row">
+                <div class="ct-cell ct-label">项目列表</div>
+                <div class="ct-cell">骨架卡</div>
+                <div class="ct-cell">加载失败 + 重试</div>
+                <div class="ct-cell ct-amber">暂无项目</div>
+              </div>
+              <div class="ct-row">
+                <div class="ct-cell ct-label">项目详情</div>
+                <div class="ct-cell">骨架布局</div>
+                <div class="ct-cell ct-amber">404 + 返回首页</div>
+                <div class="ct-cell">—</div>
+              </div>
+              <div class="ct-row">
+                <div class="ct-cell ct-label">Skills</div>
+                <div class="ct-cell">骨架矩阵</div>
+                <div class="ct-cell">加载失败</div>
+                <div class="ct-cell">—</div>
+              </div>
+              <div class="ct-row">
+                <div class="ct-cell ct-label">Interview</div>
+                <div class="ct-cell">骨架折叠</div>
+                <div class="ct-cell">加载失败</div>
+                <div class="ct-cell ct-amber">暂无问题</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rule Strip -->
+          <div class="rule-strip" style="margin-top:20px;">
+            <div class="rule-strip-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--lai-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <p class="rule-strip-text">三态完整消除"白屏"和"无反馈"，<span class="amber">每个数据驱动区域都有完整响应</span></p>
+          </div>
+        </section>
+
+        <!-- ============ Footer ============ -->
+        <footer class="reveal section">
+          <div class="section-header">
+            <div>
+              <span class="section-label-amber">Summary · Interaction System</span>
+              <h2 class="section-title">交互系统总览</h2>
+            </div>
+            <span class="section-num">FIN</span>
+          </div>
+
+          <!-- Score Card -->
+          <div class="score-card">
+            <p class="score-label">交互体验评分提升</p>
+            <div class="score-display">
+              <span class="score-before">8.0<span class="score-unit">/10</span></span>
+              <span class="score-arrow">→</span>
+              <span class="score-after">9.5<span class="score-unit">/10</span></span>
+            </div>
+            <span class="score-delta">+1.5</span>
+            <div class="score-breakdown">
+              <span class="score-breakdown-item"><span class="amber">+1.0</span> 三态完整</span>
+              <span class="score-breakdown-item"><span class="amber">+0.5</span> 触摸反馈</span>
+              <span class="score-breakdown-item"><span class="amber">+0.5</span> 命令栏</span>
+              <span class="score-breakdown-item"><span class="amber">+0.5</span> 骨架屏</span>
+            </div>
+          </div>
+
+          <!-- Upgrade Grid -->
+          <div class="upgrade-grid">
+            <div class="upgrade-item">
+              <span class="upgrade-num">01</span>
+              <p class="upgrade-title">命令栏</p>
+              <p class="upgrade-desc">提升效率</p>
+            </div>
+            <div class="upgrade-item">
+              <span class="upgrade-num">02</span>
+              <p class="upgrade-title">骨架屏</p>
+              <p class="upgrade-desc">消除白屏</p>
+            </div>
+            <div class="upgrade-item">
+              <span class="upgrade-num">03</span>
+              <p class="upgrade-title">触摸反馈</p>
+              <p class="upgrade-desc">覆盖移动端</p>
+            </div>
+            <div class="upgrade-item">
+              <span class="upgrade-num">04</span>
+              <p class="upgrade-title">三态完整</p>
+              <p class="upgrade-desc">消除无反馈</p>
+            </div>
+          </div>
+
+          <!-- Summary -->
+          <div class="footer-summary">
+            <p class="footer-summary-text">交互不是装饰，是<span class="highlight">用户与系统的对话语言</span></p>
+          </div>
+
+          <!-- Meta -->
+          <div class="footer-meta">
+            <span>Phase 9 · Interaction System</span>
+            <span>·</span>
+            <span>4 项升级</span>
+            <span>·</span>
+            <span>8.0 → 9.5</span>
+          </div>
+        </footer>
+      </div>
+      <script>
+        (function () {
+          var prefersReduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var reveals = document.querySelectorAll('.reveal');
+          if (prefersReduce || !('IntersectionObserver' in window)) {
+            reveals.forEach(function (el) { el.classList.add('revealed'); });
+            return;
+          }
+          var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+                io.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+          reveals.forEach(function (el) { io.observe(el); });
+        })();
+      </script>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

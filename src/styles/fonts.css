@@ -1,0 +1,81 @@
+/**
+ * Geist 字体声明 — 自托管 woff2
+ *
+ * 字体来源：Vercel Geist Font（免费可商用，MIT License）
+ * 下载源：Fontsource 官方 CDN
+ *
+ * 性能策略（符合 performance.md）：
+ * - 最多 2 个字体家族（Geist Sans + Geist Mono）
+ * - font-display: swap（避免 FOIT）
+ * - 仅 woff2 格式（现代浏览器覆盖率高，体积最小）
+ * - 自托管（不依赖 Google Fonts CDN，避免 CLS + 第三方请求）
+ *
+ * 字重选择：
+ * - Geist Sans: 400（regular）/ 500（medium）/ 600（semibold）— 覆盖全站需求
+ * - Geist Mono: 400（regular）/ 500（medium）— 代码 + 数字
+ * - 禁用 700+（Kimi 第 3 原则：字重 ≤600）
+ */
+
+/* ===== Geist Sans ===== */
+@font-face {
+  font-family: 'Geist Sans';
+  src: url('../assets/fonts/geist-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Geist Sans';
+  src: url('../assets/fonts/geist-sans-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Geist Sans';
+  src: url('../assets/fonts/geist-sans-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+/* ===== Geist Mono ===== */
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../assets/fonts/geist-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../assets/fonts/geist-mono-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * 中文 fallback 说明：
+ * Geist Sans 不含中文字形，中文会 fallback 到 'Noto Sans SC'（见 tokens.css --font-body）。
+ * 这是预期行为：英文用 Geist（品牌字体），中文用 Noto Sans SC（系统/CDN 字体）。
+ * 中英混排时 Geist 的拉丁字符与 Noto Sans SC 的中文字形视觉协调。
+ */

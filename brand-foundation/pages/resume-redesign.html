@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume 重构 — Phase 6</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="relative min-h-screen">
+      <style>
+        /* ===== Scroll Reveal ===== */
+        @keyframes reveal-up {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .reveal { opacity: 0; }
+        .reveal.revealed {
+          animation: reveal-up 500ms var(--lai-ease-out) forwards;
+        }
+
+        /* ===== Noise Overlay ===== */
+        .noise-overlay {
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          opacity: var(--lai-noise-opacity);
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          background-repeat: repeat;
+        }
+
+        /* ===== Typography ===== */
+        .eyebrow {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-muted-foreground);
+        }
+        .page-title {
+          margin-top: 12px;
+          font-family: var(--lai-font-sans);
+          font-size: 36px;
+          font-weight: 600;
+          letter-spacing: -0.03em;
+          line-height: 1.05;
+          color: var(--lai-foreground);
+        }
+        .page-subtitle {
+          margin-top: 10px;
+          font-size: 18px;
+          line-height: 1.5;
+          color: var(--lai-muted-foreground);
+        }
+        .section { margin-top: 56px; }
+        .section-head {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 16px;
+        }
+        .section-title {
+          font-family: var(--lai-font-sans);
+          font-size: 20px;
+          font-weight: 600;
+          letter-spacing: -0.015em;
+          color: var(--lai-foreground);
+        }
+        .section-date {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          white-space: nowrap;
+        }
+
+        /* ===== Contact Row ===== */
+        .contact-row {
+          margin-top: 18px;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 20px;
+        }
+        .contact-item {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          color: var(--lai-muted-foreground);
+        }
+
+        /* ===== Print Button ===== */
+        .print-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          padding: 6px 14px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-sm);
+          color: var(--lai-muted-foreground);
+          background: transparent;
+          cursor: pointer;
+          transition: border-color var(--lai-duration-fast) var(--lai-ease-out),
+                      color var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .print-btn:hover {
+          border-color: var(--lai-primary);
+          color: var(--lai-primary);
+        }
+        .print-btn svg {
+          width: 14px;
+          height: 14px;
+          flex-shrink: 0;
+        }
+
+        /* ===== Industrial Card ===== */
+        .ind-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          box-shadow: inset 0 1px 0 rgba(0,0,0,0.025), inset 0 -1px 0 rgba(0,0,0,0.025);
+        }
+
+        /* ===== Callout ===== */
+        .callout {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 16px 24px;
+        }
+        .callout-bar {
+          width: 3px;
+          height: 24px;
+          background: var(--lai-primary);
+          flex-shrink: 0;
+          border-radius: var(--lai-radius-sm);
+        }
+        .callout-text {
+          font-family: var(--lai-font-sans);
+          font-size: 18px;
+          font-weight: 600;
+          letter-spacing: -0.01em;
+          color: var(--lai-foreground);
+        }
+
+        /* ===== Tag ===== */
+        .tag {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          padding: 2px 8px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-sm);
+          color: var(--lai-muted-foreground);
+          line-height: 1.5;
+          white-space: nowrap;
+        }
+        .tag-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+
+        /* ===== Amber Highlight ===== */
+        .amber {
+          color: var(--lai-primary);
+          font-weight: 500;
+        }
+
+        /* ===== Experience Card ===== */
+        .xp-card {
+          padding: 20px;
+        }
+        .xp-card-featured {
+          padding: 24px;
+        }
+        .xp-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 16px;
+        }
+        .xp-title-group {
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .xp-name {
+          font-family: var(--lai-font-sans);
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+        }
+        .xp-org {
+          font-size: 14px;
+          color: var(--lai-muted-foreground);
+        }
+        .xp-date {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          white-space: nowrap;
+        }
+        .xp-meta {
+          margin-top: 8px;
+        }
+        .xp-project {
+          font-size: 14px;
+          color: var(--lai-foreground);
+        }
+        .xp-role {
+          margin-top: 4px;
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+        .xp-divider {
+          margin-top: 16px;
+          padding-top: 16px;
+          border-top: 1px solid var(--lai-border);
+        }
+
+        /* ===== Achievement List ===== */
+        .ach-list {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .ach-item {
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+        }
+        .ach-num {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-primary);
+          flex-shrink: 0;
+          min-width: 20px;
+        }
+        .ach-text {
+          font-size: 14px;
+          line-height: 1.6;
+          color: var(--lai-foreground);
+        }
+
+        /* ===== Tech Stack Label ===== */
+        .tech-label {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          color: var(--lai-muted-foreground);
+          margin-bottom: 8px;
+        }
+
+        /* ===== Project Key Data ===== */
+        .key-data-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 24px;
+        }
+        .key-data {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .key-data-num {
+          font-family: var(--lai-font-mono);
+          font-size: 16px;
+          font-weight: 500;
+          color: var(--lai-foreground);
+        }
+        .key-data-label {
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+
+        /* ===== Capability / Trait List ===== */
+        .cap-col-title {
+          font-family: var(--lai-font-sans);
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+        }
+        .cap-list {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .cap-item {
+          display: flex;
+          align-items: baseline;
+          gap: 8px;
+        }
+        .cap-num {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          flex-shrink: 0;
+          min-width: 20px;
+        }
+        .cap-num-amber { color: var(--lai-primary); }
+        .cap-num-muted { color: var(--lai-muted-foreground); }
+        .cap-body {
+          font-size: 14px;
+          line-height: 1.5;
+        }
+        .cap-name {
+          font-weight: 600;
+          color: var(--lai-foreground);
+        }
+        .cap-desc {
+          color: var(--lai-muted-foreground);
+        }
+
+        /* ===== Footer ===== */
+        .section-footer {
+          margin-top: 48px;
+          padding-top: 24px;
+          border-top: 1px solid var(--lai-border);
+          text-align: center;
+        }
+        .footer-text {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 767px) {
+          .page-title { font-size: 30px; }
+          .dual-col { grid-template-columns: 1fr !important; gap: 32px !important; }
+          .key-data-row { gap: 16px; }
+          .contact-row { gap: 14px; }
+        }
+
+        /* ===== Print ===== */
+        @media print {
+          .noise-overlay { display: none !important; }
+          .print-btn { display: none !important; }
+          .ind-card { box-shadow: none !important; }
+          .reveal { opacity: 1 !important; animation: none !important; transform: none !important; }
+          body { background: var(--lai-background) !important; font-size: 11pt; }
+          .page-container { padding: 0 !important; max-width: 100% !important; }
+          .section { margin-top: 20px !important; }
+          .page-title { font-size: 26px !important; }
+          .page-subtitle { font-size: 13px !important; }
+          * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+      </style>
+
+      <noscript>
+        <style>.reveal { opacity: 1 !important; animation: none !important; }</style>
+      </noscript>
+
+      <!-- Noise texture overlay (decorative) -->
+      <div aria-hidden="true" class="noise-overlay"></div>
+
+      <!-- Page container -->
+      <div class="relative z-10 page-container mx-auto" style="max-width:768px;padding:80px 24px 32px;">
+
+        <!-- ===== Section 1: Header ===== -->
+        <section class="reveal" data-reveal-delay="0">
+          <p class="eyebrow">// 简历</p>
+          <h1 class="page-title">赖睿轩</h1>
+          <p class="page-subtitle">软件工程学生 · 后端开发 · 分布式系统</p>
+          <div class="contact-row">
+            <span class="contact-item">535304334@qq.com</span>
+            <span class="contact-item">github.com/l535304334</span>
+            <button class="print-btn" onclick="window.print()" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              打印 / PDF
+            </button>
+          </div>
+        </section>
+
+        <!-- ===== Section 2: Callout ===== -->
+        <section class="reveal section" data-reveal-delay="80">
+          <div class="ind-card callout">
+            <div class="callout-bar"></div>
+            <span class="callout-text">后端 · 分布式 · 工程</span>
+          </div>
+        </section>
+
+        <!-- ===== Section 3: Education ===== -->
+        <section class="reveal section" data-reveal-delay="120">
+          <div class="section-head">
+            <h2 class="section-title">教育背景</h2>
+            <span class="section-date">2023 — 2027</span>
+          </div>
+          <div class="ind-card" style="margin-top:20px;padding:20px;">
+            <div class="xp-title-group">
+              <span class="xp-name">南昌大学</span>
+              <span class="xp-org">软件工程 · 2023 级</span>
+            </div>
+            <div style="margin-top:6px;font-size:13px;color:var(--lai-muted-foreground);">预计 2027.06 毕业 · 共青团员 · 出生 2005.08</div>
+            <div class="tag-row" style="margin-top:14px;">
+              <span class="tag">CET-4 516</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 4: Internship (重点章节) ===== -->
+        <section class="reveal section" data-reveal-delay="160">
+          <div class="section-head">
+            <h2 class="section-title">实习经历</h2>
+            <span class="section-date">2026.07</span>
+          </div>
+          <div class="ind-card xp-card xp-card-featured" style="margin-top:20px;">
+            <!-- Header -->
+            <div class="xp-header">
+              <div class="xp-title-group">
+                <span class="xp-name">全栈开发实习</span>
+                <span class="xp-org">网约车出行公司</span>
+              </div>
+              <span class="xp-date">2026.07</span>
+            </div>
+            <!-- Project info -->
+            <div class="xp-meta">
+              <div class="xp-project">江南出行智慧服务平台</div>
+              <div class="xp-role">个人独立完成全栈开发</div>
+            </div>
+            <!-- Achievements -->
+            <div class="xp-divider">
+              <div class="ach-list">
+                <div class="ach-item">
+                  <span class="ach-num">01</span>
+                  <span class="ach-text">分布式调度引擎 — 二阶分布式锁，<span class="amber">100×20</span> 并发压测<span class="amber">零重复零死锁</span></span>
+                </div>
+                <div class="ach-item">
+                  <span class="ach-num">02</span>
+                  <span class="ach-text">订单状态机 — <span class="amber">10 状态</span> + <span class="amber">15+ 转换路径</span>，<span class="amber">18 个</span>单元测试覆盖</span>
+                </div>
+                <div class="ach-item">
+                  <span class="ach-num">03</span>
+                  <span class="ach-text">代码审查 — 在 AI 生成代码中识别 <span class="amber">ABA 竞态 bug</span> 并修复</span>
+                </div>
+                <div class="ach-item">
+                  <span class="ach-num">04</span>
+                  <span class="ach-text">测试体系 — <span class="amber">81</span> 后端测试 + <span class="amber">155</span> 前端测试 + E2E + 压测</span>
+                </div>
+              </div>
+            </div>
+            <!-- Tech stack -->
+            <div class="xp-divider">
+              <p class="tech-label">技术栈</p>
+              <div class="tag-row">
+                <span class="tag">Java 17</span>
+                <span class="tag">Spring Boot</span>
+                <span class="tag">MyBatis-Plus</span>
+                <span class="tag">MySQL</span>
+                <span class="tag">Redis</span>
+                <span class="tag">Vue 3</span>
+                <span class="tag">Vite</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 5: Projects ===== -->
+        <section class="reveal section" data-reveal-delay="200">
+          <div class="section-head">
+            <h2 class="section-title">项目经历</h2>
+          </div>
+          <div class="flex flex-col" style="margin-top:20px;gap:16px;">
+            <!-- Project 1: 两地书 Love -->
+            <div class="ind-card xp-card">
+              <div class="xp-header">
+                <div class="xp-title-group">
+                  <span class="xp-name">两地书 Love</span>
+                  <span class="xp-org">微信小程序</span>
+                </div>
+                <span class="xp-date">2026.06</span>
+              </div>
+              <div class="xp-meta">
+                <div class="xp-org">异地恋情侣陪伴工具</div>
+              </div>
+              <div class="key-data-row" style="margin-top:12px;">
+                <div class="key-data">
+                  <span class="key-data-num">17</span>
+                  <span class="key-data-label">页面</span>
+                </div>
+                <div class="key-data">
+                  <span class="key-data-num">26</span>
+                  <span class="key-data-label">云函数</span>
+                </div>
+                <div class="key-data">
+                  <span class="key-data-num">22</span>
+                  <span class="key-data-label">数据集合</span>
+                </div>
+                <div class="key-data">
+                  <span class="key-data-num">8</span>
+                  <span class="key-data-label">AI 函数</span>
+                </div>
+              </div>
+              <div class="xp-divider">
+                <p class="tech-label">技术栈</p>
+                <div class="tag-row">
+                  <span class="tag">Taro</span>
+                  <span class="tag">React 18</span>
+                  <span class="tag">TypeScript</span>
+                  <span class="tag">云开发</span>
+                  <span class="tag">DeepSeek</span>
+                </div>
+              </div>
+            </div>
+            <!-- Project 2: 医学刷题系统 -->
+            <div class="ind-card xp-card">
+              <div class="xp-header">
+                <div class="xp-title-group">
+                  <span class="xp-name">医学刷题系统</span>
+                  <span class="xp-org">单文件 HTML</span>
+                </div>
+                <span class="xp-date">2026.05</span>
+              </div>
+              <div class="xp-meta">
+                <div class="xp-org">本地刷题系统（SM-2 间隔重复 + 数据可视化）</div>
+              </div>
+              <div class="key-data-row" style="margin-top:12px;">
+                <div class="key-data">
+                  <span class="key-data-num">14,563</span>
+                  <span class="key-data-label">行</span>
+                </div>
+                <div class="key-data">
+                  <span class="key-data-num">5,944</span>
+                  <span class="key-data-label">题</span>
+                </div>
+                <div class="key-data">
+                  <span class="key-data-num">零依赖</span>
+                </div>
+              </div>
+              <div class="xp-divider">
+                <p class="tech-label">技术栈</p>
+                <div class="tag-row">
+                  <span class="tag">HTML</span>
+                  <span class="tag">CSS</span>
+                  <span class="tag">JavaScript</span>
+                  <span class="tag">Chart.js</span>
+                  <span class="tag">SM-2</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 6: Capabilities + Traits (双栏) ===== -->
+        <section class="reveal section" data-reveal-delay="240">
+          <div style="display:flex;gap:32px;">
+            <h3 class="cap-col-title" style="flex:1;">工程能力</h3>
+            <h3 class="cap-col-title" style="flex:1;">个人特质</h3>
+          </div>
+          <div class="grid grid-cols-2 dual-col" style="margin-top:16px;gap:32px;">
+            <!-- Left: Engineering Capabilities -->
+            <div class="cap-list">
+              <div class="cap-item">
+                <span class="cap-num cap-num-amber">01</span>
+                <span class="cap-body"><span class="cap-name">分布式系统方案设计</span> <span class="cap-desc">— 二阶锁、状态机、留痕审计</span></span>
+              </div>
+              <div class="cap-item">
+                <span class="cap-num cap-num-amber">02</span>
+                <span class="cap-body"><span class="cap-name">代码审查与并发识别</span> <span class="cap-desc">— AI 代码中识别 ABA 竞态</span></span>
+              </div>
+              <div class="cap-item">
+                <span class="cap-num cap-num-amber">03</span>
+                <span class="cap-body"><span class="cap-name">测试设计</span> <span class="cap-desc">— 单元 + 集成 + E2E + 压测</span></span>
+              </div>
+              <div class="cap-item">
+                <span class="cap-num cap-num-amber">04</span>
+                <span class="cap-body"><span class="cap-name">AI 协作方法论</span> <span class="cap-desc">— 人机分工、Prompt 工程、代码审查</span></span>
+              </div>
+              <div class="cap-item">
+                <span class="cap-num cap-num-amber">05</span>
+                <span class="cap-body"><span class="cap-name">项目交付</span> <span class="cap-desc">— 4 周独立完成全栈系统</span></span>
+              </div>
+            </div>
+            <!-- Right: Personal Traits -->
+            <div class="cap-list">
+              <div class="cap-item">
+                <span class="cap-num cap-num-muted">01</span>
+                <span class="cap-body"><span class="cap-name">工程严谨性</span> <span class="cap-desc">— 状态机设计、压测验证</span></span>
+              </div>
+              <div class="cap-item">
+                <span class="cap-num cap-num-muted">02</span>
+                <span class="cap-body"><span class="cap-name">AI 协作能力</span> <span class="cap-desc">— 人机分工、AI 代码必经审查</span></span>
+              </div>
+              <div class="cap-item">
+                <span class="cap-num cap-num-muted">03</span>
+                <span class="cap-body"><span class="cap-name">独立交付</span> <span class="cap-desc">— 4 周全栈、3 项目从零到上线</span></span>
+              </div>
+              <div class="cap-item">
+                <span class="cap-num cap-num-muted">04</span>
+                <span class="cap-body"><span class="cap-name">诚实反思</span> <span class="cap-desc">— 记录技术债、不夸大</span></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 7: Footer ===== -->
+        <footer class="reveal section-footer" data-reveal-delay="280">
+          <p class="footer-text">南昌大学 · 软件工程 · 2023 级 · 预计 2027.06 毕业</p>
+        </footer>
+      </div>
+
+      <script>
+        (function() {
+          var reveals = document.querySelectorAll('.reveal');
+          if (!('IntersectionObserver' in window)) {
+            reveals.forEach(function(el) { el.classList.add('revealed'); });
+            return;
+          }
+          var observer = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+              if (entry.isIntersecting) {
+                var delay = entry.target.getAttribute('data-reveal-delay') || 0;
+                entry.target.style.animationDelay = delay + 'ms';
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+          reveals.forEach(function(el) { observer.observe(el); });
+          setTimeout(function() {
+            reveals.forEach(function(el) {
+              if (!el.classList.contains('revealed')) {
+                el.classList.add('revealed');
+              }
+            });
+          }, 3000);
+        })();
+      </script>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

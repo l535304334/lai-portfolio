@@ -1,6 +1,12 @@
 /**
- * 全局样式 — reset + 基础排版 + 通用工具
- * 仅放真正全局的样式，组件特定样式用 <style scoped>
+ * 全局样式 — Editorial Engineering（UI Redesign v5）
+ *
+ * 仅放真正全局的样式：reset / 排版基底 / 页面工具类 / 组件规范类 / 页面过渡
+ * 组件特定样式用 <style scoped>
+ *
+ * 设计纪律（与 tokens.css 头注释 7 条硬规则一致）：
+ * - 本文件不含任何装饰性背景层（无噪点 / 光斑 / 极光 / 玻璃）
+ * - 层级靠 alpha + 字重 + 字号，不靠发光
  */
 
 *,
@@ -21,6 +27,7 @@ body {
   font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
   color: var(--color-text-primary);
   background-color: var(--color-bg);
   -webkit-font-smoothing: antialiased;
@@ -35,6 +42,12 @@ h1, h2, h3, h4, h5, h6 {
   line-height: var(--leading-heading);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
+  letter-spacing: var(--tracking-heading);
+}
+
+h1 {
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-hero);
 }
 
 a {
@@ -49,6 +62,7 @@ a:hover {
 
 code, pre, kbd, samp {
   font-family: var(--font-mono);
+  letter-spacing: var(--tracking-mono);
 }
 
 button {
@@ -79,7 +93,7 @@ img, svg {
   border-radius: var(--radius-sm);
 }
 
-/* 通用容器 */
+/* ===== 容器 ===== */
 .container {
   width: 100%;
   max-width: var(--layout-max-width);
@@ -87,17 +101,16 @@ img, svg {
   padding: 0 var(--space-6);
 }
 
-/* 文章内容宽度（项目详情页用） */
 .container--narrow {
   max-width: var(--content-max-width);
 }
 
-/* 等宽文本工具类 */
+/* ===== 基础工具类 ===== */
 .mono {
   font-family: var(--font-mono);
+  letter-spacing: var(--tracking-mono);
 }
 
-/* 视觉隐藏但保留无障碍访问 */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -110,29 +123,48 @@ img, svg {
   border: 0;
 }
 
-/* 锚点偏移：避免 fixed nav 遮盖目标 section */
+/* 锚点偏移：避免 sticky nav 遮盖目标 section */
 section[id] {
   scroll-margin-top: calc(var(--nav-height) + var(--space-4));
 }
 
-/* 占位页面通用样式（Task 002-005 将替换为正式页面） */
+/* ===== 页面模式 ===== */
 .page {
-  padding: var(--space-20) 0;
+  padding: var(--section-padding-y) 0;
+}
+
+/* 页面 Header — 编辑级：eyebrow + title + subtitle + 底部发丝线
+ * 无背景卡、无装饰条；层级由排版承担 */
+.page__header {
+  margin-bottom: var(--space-12);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .page__eyebrow {
-  font-size: var(--text-xs);
+  font-size: var(--text-caption);
   color: var(--color-accent);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-micro);
   margin-bottom: var(--space-3);
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-medium);
 }
 
 .page__title {
-  font-size: var(--text-3xl);
+  font-size: var(--text-4xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-hero);
   margin-bottom: var(--space-4);
+}
+
+.page__subtitle {
+  font-size: var(--text-lg);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  max-width: 36rem;
 }
 
 .page__hint {
@@ -141,34 +173,100 @@ section[id] {
   margin-top: var(--space-8);
 }
 
-/* 页面 Header 工具类 — 子页面统一 Header 容器（RC4 建立，参考 About.about__header 样式值）
-   消费者：Skills（RC4）/ Resume（RC5）/ Interview + AiPractice（RC6）
-   About 保持 .about__header 独立实现（RC3 冻结），RC7/RC8 评估是否迁移 */
-.page__header {
-  margin-bottom: var(--space-12);
-  padding-bottom: var(--space-10);
-  border-bottom: 1px solid var(--color-border);
+/* ===== 组件规范类（全站统一，页面不得各自重写） ===== */
+
+/* 按钮 — primary 实心 / ghost 描边 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-body);
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--transition-fast) var(--ease-in-out),
+    color var(--transition-fast) var(--ease-in-out),
+    border-color var(--transition-fast) var(--ease-in-out);
 }
 
-/* 页面 Subtitle 工具类 — 从 SSOT frontmatter.subtitle 读取（替换 page__hint 硬编码） */
-.page__subtitle {
-  font-size: var(--text-lg);
+.btn--primary {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn--primary:hover {
+  background-color: var(--color-accent-strong);
+  color: var(--color-on-accent);
+}
+
+.btn--ghost {
+  border: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  line-height: var(--leading-normal);
-  margin-top: var(--space-2);
-  max-width: 36rem;
+  background-color: transparent;
 }
 
-/* ===== Micro-interaction 工具类（v3.5 Phase 1 新增） =====
- * 权威来源：《Portfolio_v3.5_IMPLEMENTATION_PLAN.md》§3 Motion System - Micro-interaction
- * 复用现有 --transition-fast / --transition-normal / --color-accent / --ease-out Token
- * 仅动画 compositor 友好属性（transform / opacity），禁止 layout 属性
- */
+.btn--ghost:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
 
-/* Link underline expand — 链接 hover 下划线从左展开
- * 用于：ContactSection 链接、ProjectCard 查看详情链接
- * 用法：<a class="link-underline">...</a>
- */
+/* 卡片 — surface + 发丝边 + 克制 hover */
+.card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--transition-fast) var(--ease-in-out),
+    box-shadow var(--transition-fast) var(--ease-in-out),
+    transform var(--transition-fast) var(--ease-out);
+}
+
+.card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+/* 技术标签 — mono 小标签 */
+.tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  padding: 3px var(--space-2);
+  line-height: 1.5;
+  letter-spacing: var(--tracking-mono);
+  white-space: nowrap;
+}
+
+/* Surface — 无 hover 态的静态分层容器 */
+.surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.surface--elevated {
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* 网格底纹 — 全站仅 Hero / Footer 两处使用 */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-pattern-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-pattern-color) 1px, transparent 1px);
+  background-size: var(--grid-pattern-size) var(--grid-pattern-size);
+}
+
+/* ===== 微交互工具类 ===== */
+
+/* 链接下划线从左展开 */
 .link-underline {
   position: relative;
 }
@@ -191,11 +289,7 @@ section[id] {
   transform: scaleX(1);
 }
 
-/* Card accent line — 卡片 hover 左侧 accent 线条从上展开
- * 用于：ProjectCard
- * 用法：<article class="card card-accent">...</article>
- * 注意：元素需 position: relative（工具类已包含）
- */
+/* 卡片 hover 左侧 accent 线从上展开 — 唯一的"强调型"hover，仅 ProjectCard 使用 */
 .card-accent {
   position: relative;
 }
@@ -220,7 +314,50 @@ section[id] {
   transform: scaleY(1);
 }
 
+/* ===== View Transitions API — 主题切换平滑过渡 ===== */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-normal);
+  animation-timing-function: var(--ease-in-out);
+}
+
+/* ===== Page Transition（全站唯一定义）
+ * DefaultLayout 的 <Transition name="page" mode="out-in"> 配合
+ * 克制：仅 opacity + 4px 位移 */
+.page-enter-active {
+  transition:
+    opacity var(--duration-normal) var(--ease-out),
+    transform var(--duration-normal) var(--ease-out);
+}
+
+.page-leave-active {
+  transition: opacity var(--duration-fast) var(--ease-in-out);
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+/* ===== Reduced Motion ===== */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .page-enter-active,
+  .page-leave-active {
+    transition: opacity var(--duration-fast);
+  }
+
+  .page-enter-from {
+    transform: none;
+  }
+
   .link-underline::after,
   .card-accent::before {
     transition: none;

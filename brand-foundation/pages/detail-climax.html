@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目详情高潮重构 — Phase 3</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* ===== 代码块 — 浅底深字（白天模式）===== */
+  --lai-code-bg: #f4f4f5;
+  --lai-code-header-bg: rgba(0, 0, 0, 0.03);
+  --lai-code-comment: #b45309;
+  --lai-code-keyword: #7c2d12;
+  --lai-code-string: #525252;
+  --lai-code-default: #3f3f46;
+  --lai-code-fn: #18181b;
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+
+  /* ===== 代码块 — 深底浅字（夜晚模式）===== */
+  --lai-code-bg: #0a0a0a;
+  --lai-code-header-bg: rgba(255, 255, 255, 0.03);
+  --lai-code-comment: rgba(217, 119, 6, 0.75);
+  --lai-code-keyword: #fafafa;
+  --lai-code-string: rgba(250, 250, 250, 0.62);
+  --lai-code-default: rgba(250, 250, 250, 0.78);
+  --lai-code-fn: rgba(250, 250, 250, 0.92);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <!-- 主题切换按钮 — 画布预览双模式 -->
+    <button id="theme-toggle" style="position: fixed; top: 16px; right: 16px; z-index: 100; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-family: var(--lai-font-mono); font-size: 11px; color: var(--lai-muted-foreground); background: var(--lai-card); border: 1px solid var(--lai-border); border-radius: var(--lai-radius-sm); box-shadow: var(--lai-inset-bevel); cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; transition: all 0.3s ease;">
+        <svg id="theme-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg id="theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span id="theme-label">夜晚</span>
+    </button>
+    <main class="relative">
+        <!-- ===== Page-specific styles ===== -->
+        <style>
+            /* Scroll reveal */
+            @keyframes scrollReveal {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .reveal { opacity: 0; will-change: transform, opacity; }
+            .reveal.is-visible { animation: scrollReveal 600ms var(--lai-ease-out) forwards; }
+
+            /* Noise texture overlay (极轻) */
+            .noise-layer {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                z-index: 50;
+                opacity: var(--lai-noise-opacity);
+                background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            }
+
+            /* Industrial material card — 双内阴影 */
+            .industrial-card {
+                background: var(--lai-card);
+                border: 1px solid var(--lai-border);
+                border-radius: var(--lai-radius-lg);
+                box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+            }
+
+            /* Code block — 双模式适配（白天浅底深字，夜晚深底浅字）*/
+            .code-block {
+                background: var(--lai-code-bg, #f4f4f5);
+                border: 1px solid var(--lai-border);
+                border-radius: var(--lai-radius-lg);
+                box-shadow: var(--lai-inset-bevel), var(--lai-inset-ring);
+                overflow: hidden;
+                transition: background-color 0.3s ease, border-color 0.3s ease;
+            }
+            /* 代码块头部 — 双模式 */
+            .code-block-header {
+                font-family: var(--lai-font-mono);
+                font-size: 12px;
+                padding: 8px 16px;
+                border-bottom: 1px solid var(--lai-border);
+                color: var(--lai-muted-foreground);
+                background: var(--lai-code-header-bg, rgba(0,0,0,0.03));
+            }
+            /* 代码语法高亮 — 双模式，使用模式感知变量 */
+            .code-comment { color: var(--lai-code-comment, #b45309); font-style: italic; }
+            .code-keyword { color: var(--lai-code-keyword, #7c2d12); font-weight: 500; }
+            .code-string  { color: var(--lai-code-string, #525252); }
+            .code-default { color: var(--lai-code-default, #3f3f46); }
+            .code-fn      { color: var(--lai-code-fn, #18181b); }
+
+            /* Amber climax highlight (决策方案 C) */
+            .amber-climax {
+                border: 2px solid var(--lai-primary);
+                border-radius: var(--lai-radius-lg);
+                background: var(--lai-card);
+                box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring), 0 0 24px var(--lai-amber-glow);
+            }
+
+            /* Chapter number — decorative, low contrast */
+            .chapter-num {
+                font-family: var(--lai-font-mono);
+                font-size: 3rem;
+                line-height: 1;
+                font-weight: 400;
+                color: var(--lai-foreground);
+                opacity: 0.10;
+                letter-spacing: -0.02em;
+            }
+            .chapter-num-amber {
+                color: var(--lai-primary);
+                opacity: 1;
+            }
+
+            /* Tech tag */
+            .tech-tag {
+                font-family: var(--lai-font-mono);
+                font-size: 11px;
+                padding: 3px 8px;
+                border: 1px solid var(--lai-border);
+                border-radius: var(--lai-radius-sm);
+                color: var(--lai-muted-foreground);
+                line-height: 1.4;
+            }
+
+            /* Amber accent line (challenge cards) */
+            .accent-line {
+                position: absolute;
+                left: 0; top: 0; bottom: 0;
+                width: 2px;
+                background: var(--lai-primary);
+                border-radius: 2px;
+            }
+
+            /* Metric number */
+            .metric-num {
+                font-family: var(--lai-font-mono);
+                font-size: 1.875rem;
+                line-height: 1.1;
+                font-weight: 500;
+                letter-spacing: -0.02em;
+                color: var(--lai-foreground);
+            }
+            .metric-num-amber { color: var(--lai-primary); }
+
+            /* Nav link hover */
+            .nav-link { transition: color var(--lai-duration-fast) var(--lai-ease-out); }
+            .nav-link:hover { color: var(--lai-primary); }
+
+            /* Pros/cons list */
+            .ev-line { display: flex; gap: 6px; line-height: 1.6; }
+            .ev-pos { color: var(--lai-muted-foreground); }
+            .ev-neg { color: var(--lai-muted-foreground); }
+            .ev-mark { flex-shrink: 0; font-family: var(--lai-font-mono); }
+        </style>
+
+        <div class="noise-layer" aria-hidden="true"></div>
+
+        <!-- ============================================================ -->
+        <!-- 章节 0 · Project Hero — 建立第一印象                          -->
+        <!-- ============================================================ -->
+        <section class="reveal relative flex items-center" style="min-height: 70vh; padding: 96px 24px;">
+            <a href="#" class="nav-link absolute top-8 left-6 md:left-12 flex items-center gap-1.5" style="font-size: 13px; color: var(--lai-muted-foreground);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                <span>返回项目</span>
+            </a>
+
+            <div class="w-full max-w-3xl mx-auto text-center">
+                <!-- Phase label -->
+                <div style="font-family: var(--lai-font-mono); font-size: 13px; color: var(--lai-primary); text-transform: uppercase; letter-spacing: 0.08em;">
+                    阶段 03 · 分布式系统
+                </div>
+
+                <!-- Project title -->
+                <h1 style="font-size: 3rem; font-weight: 600; letter-spacing: -0.03em; margin-top: 16px; line-height: 1.1; color: var(--lai-foreground);">
+                    江南出行智慧服务平台
+                </h1>
+
+                <!-- Subtitle -->
+                <p style="font-size: 1.25rem; color: var(--lai-muted-foreground); max-width: 36rem; margin: 16px auto 0; line-height: 1.5;">
+                    基于二阶分布式锁和动态评分引擎的网约车调度系统
+                </p>
+
+                <!-- Tech stack tags -->
+                <div class="flex flex-wrap justify-center" style="gap: 8px; margin-top: 24px;">
+                    <span class="tech-tag">Java</span>
+                    <span class="tech-tag">Spring Boot</span>
+                    <span class="tech-tag">Redis</span>
+                    <span class="tech-tag">Vue 3</span>
+                    <span class="tech-tag">MySQL</span>
+                    <span class="tech-tag">Docker</span>
+                </div>
+
+                <!-- Key metrics row -->
+                <div class="flex flex-wrap justify-center" style="gap: 48px; margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--lai-border);">
+                    <div class="text-center">
+                        <div class="metric-num">218</div>
+                        <div style="font-size: 11px; color: var(--lai-muted-foreground); margin-top: 6px; font-family: var(--lai-font-mono);">源文件</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="metric-num">27</div>
+                        <div style="font-size: 11px; color: var(--lai-muted-foreground); margin-top: 6px; font-family: var(--lai-font-mono);">数据库表</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="metric-num">97</div>
+                        <div style="font-size: 11px; color: var(--lai-muted-foreground); margin-top: 6px; font-family: var(--lai-font-mono);">API 接口</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="metric-num">100×20</div>
+                        <div style="font-size: 11px; color: var(--lai-muted-foreground); margin-top: 6px; font-family: var(--lai-font-mono);">压测（订单×司机）</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 章节 1 · 挑战 Challenge — 建立问题情境                        -->
+        <!-- ============================================================ -->
+        <section class="reveal" style="padding: 96px 24px;">
+            <div class="max-w-4xl mx-auto">
+                <!-- Chapter header -->
+                <div class="flex items-baseline" style="gap: 16px;">
+                    <span class="chapter-num">01</span>
+                    <h2 style="font-size: 1.875rem; font-weight: 600; color: var(--lai-foreground); letter-spacing: -0.02em;">挑战</h2>
+                    <span style="font-size: 13px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); text-transform: uppercase; letter-spacing: 0.08em;">Challenge</span>
+                </div>
+
+                <!-- Problem statement -->
+                <p style="font-size: 1.125rem; color: var(--lai-foreground); max-width: 36rem; line-height: 1.7; margin-top: 32px;">
+                    网约车调度系统的核心难题：在高并发场景下，如何保证订单分配的原子性？如何避免司机抢单时的超卖问题？如何在 100 订单×20 司机的压测下保持系统稳定？
+                </p>
+
+                <!-- Challenge cards grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3" style="gap: 16px; margin-top: 32px;">
+                    <div class="industrial-card relative" style="padding: 20px 20px 20px 24px;">
+                        <span class="accent-line"></span>
+                        <h3 style="font-size: 1rem; font-weight: 600; color: var(--lai-foreground);">并发控制</h3>
+                        <p style="font-size: 13px; color: var(--lai-muted-foreground); line-height: 1.6; margin-top: 8px;">100 订单同时分配给 20 司机，避免超卖</p>
+                    </div>
+                    <div class="industrial-card relative" style="padding: 20px 20px 20px 24px;">
+                        <span class="accent-line"></span>
+                        <h3 style="font-size: 1rem; font-weight: 600; color: var(--lai-foreground);">数据一致性</h3>
+                        <p style="font-size: 13px; color: var(--lai-muted-foreground); line-height: 1.6; margin-top: 8px;">订单状态、司机状态、位置数据三方一致</p>
+                    </div>
+                    <div class="industrial-card relative" style="padding: 20px 20px 20px 24px;">
+                        <span class="accent-line"></span>
+                        <h3 style="font-size: 1rem; font-weight: 600; color: var(--lai-foreground);">性能压测</h3>
+                        <p style="font-size: 13px; color: var(--lai-muted-foreground); line-height: 1.6; margin-top: 8px;">高并发下 P99 延迟 &lt; 200ms</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 章节 2 · 决策 Decision — 工程故事高潮                         -->
+        <!-- ============================================================ -->
+        <section class="reveal" style="padding: 96px 24px;">
+            <div class="max-w-4xl mx-auto">
+                <!-- Chapter header — Amber climax number -->
+                <div class="flex items-baseline" style="gap: 16px;">
+                    <span class="chapter-num chapter-num-amber">02</span>
+                    <h2 style="font-size: 1.875rem; font-weight: 600; color: var(--lai-foreground); letter-spacing: -0.02em;">决策</h2>
+                    <span style="font-size: 13px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); text-transform: uppercase; letter-spacing: 0.08em;">Decision</span>
+                </div>
+
+                <!-- Decision intro -->
+                <p style="font-size: 1.125rem; color: var(--lai-foreground); max-width: 36rem; line-height: 1.7; margin-top: 32px;">
+                    在分布式锁方案选型中，对比三种方案后选择二阶分布式锁。以下是决策对比。
+                </p>
+
+                <!-- Decision comparison grid — 3 columns, climax visual -->
+                <div class="grid grid-cols-1 md:grid-cols-3" style="gap: 12px; margin-top: 32px;">
+                    <!-- 方案 A -->
+                    <div style="border: 1px solid var(--lai-border); border-radius: var(--lai-radius-lg); background: var(--lai-card); padding: 24px;">
+                        <div style="font-size: 11px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); text-transform: uppercase; letter-spacing: 0.06em;">方案 A</div>
+                        <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--lai-foreground); margin-top: 6px;">Redis SET NX</h3>
+                        <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 6px;">
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">实现简单，单命令原子操作</span></div>
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">性能高，单次 RTT</span></div>
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">Redis 原生支持</span></div>
+                            <div class="ev-line ev-neg"><span class="ev-mark" style="color: var(--lai-muted-foreground);">−</span><span style="font-size: 13px;">无法防误释放，存在 token 风险</span></div>
+                            <div class="ev-line ev-neg"><span class="ev-mark" style="color: var(--lai-muted-foreground);">−</span><span style="font-size: 13px;">无重入与自动续期</span></div>
+                        </div>
+                        <div style="margin-top: 18px; font-size: 11px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground);">未采用</div>
+                    </div>
+
+                    <!-- 方案 B -->
+                    <div style="border: 1px solid var(--lai-border); border-radius: var(--lai-radius-lg); background: var(--lai-card); padding: 24px;">
+                        <div style="font-size: 11px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); text-transform: uppercase; letter-spacing: 0.06em;">方案 B</div>
+                        <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--lai-foreground); margin-top: 6px;">Redisson</h3>
+                        <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 6px;">
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">封装完善，开箱即用</span></div>
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">支持重入与看门狗续期</span></div>
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">社区成熟，文档丰富</span></div>
+                            <div class="ev-line ev-neg"><span class="ev-mark" style="color: var(--lai-muted-foreground);">−</span><span style="font-size: 13px;">黑盒较重，难定制二阶验证</span></div>
+                            <div class="ev-line ev-neg"><span class="ev-mark" style="color: var(--lai-muted-foreground);">−</span><span style="font-size: 13px;">依赖较重，学习成本高</span></div>
+                        </div>
+                        <div style="margin-top: 18px; font-size: 11px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground);">未采用</div>
+                    </div>
+
+                    <!-- 方案 C — Amber climax -->
+                    <div class="amber-climax" style="padding: 24px;">
+                        <div style="font-size: 11px; font-family: var(--lai-font-mono); color: var(--lai-primary); text-transform: uppercase; letter-spacing: 0.06em;">方案 C · 采用</div>
+                        <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--lai-foreground); margin-top: 6px;">二阶分布式锁</h3>
+                        <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 6px;">
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">抢占 + 验证两阶，防误释放</span></div>
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">UUID token 校验，释放可控</span></div>
+                            <div class="ev-line ev-pos"><span class="ev-mark" style="color: var(--lai-muted-foreground);">+</span><span style="font-size: 13px;">实现可控，贴合业务语义</span></div>
+                            <div class="ev-line ev-neg"><span class="ev-mark" style="color: var(--lai-muted-foreground);">−</span><span style="font-size: 13px;">需自行实现续期与容错</span></div>
+                        </div>
+                        <div style="margin-top: 18px;">
+                            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-family: var(--lai-font-mono); color: var(--lai-primary); background: var(--lai-amber-light); padding: 2px 8px; border-radius: var(--lai-radius-sm);">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                最终方案
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Code evidence -->
+                <div class="code-block" style="margin-top: 24px;">
+                    <div class="code-block-header">
+                        // TwoPhaseLock.java
+                    </div>
+                    <pre style="font-family: var(--lai-font-mono); font-size: 13px; padding: 16px; margin: 0; overflow-x: auto; line-height: 1.65;"><code><span class="code-comment">// 二阶分布式锁 — 获取 + 验证</span>
+<span class="code-keyword">public boolean</span> <span class="code-fn">acquireLock</span>(<span class="code-default">String orderId, String driverId</span>) {
+    <span class="code-default">String token = UUID.randomUUID().toString();</span>
+    <span class="code-comment">// 第一阶：抢占</span>
+    <span class="code-default">Boolean acquired = redis.opsForValue()</span>
+        <span class="code-default">.setIfPresent(</span><span class="code-string">"lock:"</span> <span class="code-default">+ orderId, token, </span><span class="code-keyword">30</span><span class="code-default">, SECONDS);</span>
+    <span class="code-keyword">if</span> <span class="code-default">(Boolean.TRUE.equals(acquired)) {</span>
+        <span class="code-comment">// 第二阶：验证（防止误释放）</span>
+        <span class="code-keyword">return</span> <span class="code-fn">verifyToken</span><span class="code-default">(orderId, token);</span>
+    <span class="code-default">}</span>
+    <span class="code-keyword">return false</span><span class="code-default">;</span>
+}</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 章节 3 · 验证 Verification — 工程证据                         -->
+        <!-- ============================================================ -->
+        <section class="reveal" style="padding: 96px 24px;">
+            <div class="max-w-4xl mx-auto">
+                <!-- Chapter header -->
+                <div class="flex items-baseline" style="gap: 16px;">
+                    <span class="chapter-num">03</span>
+                    <h2 style="font-size: 1.875rem; font-weight: 600; color: var(--lai-foreground); letter-spacing: -0.02em;">验证</h2>
+                    <span style="font-size: 13px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); text-transform: uppercase; letter-spacing: 0.08em;">Verification</span>
+                </div>
+
+                <!-- Verification intro -->
+                <p style="font-size: 1.125rem; color: var(--lai-foreground); max-width: 36rem; line-height: 1.7; margin-top: 32px;">
+                    通过压测验证二阶分布式锁的可靠性。以下是关键指标。
+                </p>
+
+                <!-- Verification metrics grid — 4 cols, "0" oversell in Amber -->
+                <div class="grid grid-cols-2 md:grid-cols-4" style="gap: 16px; margin-top: 32px;">
+                    <div class="industrial-card" style="padding: 24px;">
+                        <div class="metric-num">100×20</div>
+                        <div style="font-size: 11px; color: var(--lai-muted-foreground); margin-top: 8px; font-family: var(--lai-font-mono); line-height: 1.4;">压测规模<br>（订单×司机）</div>
+                    </div>
+                    <div class="industrial-card" style="padding: 24px;">
+                        <div class="metric-num metric-num-amber">0</div>
+                        <div style="font-size: 11px; color: var(--lai-muted-foreground); margin-top: 8px; font-family: var(--lai-font-mono); line-height: 1.4;">超卖次数</div>
+                    </div>
+                    <div class="industrial-card" style="padding: 24px;">
+                        <div class="metric-num">&lt;200ms</div>
+                        <div style="font-size: 11px; color: var(--lai-muted-foreground); margin-top: 8px; font-family: var(--lai-font-mono); line-height: 1.4;">P99 延迟</div>
+                    </div>
+                    <div class="industrial-card" style="padding: 24px;">
+                        <div class="metric-num">100%</div>
+                        <div style="font-size: 11px; color: var(--lai-muted-foreground); margin-top: 8px; font-family: var(--lai-font-mono); line-height: 1.4;">锁释放成功率</div>
+                    </div>
+                </div>
+
+                <!-- Architecture diagram placeholder -->
+                <div style="margin-top: 32px; aspect-ratio: 16 / 9; border: 1px solid var(--lai-border); border-radius: var(--lai-radius-lg); background: var(--lai-muted); display: flex; align-items: center; justify-content: center;">
+                    <span style="font-size: 13px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground);">架构图 — 二阶分布式锁流程</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 章节 4 · 复盘 Retrospective — 成长反思                        -->
+        <!-- ============================================================ -->
+        <section class="reveal" style="padding: 96px 24px;">
+            <div class="max-w-4xl mx-auto">
+                <!-- Chapter header -->
+                <div class="flex items-baseline" style="gap: 16px;">
+                    <span class="chapter-num">04</span>
+                    <h2 style="font-size: 1.875rem; font-weight: 600; color: var(--lai-foreground); letter-spacing: -0.02em;">复盘</h2>
+                    <span style="font-size: 13px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); text-transform: uppercase; letter-spacing: 0.08em;">Retrospective</span>
+                </div>
+
+                <!-- Retrospective intro -->
+                <p style="font-size: 1.125rem; color: var(--lai-foreground); max-width: 36rem; line-height: 1.7; margin-top: 32px;">
+                    每个项目都是一次成长。以下是这个项目的复盘。
+                </p>
+
+                <!-- Retrospective cards — 2 cols -->
+                <div class="grid grid-cols-1 md:grid-cols-2" style="gap: 16px; margin-top: 32px;">
+                    <div class="industrial-card relative" style="padding: 24px 24px 24px 28px;">
+                        <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--lai-border); border-radius: 2px;"></span>
+                        <h3 style="font-size: 1rem; font-weight: 600; color: var(--lai-foreground);">做得好的</h3>
+                        <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                            <div class="ev-line"><span class="ev-mark" style="color: var(--lai-primary);">→</span><span style="font-size: 13px; color: var(--lai-muted-foreground);">二阶锁方案选型充分对比，有理有据</span></div>
+                            <div class="ev-line"><span class="ev-mark" style="color: var(--lai-primary);">→</span><span style="font-size: 13px; color: var(--lai-muted-foreground);">压测验证覆盖超卖场景，证据充分</span></div>
+                            <div class="ev-line"><span class="ev-mark" style="color: var(--lai-primary);">→</span><span style="font-size: 13px; color: var(--lai-muted-foreground);">代码结构清晰，218 文件模块化合理</span></div>
+                        </div>
+                    </div>
+                    <div class="industrial-card relative" style="padding: 24px 24px 24px 28px;">
+                        <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--lai-border); border-radius: 2px;"></span>
+                        <h3 style="font-size: 1rem; font-weight: 600; color: var(--lai-foreground);">可改进的</h3>
+                        <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                            <div class="ev-line"><span class="ev-mark" style="color: var(--lai-muted-foreground);">→</span><span style="font-size: 13px; color: var(--lai-muted-foreground);">分布式锁可引入 Redlock 提升可用性</span></div>
+                            <div class="ev-line"><span class="ev-mark" style="color: var(--lai-muted-foreground);">→</span><span style="font-size: 13px; color: var(--lai-muted-foreground);">压测场景可增加网络抖动模拟</span></div>
+                            <div class="ev-line"><span class="ev-mark" style="color: var(--lai-muted-foreground);">→</span><span style="font-size: 13px; color: var(--lai-muted-foreground);">监控告警体系可进一步完善</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 章节 5 · 项目导航 Navigation — 衔接下一个故事                 -->
+        <!-- ============================================================ -->
+        <section class="reveal" style="padding: 64px 24px 96px; border-top: 1px solid var(--lai-border);">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex flex-col md:flex-row md:justify-between" style="gap: 24px;">
+                    <a href="#" class="nav-link" style="color: var(--lai-foreground);">
+                        <div style="font-size: 11px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); text-transform: uppercase; letter-spacing: 0.06em;">上一项目</div>
+                        <div style="font-size: 1rem; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                            两地书 Love
+                        </div>
+                    </a>
+                    <a href="#" class="nav-link" style="color: var(--lai-foreground); text-align: left;">
+                        <div style="font-size: 11px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); text-transform: uppercase; letter-spacing: 0.06em;">下一项目</div>
+                        <div style="font-size: 1rem; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+                            医学考试刷题系统
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </div>
+                    </a>
+                </div>
+
+                <p style="text-align: center; font-size: 13px; font-family: var(--lai-font-mono); color: var(--lai-muted-foreground); margin-top: 48px;">
+                    每个项目都是成长线上的一个节点
+                </p>
+            </div>
+        </section>
+
+        <!-- ===== Scroll reveal observer ===== -->
+        <script>
+            (function () {
+                var reveals = document.querySelectorAll('.reveal');
+                if (!('IntersectionObserver' in window) || reveals.length === 0) {
+                    reveals.forEach(function (el) { el.classList.add('is-visible'); });
+                    return;
+                }
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            io.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+                reveals.forEach(function (el) { io.observe(el); });
+            })();
+        </script>
+    </main>
+    <script>lucide.createIcons();</script>
+    <!-- 主题切换逻辑 — 画布预览双模式 -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('theme-toggle');
+            const label = document.getElementById('theme-label');
+            const iconSun = document.getElementById('theme-icon-sun');
+            const iconMoon = document.getElementById('theme-icon-moon');
+            const html = document.documentElement;
+
+            function setTheme(isDark) {
+                if (isDark) {
+                    html.classList.remove('light');
+                    html.classList.add('dark');
+                    label.textContent = '白天';
+                    iconSun.style.display = 'block';
+                    iconMoon.style.display = 'none';
+                } else {
+                    html.classList.remove('dark');
+                    html.classList.add('light');
+                    label.textContent = '夜晚';
+                    iconSun.style.display = 'none';
+                    iconMoon.style.display = 'block';
+                }
+            }
+
+            toggle.addEventListener('click', () => {
+                setTheme(!html.classList.contains('dark'));
+            });
+        })();
+    </script>
+</body>
+</html>

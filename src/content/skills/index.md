@@ -1,9 +1,9 @@
 ---
 slug: skills
 type: skill
-title: 技术能力
+title: 能力矩阵
 date: 2026-07
-subtitle: 技术栈 · 学习路线 · 持续学习中
+subtitle: 技术栈 · 成长轨迹 · 项目证据 — 能力不只是知道，更是做到
 categories:
   - name: 后端开发
     items: Java 17 · Spring Boot 3 · MyBatis-Plus · MySQL · Redis · Redisson · JWT · Spring Security · Knife4j
@@ -35,9 +35,32 @@ categories:
     icon: workflow
     priority: low
     colorTier: amber
+learningPath:
+  - date: "2026.05"
+    title: 基础入门
+    focus: Vanilla JS + CSS 设计令牌
+    description: 从零开始构建单文件应用，学习 CSS 设计令牌系统（65+ 变量）、DOM 操作、事件驱动编程，建立对前端基础的深度理解
+  - date: "2026.06"
+    title: 前端工程化
+    focus: React + TypeScript + Taro + 微信云开发 + AI 工程化
+    description: 从单文件转向工程化协作，学习类型系统、组件化架构、Serverless 部署、AI API 集成与 Prompt 工程化
+  - date: "2026.07"
+    title: 后端与分布式
+    focus: Spring Boot + Java 17 + Redis + Docker + 分布式系统
+    description: 进入企业级开发，学习并发控制（二阶分布式锁）、形式化状态机设计、可观测性、CI/CD 与容器化部署
+  - date: 现在
+    title: 深入与备考
+    focus: 分布式系统深入 + 计算机基础 + 考研准备
+    description: 分布式系统理论与实践深入（一致性、共识算法），考研计算机基础（408），TypeScript 高级类型系统
+currentFocus:
+  - 分布式系统设计（一致性、共识算法、CAP 理论）
+  - 考研计算机基础（数据结构、操作系统、计算机网络）
+  - TypeScript 高级类型系统与泛型编程
 ---
 
 ## 学习路线
+
+从基础入门到分布式系统，每个阶段都由真实项目驱动。
 
 ### 2026.05 — 基础入门
 Vanilla JS + CSS 设计令牌

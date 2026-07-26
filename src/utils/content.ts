@@ -16,13 +16,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
 import type { Plugin } from 'vite'
-import type { ProjectSummary, ProjectContent } from '../types/project'
+import type { ProjectSummary, ProjectContent, Retrospective } from '../types/project'
 import type { DecisionContent, DecisionItem, DecisionOption } from '../types/decision'
 import type { InterviewCategory, InterviewQAPair } from '../types/interview'
-import type { AiPracticeContent } from '../types/ai-practice'
+import type { AiPracticeContent, AiToolUsage, AiCollaborationRole, AiPracticeCase } from '../types/ai-practice'
 import type { PersonalContent } from '../types/personal'
-import type { SkillsContent } from '../types/skills'
-import type { ResumeContent } from '../types/resume'
+import type { SkillsContent, LearningPathStage } from '../types/skills'
+import type { ResumeContent, ResumeEducation, ResumePosition, ResumeProjectEntry } from '../types/resume'
 import type { TimelineContent, TimelineStage } from '../types/timeline'
 import { renderMarkdown, renderCode } from './markdown'
 
@@ -161,6 +161,8 @@ async function scanProjectDetails(root: string): Promise<ProjectContent[]> {
           parseDecisionsFromFrontmatter(data, String(data.slug)) ??
           (await loadDecisionBySlug(root, String(data.slug))) ??
           undefined,
+        // v7: 结构化复盘三栏（存在 frontmatter.retrospective 时解析，否则 undefined 留在 Markdown）
+        retrospective: parseRetrospective(data),
       }
       return detail
     }),
@@ -247,6 +249,26 @@ function parseDecisionOptions(raw: unknown[]): DecisionOption[] {
       return option
     })
     .filter((opt): opt is DecisionOption => opt !== null)
+}
+
+/**
+ * v7: 从 project frontmatter.retrospective 解析结构化复盘三栏
+ * 存在有效 done/improve/learned 数组时返回 Retrospective，否则返回 undefined（复盘留在 Markdown body）
+ *
+ * 渐进迁移：
+ * - 无 retrospective 字段 → undefined → 复盘内容留在 Markdown body 渲染
+ * - 有 retrospective 字段但格式无效 → undefined → 同样 fallback
+ * - 有 retrospective 字段且至少一组有效 → 结构化 Retrospective
+ */
+function parseRetrospective(data: Record<string, unknown>): Retrospective | undefined {
+  if (!data.retrospective || typeof data.retrospective !== 'object') return undefined
+  const r = data.retrospective as Record<string, unknown>
+  const done = Array.isArray(r.done) ? r.done.map(String).filter((s) => s) : []
+  const improve = Array.isArray(r.improve) ? r.improve.map(String).filter((s) => s) : []
+  const learned = Array.isArray(r.learned) ? r.learned.map(String).filter((s) => s) : []
+  // 至少一组有内容才有结构化渲染意义
+  if (done.length === 0 && improve.length === 0 && learned.length === 0) return undefined
+  return { done, improve, learned }
 }
 
 /** 按 slug 加载单个决策文件，渲染为 DecisionContent；不存在返回 null */
@@ -365,8 +387,67 @@ async function scanAiPractice(root: string): Promise<AiPracticeContent | null> {
     title: String(data.title),
     date: String(data.date ?? ''),
     subtitle: data.subtitle ? String(data.subtitle) : undefined,
+    principle: data.principle ? String(data.principle) : undefined,
+    tools: parseAiTools(data.tools),
+    collaborationRoles: parseAiCollaborationRoles(data.collaborationRoles),
+    cases: parseAiCases(data.cases),
+    insights: parseStringArray(data.insights),
     html,
   }
+}
+
+/** 解析 AI 工具使用情况数组 */
+function parseAiTools(raw: unknown): AiToolUsage[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  return raw
+    .map((item: unknown) => {
+      if (!item || typeof item !== 'object') return null
+      const r = item as Record<string, unknown>
+      const tool = String(r.tool ?? '')
+      if (!tool) return null
+      return {
+        tool,
+        purpose: String(r.purpose ?? ''),
+        projects: String(r.projects ?? ''),
+      }
+    })
+    .filter((item): item is AiToolUsage => item !== null)
+}
+
+/** 解析人机分工边界数组 */
+function parseAiCollaborationRoles(raw: unknown): AiCollaborationRole[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  return raw
+    .map((item: unknown) => {
+      if (!item || typeof item !== 'object') return null
+      const r = item as Record<string, unknown>
+      const role = String(r.role ?? '')
+      if (!role) return null
+      return {
+        role,
+        responsibility: String(r.responsibility ?? ''),
+      }
+    })
+    .filter((item): item is AiCollaborationRole => item !== null)
+}
+
+/** 解析 AI 实践关键案例数组 */
+function parseAiCases(raw: unknown): AiPracticeCase[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  return raw
+    .map((item: unknown) => {
+      if (!item || typeof item !== 'object') return null
+      const r = item as Record<string, unknown>
+      const title = String(r.title ?? '')
+      if (!title) return null
+      return {
+        title,
+        human: String(r.human ?? ''),
+        ai: String(r.ai ?? ''),
+        review: String(r.review ?? ''),
+      }
+    })
+    .filter((item): item is AiPracticeCase => item !== null)
 }
 
 /** 扫描 skills/index.md，渲染 HTML，返回技能页内容（单文件） */
@@ -403,8 +484,30 @@ async function scanSkills(root: string): Promise<SkillsContent | null> {
           }))
           .filter((c) => c.name && c.items)
       : undefined,
+    learningPath: parseLearningPath(data.learningPath),
+    currentFocus: parseStringArray(data.currentFocus),
     html,
   }
+}
+
+/** 解析学习路线阶段数组 */
+function parseLearningPath(raw: unknown): LearningPathStage[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  return raw
+    .map((item: unknown) => {
+      if (!item || typeof item !== 'object') return null
+      const r = item as Record<string, unknown>
+      const date = String(r.date ?? '')
+      const title = String(r.title ?? '')
+      if (!date || !title) return null
+      return {
+        date,
+        title,
+        focus: String(r.focus ?? ''),
+        description: String(r.description ?? ''),
+      }
+    })
+    .filter((item): item is LearningPathStage => item !== null)
 }
 
 /** 扫描 personal/about.md，渲染 HTML，返回关于页内容（单文件） */
@@ -431,6 +534,7 @@ async function scanPersonal(root: string): Promise<PersonalContent | null> {
     subtitle: data.subtitle ? String(data.subtitle) : undefined,
     // Phase 6: 引言 Signature Element — frontmatter.quote 透传
     quote: data.quote ? String(data.quote) : undefined,
+    quoteAttribution: data.quoteAttribution ? String(data.quoteAttribution) : undefined,
     facts: Array.isArray(data.facts)
       ? data.facts
           .map((f: Record<string, unknown>) => ({
@@ -439,6 +543,67 @@ async function scanPersonal(root: string): Promise<PersonalContent | null> {
           }))
           .filter((f) => f.label && f.value)
       : undefined,
+    // Phase 10: 人的故事板块 — frontmatter.stories 透传
+    stories: Array.isArray(data.stories)
+      ? data.stories
+          .map((s: Record<string, unknown>) => ({
+            title: String(s.title ?? ''),
+            content: String(s.content ?? ''),
+            tag: String(s.tag ?? ''),
+          }))
+          .filter((s) => s.title && s.content)
+      : undefined,
+    // 工程价值观 — frontmatter.values 透传
+    values: Array.isArray(data.values)
+      ? data.values
+          .map((v: Record<string, unknown>) => ({
+            num: String(v.num ?? ''),
+            title: String(v.title ?? ''),
+            description: String(v.description ?? ''),
+          }))
+          .filter((v) => v.title && v.description)
+      : undefined,
+    // 成长故事叙事段落 — frontmatter.growth 透传
+    growth: Array.isArray(data.growth)
+      ? data.growth
+          .map((g: Record<string, unknown>) => ({
+            text: String(g.text ?? ''),
+            emphasis: Boolean(g.emphasis),
+            italic: Boolean(g.italic),
+          }))
+          .filter((g) => g.text)
+      : undefined,
+    // 学习与工作方式 — frontmatter.methods 透传
+    methods: data.methods && typeof data.methods === 'object'
+      ? {
+          learning: Array.isArray((data.methods as Record<string, unknown[]>).learning)
+            ? ((data.methods as Record<string, unknown[]>).learning as unknown[])
+                .map((m) => {
+                  const item = m as Record<string, unknown>
+                  return {
+                    num: item.num ? String(item.num) : undefined,
+                    title: String(item.title ?? ''),
+                    desc: String(item.desc ?? ''),
+                  }
+                })
+                .filter((m) => m.title && m.desc)
+            : [],
+          working: Array.isArray((data.methods as Record<string, unknown[]>).working)
+            ? ((data.methods as Record<string, unknown[]>).working as unknown[])
+                .map((m) => {
+                  const item = m as Record<string, unknown>
+                  return {
+                    num: item.num ? String(item.num) : undefined,
+                    title: String(item.title ?? ''),
+                    desc: String(item.desc ?? ''),
+                  }
+                })
+                .filter((m) => m.title && m.desc)
+            : [],
+        }
+      : undefined,
+    // 工程哲学引言 — frontmatter.philosophy 透传
+    philosophy: data.philosophy ? String(data.philosophy) : undefined,
     html,
   }
 }
@@ -460,6 +625,12 @@ async function scanResume(root: string): Promise<ResumeContent | null> {
 
   const html = await renderMarkdown(content)
 
+  // 画布 resume-redesign.html 结构化对齐 — 解析 frontmatter 结构化字段
+  // 存在时用卡片布局渲染，不存在时 fallback 到 html（Markdown 渲染）
+  const education = parseResumeEducation(data)
+  const positions = parseResumePositions(data)
+  const projects = parseResumeProjects(data)
+
   return {
     slug: String(data.slug),
     title: String(data.title),
@@ -467,8 +638,85 @@ async function scanResume(root: string): Promise<ResumeContent | null> {
     subtitle: data.subtitle ? String(data.subtitle) : undefined,
     // Phase 7: 核心竞争力 callout 透传（CREATIVE_DIRECTION §7.6 / §6.3 #3 Amber Accent Line 第 3/3 配额）
     callout: data.callout ? String(data.callout) : undefined,
+    // 结构化字段 — 存在时启用卡片布局
+    contact: data.contact ? String(data.contact) : undefined,
+    contactMeta: data.contactMeta ? String(data.contactMeta) : undefined,
+    education: education ?? undefined,
+    positions: positions.length > 0 ? positions : undefined,
+    projects: projects.length > 0 ? projects : undefined,
+    capabilities: parseStringArray(data.capabilities),
+    stackTags: parseStringArray(data.stackTags),
+    traits: parseStringArray(data.traits),
     html,
   }
+}
+
+/** 解析 frontmatter 字段为 string[]（null/undefined/非数组时返回空数组） */
+function parseStringArray(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const result = raw.map((v) => String(v)).filter((s) => s)
+  return result.length > 0 ? result : undefined
+}
+
+/** 解析简历教育背景 */
+function parseResumeEducation(
+  data: Record<string, unknown>,
+): ResumeEducation | null {
+  if (!data.education || typeof data.education !== 'object') return null
+  const e = data.education as Record<string, unknown>
+  const school = String(e.school ?? '')
+  const major = String(e.major ?? '')
+  if (!school || !major) return null
+  return {
+    school,
+    major,
+    period: String(e.period ?? ''),
+    extra: e.extra ? String(e.extra) : undefined,
+  }
+}
+
+/** 解析简历实习/工作经历 */
+function parseResumePositions(data: Record<string, unknown>): ResumePosition[] {
+  if (!Array.isArray(data.positions)) return []
+  return (data.positions as unknown[])
+    .map((raw: unknown) => {
+      if (!raw || typeof raw !== 'object') return null
+      const p = raw as Record<string, unknown>
+      const title = String(p.title ?? '')
+      if (!title) return null
+      return {
+        title,
+        org: String(p.org ?? ''),
+        date: String(p.date ?? ''),
+        project: p.project ? String(p.project) : undefined,
+        role: p.role ? String(p.role) : undefined,
+        achievements: parseStringArray(p.achievements) ?? [],
+        stack: p.stack ? String(p.stack) : undefined,
+        featured: Boolean(p.featured),
+      } as ResumePosition
+    })
+    .filter((p): p is ResumePosition => p !== null)
+}
+
+/** 解析简历项目经历 */
+function parseResumeProjects(data: Record<string, unknown>): ResumeProjectEntry[] {
+  if (!Array.isArray(data.projects)) return []
+  return (data.projects as unknown[])
+    .map((raw: unknown) => {
+      if (!raw || typeof raw !== 'object') return null
+      const p = raw as Record<string, unknown>
+      const title = String(p.title ?? '')
+      if (!title) return null
+      return {
+        title,
+        type: String(p.type ?? ''),
+        date: String(p.date ?? ''),
+        description: p.description ? String(p.description) : undefined,
+        achievements: parseStringArray(p.achievements) ?? [],
+        stack: p.stack ? String(p.stack) : undefined,
+      } as ResumeProjectEntry
+    })
+    .filter((p): p is ResumeProjectEntry => p !== null)
 }
 
 /**

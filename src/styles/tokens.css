@@ -1,184 +1,194 @@
 /**
- * 设计令牌 — Developer Academic
- * 权威来源：《架构确认文档-v1.2.md》§2.2
- * 修改需先报告并等待确认
+ * 设计令牌 — Editorial Engineering（UI Redesign v5）
+ *
+ * 设计语言：编辑级工程感 — 纯黑纯白两极 + alpha 层级 + 编辑级排版 + 单一强调色
+ * 本文件是全站视觉的唯一权威来源（SSOT）。
+ *
+ * 7 条硬规则：
+ * 1. 画布两极：纯黑 #000 / 纯白 #fff，surface 用实色分层，禁止装饰渐变
+ * 2. 层级三要素：alpha 文字（100/65/40%）、字重（≤600）、字号 — 禁止用发光建立层级
+ * 3. 强调色纪律：Amber 是语义色（链接 / CTA / 关键数字 / 当前态），每页 ≤2 处装饰性使用
+ * 4. 深度来自发丝边 + 实色层叠 + 极轻外阴影；禁止玻璃拟态 / 光斑 / 极光 / 噪点
+ * 5. 圆角即品牌：2/4/6/8 工业精密，全站统一
+ * 6. 动效一个体系：reveal 入场 + fade 页面切换 + ≤2px 微交互；装饰性动效禁止
+ * 7. 每个 token 必须被引用，未引用即删除（本文件不放"以后可能用到"的定义）
  */
 
 :root {
-  /* ===== Colors — Light (默认) ===== */
-  --color-bg: #f8f9fa;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
+  /* ===== Colors — Light ===== */
+  --color-bg: #ffffff;
+  --color-surface: #fafafa;           /* 第一层 surface */
+  --color-surface-elevated: #ffffff;  /* 第二层（卡片浮于 surface 之上时） */
 
-  --color-text-primary: #1a202c;
-  --color-text-secondary: #4a5568;
-  --color-text-muted: #a0aec0;
+  /* 发丝边 — alpha，双阶 */
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-border-strong: rgba(0, 0, 0, 0.14);
 
+  /* 文字 — alpha 三阶（规则 2） */
+  --color-text-primary: #0a0a0a;
+  --color-text-secondary: rgba(10, 10, 10, 0.65);
+  --color-text-muted: rgba(10, 10, 10, 0.40);
+
+  /* 强调色 — Amber，语义用法（规则 3） */
   --color-accent: #d97706;
-  --color-accent-light: #fef3c7;
   --color-accent-strong: #b45309;
+  --color-accent-light: rgba(217, 119, 6, 0.08); /* 仅作 hover/选中背景 */
   --color-on-accent: #ffffff;
 
-  /* Phase 3: Slate Blue 辅助色（Skills 分类色 / Interview 分类色 / 状态指示）
-   * 权威来源：CREATIVE_DIRECTION §5.4 / READINESS §1.5.1
-   * 使用范围约束：READINESS §1.5.2（禁止用于 CTA / 链接 / eyebrow / Signature Accent Line） */
+  /* 辅助色 — Slate Blue（Interview 分类） */
   --color-accent-secondary: #475569;
 
+  /* 状态色 */
   --color-success: #059669;
   --color-warning: #d97706;
   --color-error: #dc2626;
   --color-info: #2563eb;
 
-  /* 技术标签色（项目页使用） */
-  --color-java: #b07219;
-  --color-vue: #3fb984;
-  --color-ts: #3178c6;
-  --color-redis: #dc382d;
-  --color-docker: #2496ed;
-
   /* ===== Typography ===== */
-  --font-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  /* Geist 自托管（fonts.css）；中文落系统字体栈，不加载第三方中文字体 */
+  --font-body: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-sans: var(--font-body); /* 别名 */
+  --font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 
-  --text-xs: 0.75rem; /* 12px */
-  --text-sm: 0.875rem; /* 14px */
-  --text-base: 1rem; /* 16px */
-  --text-lg: 1.125rem; /* 18px */
-  --text-xl: 1.25rem; /* 20px */
-  --text-2xl: 1.5rem; /* 24px */
-  --text-3xl: 1.875rem; /* 30px */
-  --text-4xl: 2.25rem; /* 36px */
-  --text-5xl: 3rem; /* 48px — Hero */
-  --text-display: 3.5rem; /* 56px — Section title 桌面（批次2-P2） */
-  --text-hero: 4.5rem; /* 72px — Hero title ≥1280px（批次2-P2） */
+  /* 字号梯 — 编辑级 */
+  --text-xs: 0.75rem;        /* 12px — caption/label */
+  --text-caption: 0.8125rem; /* 13px — eyebrow/meta */
+  --text-sm: 0.875rem;       /* 14px */
+  --text-base: 1rem;         /* 16px — body */
+  --text-lg: 1.125rem;       /* 18px — body-lg */
+  --text-xl: 1.25rem;        /* 20px — h4 */
+  --text-2xl: 1.5rem;        /* 24px — h3 */
+  --text-3xl: 2rem;          /* 32px — h2 */
+  --text-4xl: 2.5rem;        /* 40px — h1 */
+  --text-5xl: 3rem;          /* 48px */
+  --text-hero: 5rem;         /* 80px — Hero title ≥1280px */
 
-  --leading-normal: 1.6;
-  --leading-heading: 1.3;
-  --leading-code: 1.5;
-
+  /* 字重 — ≤600（规则 2） */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
-  /* ===== Spacing ===== */
-  --space-1: 0.25rem; /* 4px */
-  --space-2: 0.5rem; /* 8px */
-  --space-3: 0.75rem; /* 12px */
-  --space-4: 1rem; /* 16px */
-  --space-5: 1.25rem; /* 20px */
-  --space-6: 1.5rem; /* 24px */
-  --space-8: 2rem; /* 32px */
-  --space-10: 2.5rem; /* 40px */
-  --space-12: 3rem; /* 48px */
-  --space-16: 4rem; /* 64px */
-  --space-20: 5rem; /* 80px */
+  /* 字距 — 大字负字距，eyebrow 正字距 */
+  --tracking-hero: -0.04em;
+  --tracking-display: -0.03em;
+  --tracking-heading: -0.02em;
+  --tracking-body: -0.01em;
+  --tracking-caption: 0;
+  --tracking-micro: 0.04em;
+  --tracking-mono: 0;
 
-  /* 区块间距语义 */
-  --section-gap: var(--space-16);
-  --block-gap: var(--space-8);
-  --item-gap: var(--space-4);
+  /* 行高 */
+  --leading-hero: 1.05;
+  --leading-heading: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.6;
+  --leading-code: 1.5;
 
-  /* ===== Radius ===== */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* ===== Spacing — 4px 基线 ===== */
+  --space-1: 0.25rem;  /* 4 */
+  --space-2: 0.5rem;   /* 8 */
+  --space-3: 0.75rem;  /* 12 */
+  --space-4: 1rem;     /* 16 */
+  --space-5: 1.25rem;  /* 20 */
+  --space-6: 1.5rem;   /* 24 */
+  --space-8: 2rem;     /* 32 */
+  --space-10: 2.5rem;  /* 40 */
+  --space-12: 3rem;    /* 48 */
+  --space-14: 3.5rem;  /* 56 */
+  --space-16: 4rem;    /* 64 */
+  --space-20: 5rem;    /* 80 */
+  --space-24: 6rem;    /* 96 */
+  --space-32: 8rem;    /* 128 */
 
-  /* ===== Shadows — 单层投影 ===== */
+  /* ===== Radius — 工业精密（规则 5） ===== */
+  --radius-xs: 2px;    /* tag/badge */
+  --radius-sm: 4px;    /* button/input */
+  --radius-md: 6px;    /* card/code block */
+  --radius-lg: 8px;    /* large card */
+  --radius-pill: 999px;
+
+  /* ===== Shadows — 极克制外阴影 + 内描边（规则 4） ===== */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.12); /* 仅弹层 */
+  --inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08); /* 深色 surface 内描边 */
 
   /* ===== Transitions ===== */
   --transition-fast: 150ms ease;
   --transition-normal: 250ms ease;
 
-  /* ===== Motion — Scroll Reveal（v3.5 Phase 0 新增） =====
-   * 复用现有 --transition-fast / --transition-normal 用于 hover / micro-interaction
-   * 仅新增 reveal 专用 duration（现有 Token 无此语义）
-   * 权威来源：《IMPLEMENTATION_READINESS.md》§7.2 Token 命名冲突缓解
-   */
-  --duration-reveal: 500ms; /* Scroll Reveal 入场（section header / card / timeline stage） */
-  --duration-slowest: 600ms; /* ArchitectureDiagram 入场（例外，允许 > 500ms） */
+  /* ===== Motion — Easing ===== */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* 仅 BackToTop */
 
-  /* Motion Easing — compositor 友好的 cubic-bezier
-   * 仅动画 transform / opacity / filter / clip-path
-   * 禁止动画 layout 属性（width / height / top / left / margin / padding）
-   */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* 入场：快速开始缓慢结束 */
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1); /* hover：平滑过渡 */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* 弹性，仅 BackToTop */
+  /* Motion — Duration */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-reveal: 500ms;
+  --duration-slow: 800ms; /* 页面级入场上限 */
 
-  /* Motion Stagger — 用于 Card grid / Stats / Facts 错峰入场
-   * 通过 transition-delay + data-stagger-index 实现
-   */
-  --stagger-step: 80ms; /* 默认 stagger 间隔（Card grid / Facts） */
-  --stagger-step-tight: 60ms; /* 紧凑 stagger（Stats） */
-  --stagger-step-loose: 120ms; /* 松散 stagger（Timeline stages） */
+  /* Motion — Stagger */
+  --stagger-step: 80ms;
+  --stagger-step-tight: 60ms;
+  --stagger-step-loose: 120ms;
 
   /* ===== Layout ===== */
-  --content-max-width: 800px;
+  --content-max-width: 720px;   /* 阅读宽度 */
   --layout-max-width: 1200px;
   --nav-height: 4rem;
+  --section-padding-y: var(--space-20);
+  --hero-padding-y: var(--space-32);
 
-  /* ===== 代码块配色（始终深色，不随主题切换） ===== */
-  --code-bg: #1e293b;
-  --code-text: #e2e8f0;
-  --code-line-number: #64748b;
+  /* 响应式断点（文档注释 — CSS 变量不能用于媒体查询，各组件硬编码）：
+   * sm 640 / md 768 / lg 1024 / xl 1280 */
 
-  /* ===== Phase 6: Grid Pattern Underlay（Signature 4） =====
-   * 权威来源：CREATIVE_DIRECTION §6.3 #4 / §7.1 Hero / §7.9 Footer
-   * CSS background-image + linear-gradient 生成网格纹理（不引入新资源）
-   * 暗色模式提高透明度（见 [data-theme='dark']）
-   */
-  --grid-pattern-size: 32px;
-  --grid-pattern-color: rgba(0, 0, 0, 0.035);
+  /* ===== 代码块（始终深色，不随主题切换） ===== */
+  --code-bg: #0a0a0a;
+  --code-text: #fafafa;
+  --code-line-number: rgba(250, 250, 250, 0.3);
 
-  /* ===== Phase 6: Interview 分类色（按项目维度，方案 B） =====
-   * 权威来源：CREATIVE_DIRECTION §7.7 + 用户决策（2026-07-18）
-   * jiangnan-travel → Amber（主项目）
-   * love-letter → Slate Blue
-   * exam-system → Teal（避免与 love-letter 重色）
-   * general → Slate Gray
-   * 色点 + 文字双重标识（a11y READINESS §4.7）
-   */
-  --color-interview-jiangnan: var(--color-accent);        /* Amber #d97706 */
-  --color-interview-love: var(--color-accent-secondary);  /* Slate Blue #475569 */
-  --color-interview-exam: #0d9488;                         /* Teal */
-  --color-interview-general: #64748b;                      /* Slate Gray */
+  /* ===== 网格底纹（全站仅 Hero / Footer 两处） ===== */
+  --grid-pattern-size: 48px;
+  --grid-pattern-color: rgba(0, 0, 0, 0.025);
+
+  /* ===== Interview 分类色 ===== */
+  --color-interview-jiangnan: var(--color-accent);
+  --color-interview-love: var(--color-accent-secondary);
+  --color-interview-exam: #0d9488;
+  --color-interview-general: #64748b;
 }
 
 [data-theme='dark'] {
-  --color-bg: #0f172a;
-  --color-surface: #1e293b;
-  --color-border: #334155;
+  --color-bg: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-elevated: #141414;
 
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-border-strong: rgba(255, 255, 255, 0.22);
+
+  --color-text-primary: #fafafa;
+  --color-text-secondary: rgba(250, 250, 250, 0.68);
+  --color-text-muted: rgba(250, 250, 250, 0.42);
 
   --color-accent: #f59e0b;
-  --color-accent-light: #422006;
   --color-accent-strong: #fbbf24;
-  --color-on-accent: #ffffff;
+  --color-accent-light: rgba(245, 158, 11, 0.12);
+  --color-on-accent: #000000;
 
-  /* Phase 3: Slate Blue 暗色模式提亮（READINESS §1.5.1 验证对比度 5.62:1 / 7.31:1 通过 AA）
-   * 批次3-P5: 从 #94a3b8（slate-400，与 muted text 撞色导致辅助色"隐形"）提亮到
-   *   #cbd5e1（slate-300），与 muted 拉开对比，让"学者冷静"第二叙事色在 dark 模式可感知。
-   *   slate-300 on slate-900 (#0f172a) 对比度 ≈ 9.5:1，通过 AAA */
   --color-accent-secondary: #cbd5e1;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.7);
+  --inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 
-  /* Phase 6: Grid Pattern 暗色模式提亮（READINESS §3.8 风险缓解） */
-  --grid-pattern-color: rgba(255, 255, 255, 0.05);
+  --grid-pattern-color: rgba(255, 255, 255, 0.04);
 
-  /* Phase 6: Interview 分类色暗色模式提亮
-   * - jiangnan-travel 继承 --color-accent dark 提亮（#f59e0b）
-   * - love-letter 需独立提亮到 slate-300，避免与 general 重复
-   * - exam/general 已有独立提亮色 */
-  --color-interview-love: #cbd5e1;      /* Slate 300 — love-letter dark 提亮 */
-  --color-interview-exam: #2dd4bf;      /* Teal light */
-  --color-interview-general: #94a3b8;   /* Slate Gray light */
+  --color-interview-love: #cbd5e1;
+  --color-interview-exam: #2dd4bf;
+  --color-interview-general: #94a3b8;
 }

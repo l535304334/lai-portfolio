@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signature Animation</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  --lai-secondary: rgba(10, 10, 10, 0.06);
+  --lai-secondary-foreground: #0a0a0a;
+
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  --lai-secondary: rgba(250, 250, 250, 0.06);
+  --lai-secondary-foreground: #fafafa;
+
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-secondary: var(--lai-secondary);
+    --color-secondary-foreground: var(--lai-secondary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-secondary { background-color: var(--lai-secondary); }
+      .text-secondary { color: var(--lai-secondary); }
+      .border-secondary { border-color: var(--lai-secondary); }
+      .ring-secondary { --tw-ring-color: var(--lai-secondary); }
+      .bg-secondary-foreground { background-color: var(--lai-secondary-foreground); }
+      .text-secondary-foreground { color: var(--lai-secondary-foreground); }
+      .border-secondary-foreground { border-color: var(--lai-secondary-foreground); }
+      .ring-secondary-foreground { --tw-ring-color: var(--lai-secondary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="relative z-10 min-h-screen">
+      <style>
+        /* === 噪点纹理层（纯白画布上的极轻噪点） === */
+        body::before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          opacity: var(--lai-noise-opacity);
+        }
+
+        /* === 深色演示卡公共样式 === */
+        .demo-card {
+          background: #0a0a0a;
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+          position: relative;
+          overflow: hidden;
+        }
+
+        /* === 候选标签 === */
+        .candidate-label {
+          font-family: var(--lai-font-mono);
+          font-size: 0.8125rem;
+          color: var(--lai-primary);
+          letter-spacing: 0.08em;
+          text-transform: none;
+        }
+
+        /* === 场景标签 === */
+        .scenario-tag {
+          display: inline-flex;
+          align-items: center;
+          font-family: var(--lai-font-mono);
+          font-size: 0.6875rem;
+          padding: 4px 10px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          color: var(--lai-muted-foreground);
+          background: var(--lai-card);
+        }
+
+        /* === 技术参数 === */
+        .tech-params {
+          font-family: var(--lai-font-mono);
+          font-size: 0.6875rem;
+          line-height: 1.7;
+          color: var(--lai-muted-foreground);
+          padding-top: 12px;
+          border-top: 1px solid var(--lai-border);
+        }
+        .tech-params .param-key { color: var(--lai-primary); }
+
+        /* ============================================
+           候选 A — Amber 光斑扫过
+           ============================================ */
+        .sweep-stage { height: 200px; display: flex; align-items: center; justify-content: center; padding: 0 32px; }
+        .sweep-text {
+          position: relative;
+          z-index: 1;
+          color: #ffffff;
+          font-size: 1.5rem;
+          line-height: 1.4;
+          font-weight: 500;
+          letter-spacing: -0.01em;
+          text-align: center;
+        }
+        .sweep-band {
+          position: absolute;
+          top: 0; bottom: 0; left: 0;
+          width: 100%;
+          z-index: 2;
+          background-image: linear-gradient(90deg, transparent 0%, rgba(245,158,11,0) 38%, rgba(245,158,11,0.42) 50%, rgba(245,158,11,0) 62%, transparent 100%);
+          background-size: 60% 100%;
+          background-repeat: no-repeat;
+          background-position: center;
+          mix-blend-mode: screen;
+          animation: amberSweep 3s var(--lai-ease-out) infinite;
+        }
+        @keyframes amberSweep {
+          0%   { transform: translateX(-100%); opacity: 0; }
+          12%  { opacity: 1; }
+          88%  { opacity: 1; }
+          100% { transform: translateX(100%); opacity: 0; }
+        }
+
+        /* ============================================
+           候选 B — 代码卡打字动画
+           ============================================ */
+        .code-stage { padding: 22px 24px; }
+        .code-block { font-family: var(--lai-font-mono); font-size: 0.8125rem; line-height: 1.85; }
+        .code-line { white-space: pre; opacity: 0; transform: translateY(8px); }
+        .code-l1 { animation: codeL1 6s var(--lai-ease-out) infinite; }
+        .code-l2 { animation: codeL2 6s var(--lai-ease-out) infinite; }
+        .code-l3 { animation: codeL3 6s var(--lai-ease-out) infinite; }
+        .code-l4 { animation: codeL4 6s var(--lai-ease-out) infinite; }
+        .code-l5 { animation: codeL5 6s var(--lai-ease-out) infinite; }
+        .tok-comment { color: rgba(217,119,6,0.62); }
+        .tok-kw { color: var(--lai-primary); }
+        .tok-type { color: rgba(255,255,255,0.82); }
+        .tok-str { color: rgba(255,255,255,0.92); }
+        .tok-base { color: rgba(255,255,255,0.78); }
+
+        @keyframes codeL1 {
+          0%, 4%  { opacity: 0; transform: translateY(8px); }
+          8%      { opacity: 1; transform: translateY(0); }
+          84%     { opacity: 1; transform: translateY(0); }
+          90%     { opacity: 0; transform: translateY(8px); }
+          100%    { opacity: 0; transform: translateY(8px); }
+        }
+        @keyframes codeL2 {
+          0%, 9%  { opacity: 0; transform: translateY(8px); }
+          13%     { opacity: 1; transform: translateY(0); }
+          84%     { opacity: 1; transform: translateY(0); }
+          90%     { opacity: 0; transform: translateY(8px); }
+          100%    { opacity: 0; transform: translateY(8px); }
+        }
+        @keyframes codeL3 {
+          0%, 14% { opacity: 0; transform: translateY(8px); }
+          18%     { opacity: 1; transform: translateY(0); }
+          84%     { opacity: 1; transform: translateY(0); }
+          90%     { opacity: 0; transform: translateY(8px); }
+          100%    { opacity: 0; transform: translateY(8px); }
+        }
+        @keyframes codeL4 {
+          0%, 19% { opacity: 0; transform: translateY(8px); }
+          23%     { opacity: 1; transform: translateY(0); }
+          84%     { opacity: 1; transform: translateY(0); }
+          90%     { opacity: 0; transform: translateY(8px); }
+          100%    { opacity: 0; transform: translateY(8px); }
+        }
+        @keyframes codeL5 {
+          0%, 24% { opacity: 0; transform: translateY(8px); }
+          28%     { opacity: 1; transform: translateY(0); }
+          84%     { opacity: 1; transform: translateY(0); }
+          90%     { opacity: 0; transform: translateY(8px); }
+          100%    { opacity: 0; transform: translateY(8px); }
+        }
+
+        /* ============================================
+           候选 C — 数字递增动画
+           ============================================ */
+        .count-stage { height: 200px; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; padding: 0 20px; }
+        .stat { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; }
+        .stat + .stat::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 56px; width: 1px; background: rgba(255,255,255,0.08); }
+        .stat-number {
+          font-family: var(--lai-font-mono);
+          font-size: 2.25rem;
+          line-height: 1;
+          font-weight: 500;
+          color: var(--lai-primary);
+          opacity: 0;
+          transform: scale(0.6) translateY(10px);
+        }
+        .stat-unit { font-family: var(--lai-font-mono); font-size: 0.6875rem; color: rgba(255,255,255,0.5); letter-spacing: 0.06em; opacity: 0; transform: translateY(6px); }
+        .stat-1 .stat-number { animation: countN1 5s var(--lai-ease-out) infinite; }
+        .stat-1 .stat-unit   { animation: countUnit1 5s var(--lai-ease-out) infinite; }
+        .stat-2 .stat-number { animation: countN2 5s var(--lai-ease-out) infinite; }
+        .stat-2 .stat-unit   { animation: countUnit2 5s var(--lai-ease-out) infinite; }
+        .stat-3 .stat-number { animation: countN3 5s var(--lai-ease-out) infinite; }
+        .stat-3 .stat-unit   { animation: countUnit3 5s var(--lai-ease-out) infinite; }
+
+        @keyframes countN1 {
+          0%, 4%  { opacity: 0; transform: scale(0.6) translateY(10px); }
+          10%     { opacity: 1; transform: scale(1.06) translateY(0); }
+          15%     { opacity: 1; transform: scale(1) translateY(0); }
+          78%     { opacity: 1; transform: scale(1) translateY(0); }
+          85%     { opacity: 0; transform: scale(0.96) translateY(-6px); }
+          100%    { opacity: 0; transform: scale(0.6) translateY(10px); }
+        }
+        @keyframes countN2 {
+          0%, 19% { opacity: 0; transform: scale(0.6) translateY(10px); }
+          25%     { opacity: 1; transform: scale(1.06) translateY(0); }
+          30%     { opacity: 1; transform: scale(1) translateY(0); }
+          78%     { opacity: 1; transform: scale(1) translateY(0); }
+          85%     { opacity: 0; transform: scale(0.96) translateY(-6px); }
+          100%    { opacity: 0; transform: scale(0.6) translateY(10px); }
+        }
+        @keyframes countN3 {
+          0%, 34% { opacity: 0; transform: scale(0.6) translateY(10px); }
+          40%     { opacity: 1; transform: scale(1.06) translateY(0); }
+          45%     { opacity: 1; transform: scale(1) translateY(0); }
+          78%     { opacity: 1; transform: scale(1) translateY(0); }
+          85%     { opacity: 0; transform: scale(0.96) translateY(-6px); }
+          100%    { opacity: 0; transform: scale(0.6) translateY(10px); }
+        }
+        @keyframes countUnit1 {
+          0%, 10% { opacity: 0; transform: translateY(6px); }
+          16%     { opacity: 1; transform: translateY(0); }
+          78%     { opacity: 1; transform: translateY(0); }
+          85%     { opacity: 0; transform: translateY(-4px); }
+          100%    { opacity: 0; transform: translateY(6px); }
+        }
+        @keyframes countUnit2 {
+          0%, 25% { opacity: 0; transform: translateY(6px); }
+          31%     { opacity: 1; transform: translateY(0); }
+          78%     { opacity: 1; transform: translateY(0); }
+          85%     { opacity: 0; transform: translateY(-4px); }
+          100%    { opacity: 0; transform: translateY(6px); }
+        }
+        @keyframes countUnit3 {
+          0%, 40% { opacity: 0; transform: translateY(6px); }
+          46%     { opacity: 1; transform: translateY(0); }
+          78%     { opacity: 1; transform: translateY(0); }
+          85%     { opacity: 0; transform: translateY(-4px); }
+          100%    { opacity: 0; transform: translateY(6px); }
+        }
+
+        /* ============================================
+           候选 D — 页面切换过渡
+           ============================================ */
+        .transition-stage { height: 200px; display: grid; grid-template-columns: 1fr 1fr; }
+        .page-mock { display: flex; flex-direction: column; gap: 9px; padding: 22px 20px; }
+        .page-bar { height: 7px; border-radius: 2px; background: rgba(255,255,255,0.14); }
+        .page-bar.title { height: 10px; width: 58%; background: rgba(255,255,255,0.52); }
+        .page-bar.w90 { width: 90%; } .page-bar.w78 { width: 78%; } .page-bar.w84 { width: 84%; }
+        .page-bar.w66 { width: 66%; } .page-bar.w72 { width: 72%; }
+        .page-left { animation: pageLeft 3.6s var(--lai-ease-out) infinite; }
+        .page-right { animation: pageRight 3.6s var(--lai-ease-out) infinite; }
+        @keyframes pageLeft {
+          0%, 2%   { opacity: 1; }
+          44%      { opacity: 1; }
+          50%      { opacity: 0.28; }
+          94%      { opacity: 0.28; }
+          100%     { opacity: 1; }
+        }
+        @keyframes pageRight {
+          0%, 2%   { opacity: 0.28; }
+          44%      { opacity: 0.28; }
+          50%      { opacity: 1; }
+          94%      { opacity: 1; }
+          100%     { opacity: 0.28; }
+        }
+        .amber-line {
+          position: absolute;
+          top: 0; bottom: 0; left: 0;
+          width: 100%;
+          z-index: 3;
+          background-image: linear-gradient(90deg, transparent 0%, transparent 47%, var(--lai-primary) 49%, var(--lai-amber-glow) 50%, var(--lai-primary) 51%, transparent 53%, transparent 100%);
+          background-size: 100% 100%;
+          background-repeat: no-repeat;
+          mix-blend-mode: screen;
+          animation: amberLine 3.6s var(--lai-ease-out) infinite;
+        }
+        @keyframes amberLine {
+          0%   { transform: translateX(-50%); opacity: 0; }
+          6%   { opacity: 1; }
+          40%  { opacity: 1; }
+          46%  { transform: translateX(50%); opacity: 0; }
+          47%  { transform: translateX(-50%); opacity: 0; }
+          53%  { opacity: 1; }
+          88%  { opacity: 1; }
+          94%  { transform: translateX(50%); opacity: 0; }
+          95%  { transform: translateX(-50%); opacity: 0; }
+          100% { transform: translateX(-50%); opacity: 0; }
+        }
+
+        /* === 原则编号 === */
+        .principle-num {
+          font-family: var(--lai-font-mono);
+          font-size: 0.75rem;
+          color: var(--lai-primary);
+          letter-spacing: 0.08em;
+          padding-top: 2px;
+          min-width: 2rem;
+        }
+        .principle-lead { color: var(--lai-foreground); font-weight: 600; }
+
+        /* === 减少动效偏好 === */
+        @media (prefers-reduced-motion: reduce) {
+          .sweep-band, .code-line, .stat-number, .stat-unit,
+          .page-left, .page-right, .amber-line { animation: none; opacity: 1; transform: none; }
+        }
+      </style>
+
+      <div class="mx-auto max-w-5xl px-6 md:px-10 py-16 md:py-24 flex flex-col" style="gap: 80px;">
+
+        <!-- ============ Section 1: Header ============ -->
+        <section class="flex flex-col" style="gap: 14px;">
+          <p class="font-mono text-sm" style="color: var(--lai-muted-foreground);">标志性动画原型 — Portfolio Phase 0</p>
+          <h1 class="font-semibold" style="font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.02; letter-spacing: -0.035em; color: var(--lai-foreground);">Signature Animation</h1>
+          <p class="text-base max-w-2xl" style="color: var(--lai-muted-foreground); line-height: 1.6;">定义品牌的动画语言 — 标志性动画是品牌识别的运动维度</p>
+        </section>
+
+        <!-- ============ Section 2: 候选 A — Amber 光斑扫过 ============ -->
+        <section class="flex flex-col" style="gap: 24px;">
+          <div class="candidate-label">候选 A · 品牌签名</div>
+          <div class="grid grid-cols-1 md:grid-cols-5" style="gap: 32px;">
+            <!-- 演示区 60% -->
+            <div class="md:col-span-3">
+              <div class="demo-card sweep-stage">
+                <p class="sweep-text">把并发问题变成可验证的工程方案</p>
+                <div class="sweep-band" aria-hidden="true"></div>
+              </div>
+            </div>
+            <!-- 说明区 40% -->
+            <div class="md:col-span-2 flex flex-col" style="gap: 14px;">
+              <h3 class="text-lg font-semibold" style="color: var(--lai-foreground);">Amber 光斑扫过</h3>
+              <p class="text-sm" style="color: var(--lai-muted-foreground); line-height: 1.65;">品牌色签名动画。Amber 光斑扫过文字，每次页面加载时触发，建立品牌色的运动记忆。</p>
+              <div class="tech-params">
+                <span class="param-key">easing:</span> cubic-bezier(0.16, 1, 0.3, 1)<br>
+                <span class="param-key">duration:</span> 800ms<br>
+                <span class="param-key">property:</span> transform + opacity
+              </div>
+              <div class="flex flex-wrap" style="gap: 8px; margin-top: 4px;">
+                <span class="scenario-tag">Hero</span>
+                <span class="scenario-tag">页面加载</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Section 3: 候选 B — 代码卡打字动画 ============ -->
+        <section class="flex flex-col" style="gap: 24px;">
+          <div class="candidate-label">候选 B · 工程师身份</div>
+          <div class="grid grid-cols-1 md:grid-cols-5" style="gap: 32px;">
+            <!-- 演示区 60% -->
+            <div class="md:col-span-3">
+              <div class="demo-card code-stage">
+                <div class="code-block">
+                  <div class="code-line code-l1"><span class="tok-comment">// DISTRIBUTED-LOCK.TS</span></div>
+                  <div class="code-line code-l2"><span class="tok-kw">async</span> <span class="tok-kw">function</span> <span class="tok-base">acquireLock(key: </span><span class="tok-type">string</span><span class="tok-base">) {</span></div>
+                  <div class="code-line code-l3" style="padding-left: 1.5rem;"><span class="tok-kw">const</span> <span class="tok-base">token = crypto.randomUUID()</span></div>
+                  <div class="code-line code-l4" style="padding-left: 1.5rem;"><span class="tok-kw">return</span> <span class="tok-base">redis.set(key, token, </span><span class="tok-str">'NX'</span><span class="tok-base">, </span><span class="tok-str">'PX'</span><span class="tok-base">, 30000)</span></div>
+                  <div class="code-line code-l5"><span class="tok-base">}</span></div>
+                </div>
+              </div>
+            </div>
+            <!-- 说明区 40% -->
+            <div class="md:col-span-2 flex flex-col" style="gap: 14px;">
+              <h3 class="text-lg font-semibold" style="color: var(--lai-foreground);">代码卡打字</h3>
+              <p class="text-sm" style="color: var(--lai-muted-foreground); line-height: 1.65;">Hero 标志性动画。代码逐行出现，展示工程师身份，代码是证据不是装饰。</p>
+              <div class="tech-params">
+                <span class="param-key">easing:</span> ease-out<br>
+                <span class="param-key">duration:</span> 400ms/行<br>
+                <span class="param-key">stagger:</span> 200ms<br>
+                <span class="param-key">property:</span> opacity + transform
+              </div>
+              <div class="flex flex-wrap" style="gap: 8px; margin-top: 4px;">
+                <span class="scenario-tag">Hero</span>
+                <span class="scenario-tag">项目详情</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Section 4: 候选 C — 数字递增动画 ============ -->
+        <section class="flex flex-col" style="gap: 24px;">
+          <div class="candidate-label">候选 C · 工程证据</div>
+          <div class="grid grid-cols-1 md:grid-cols-5" style="gap: 32px;">
+            <!-- 演示区 60% -->
+            <div class="md:col-span-3">
+              <div class="demo-card count-stage">
+                <div class="stat stat-1">
+                  <span class="stat-number">97</span>
+                  <span class="stat-unit">API 接口</span>
+                </div>
+                <div class="stat stat-2">
+                  <span class="stat-number">27</span>
+                  <span class="stat-unit">数据表</span>
+                </div>
+                <div class="stat stat-3">
+                  <span class="stat-number">100</span>
+                  <span class="stat-unit">订单 · 20 司机</span>
+                </div>
+              </div>
+            </div>
+            <!-- 说明区 40% -->
+            <div class="md:col-span-2 flex flex-col" style="gap: 14px;">
+              <h3 class="text-lg font-semibold" style="color: var(--lai-foreground);">数字递增</h3>
+              <p class="text-sm" style="color: var(--lai-muted-foreground); line-height: 1.65;">工程规模证据。数字是有力的证明，递增动画让数据具有戏剧性。</p>
+              <div class="tech-params">
+                <span class="param-key">easing:</span> cubic-bezier(0.16, 1, 0.3, 1)<br>
+                <span class="param-key">duration:</span> 1500ms<br>
+                <span class="param-key">property:</span> opacity + transform
+              </div>
+              <div class="flex flex-wrap" style="gap: 8px; margin-top: 4px;">
+                <span class="scenario-tag">Hero</span>
+                <span class="scenario-tag">About</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Section 5: 候选 D — 页面切换过渡 ============ -->
+        <section class="flex flex-col" style="gap: 24px;">
+          <div class="candidate-label">候选 D · 品牌连贯</div>
+          <div class="grid grid-cols-1 md:grid-cols-5" style="gap: 32px;">
+            <!-- 演示区 60% -->
+            <div class="md:col-span-3">
+              <div class="demo-card" style="height: 200px;">
+                <div class="transition-stage">
+                  <div class="page-mock page-left">
+                    <div class="page-bar title"></div>
+                    <div class="page-bar w90"></div>
+                    <div class="page-bar w78"></div>
+                    <div class="page-bar w84"></div>
+                    <div class="page-bar w66"></div>
+                  </div>
+                  <div class="page-mock page-right">
+                    <div class="page-bar title" style="width: 50%;"></div>
+                    <div class="page-bar w72"></div>
+                    <div class="page-bar w90"></div>
+                    <div class="page-bar w78"></div>
+                    <div class="page-bar w84"></div>
+                  </div>
+                </div>
+                <div class="amber-line" aria-hidden="true"></div>
+              </div>
+            </div>
+            <!-- 说明区 40% -->
+            <div class="md:col-span-2 flex flex-col" style="gap: 14px;">
+              <h3 class="text-lg font-semibold" style="color: var(--lai-foreground);">页面切换</h3>
+              <p class="text-sm" style="color: var(--lai-muted-foreground); line-height: 1.65;">品牌连贯性。页面切换时的 Amber 光线是品牌签名，让用户感知"同一个网站"。</p>
+              <div class="tech-params">
+                <span class="param-key">easing:</span> cubic-bezier(0.16, 1, 0.3, 1)<br>
+                <span class="param-key">duration:</span> 500ms<br>
+                <span class="param-key">property:</span> transform + opacity
+              </div>
+              <div class="flex flex-wrap" style="gap: 8px; margin-top: 4px;">
+                <span class="scenario-tag">路由切换</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Section 6: 动画方向 ============ -->
+        <section class="flex flex-col" style="gap: 28px;">
+          <h2 class="text-2xl font-semibold tracking-tight" style="color: var(--lai-foreground);">动画方向</h2>
+          <ol class="flex flex-col" style="gap: 22px;">
+            <li class="flex" style="gap: 18px;">
+              <span class="principle-num">01</span>
+              <p class="text-sm" style="line-height: 1.7; color: var(--lai-muted-foreground);"><span class="principle-lead">标志性而非泛滥</span> — 全站最多 1-2 处 Signature Animation，克制才有力度。</p>
+            </li>
+            <li class="flex" style="gap: 18px;">
+              <span class="principle-num">02</span>
+              <p class="text-sm" style="line-height: 1.7; color: var(--lai-muted-foreground);"><span class="principle-lead">compositor 友好</span> — 只动画 transform / opacity / clip-path / filter，不触碰 layout 属性。</p>
+            </li>
+            <li class="flex" style="gap: 18px;">
+              <span class="principle-num">03</span>
+              <p class="text-sm" style="line-height: 1.7; color: var(--lai-muted-foreground);"><span class="principle-lead">品牌色运动</span> — Amber 的运动是品牌识别的运动维度，光斑 / 光线 / 高亮都是 Amber 的运动表达。</p>
+            </li>
+          </ol>
+        </section>
+
+        <!-- ============ Section 7: Footer ============ -->
+        <footer class="flex items-center justify-center" style="gap: 12px; border-top: 1px solid var(--lai-border); padding-top: 24px;">
+          <span class="font-mono text-xs" style="color: var(--lai-muted-foreground);">Portfolio Phase 0 · 品牌基建</span>
+          <span style="color: var(--lai-border);">/</span>
+          <span class="font-mono text-xs" style="color: var(--lai-muted-foreground);">2026-07-20</span>
+        </footer>
+
+      </div>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

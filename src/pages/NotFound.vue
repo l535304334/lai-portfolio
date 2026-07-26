@@ -10,12 +10,13 @@ import { RouterLink } from 'vue-router'
       <p class="not-found__text">
         你访问的路径不存在，可能是链接已失效或地址输入有误。
       </p>
-      <RouterLink to="/" class="not-found__link">← 返回首页</RouterLink>
+      <RouterLink to="/" class="btn btn--ghost">← 返回首页</RouterLink>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* 404 — 编辑级：超大 mono 数字 + 排版层级，无装饰 */
 .not-found {
   display: flex;
   align-items: center;
@@ -26,10 +27,11 @@ import { RouterLink } from 'vue-router'
 }
 
 .not-found__code {
-  font-size: var(--text-5xl);
+  font-size: var(--text-hero);
   font-weight: var(--font-weight-semibold);
   color: var(--color-accent);
-  line-height: 1;
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-display);
   margin-bottom: var(--space-6);
 }
 
@@ -37,29 +39,14 @@ import { RouterLink } from 'vue-router'
   font-size: var(--text-2xl);
   color: var(--color-text-primary);
   margin-bottom: var(--space-3);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
 }
 
 .not-found__text {
   font-size: var(--text-base);
   color: var(--color-text-secondary);
   margin-bottom: var(--space-8);
-}
-
-.not-found__link {
-  display: inline-block;
-  padding: var(--space-3) var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
-  background-color: var(--color-surface);
-  transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.not-found__link:hover {
-  color: var(--color-accent);
-  border-color: var(--color-accent);
+  letter-spacing: var(--tracking-body);
 }
 </style>

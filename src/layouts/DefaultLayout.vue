@@ -9,7 +9,7 @@ import BackToTop from '@/components/common/BackToTop.vue'
     <NavBar />
     <main class="layout__main">
       <RouterView v-slot="{ Component }">
-        <Transition name="page">
+        <Transition name="page" mode="out-in">
           <component :is="Component" />
         </Transition>
       </RouterView>
@@ -31,14 +31,5 @@ import BackToTop from '@/components/common/BackToTop.vue'
   width: 100%;
 }
 
-/* 简单的页面过渡：fade（不喧宾夺主，符合 Developer Academic） */
-.page-enter-active,
-.page-leave-active {
-  transition: opacity var(--transition-fast);
-}
-
-.page-enter-from,
-.page-leave-to {
-  opacity: 0;
-}
+/* 页面过渡样式统一定义在 global.css（.page-enter-* / .page-leave-*），此处不重复 */
 </style>

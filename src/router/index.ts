@@ -17,7 +17,7 @@ const routes: RouteRecordRaw[] = [
     path: '/skills',
     name: 'skills',
     component: () => import('@/pages/Skills.vue'),
-    meta: { title: '技术能力' },
+    meta: { title: '能力矩阵' },
   },
   {
     path: '/interview',

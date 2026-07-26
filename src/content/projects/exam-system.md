@@ -5,7 +5,7 @@ subtitle: 单文件 14,000 行纯前端应用，SM-2 间隔复习算法实践
 type: project
 date: 2026-05
 featured: true
-order: 3
+order: 1
 tags: [JavaScript, CSS, Chart.js, SM-2算法, localStorage]
 metrics:
   - label: 代码行数
@@ -21,6 +21,82 @@ status: v1.0.0 · 2026-07-08 · 维护模式
 role: 独立设计与实现
 architecture: exam-system
 cover: interactive-quiz-system-main-interface
+decisions:
+  - title: 单文件 vs 模块化架构（YAGNI 决策）
+    context: 14,000+ 行的单文件是否需要拆分为多个文件
+    options:
+      - name: 保持单文件
+        description: 全部代码内联在单个 HTML 文件中
+        pros:
+          - 双击即用、零构建、易分发
+          - 用户无需安装任何工具
+        cons:
+          - 编辑体验差
+          - 无模块化、无基于导入的依赖图
+        chosen: true
+      - name: 拆分为多文件
+        description: 拆分为 index.html + style.css + app.js + data.js
+        pros:
+          - 编辑体验好
+          - 可按文件区分 linting
+        cons:
+          - 增加构建步骤
+          - 用户不能直接打开（需服务器）
+    reasoning: 核心约束是"打开即用"——用户双击 HTML 即可刷题。拆分文件意味着需要服务器或构建工具，违背了核心约束。清晰的章节分隔和命名规范使 14,000 行单文件实操可维护。不足是无基于导入的依赖图、无按文件区分的 linting。
+  - title: 线性搜索 vs 倒排索引
+    context: 6000 道题的关键词搜索，用什么方案
+    options:
+      - name: indexOf 线性扫描
+        description: 使用原生 indexOf 进行全文线性扫描
+        pros:
+          - 零依赖
+          - ~1-3ms/次，性能足够
+        cons:
+          - 题量暴增时性能下降
+        chosen: true
+      - name: 倒排索引
+        description: 使用 lunr.js 或 Fuse.js 构建倒排索引
+        pros:
+          - 适合大文本量
+          - 支持模糊匹配
+        cons:
+          - 增加 25-50KB 依赖
+          - 需维护索引构建逻辑
+    reasoning: 6000 题 × 200 字符 = 120 万字符，现代 JS 引擎中 indexOf 约 1-3ms。搜索频率低（每 session < 10 次），不值得为倒排索引付出额外依赖和维护成本。异步分批索引构建 + 150ms 防抖 + 结果上限 30 条确保体验流畅。升级路径明确：题库增长到 50,000+ 题时切换分词倒排索引 + Web Worker。
+  - title: 深色模式 — CSS 变量 vs 重复选择器
+    context: V8 使用 43 个重复选择器实现深色模式，维护困难
+    options:
+      - name: 43 个重复选择器
+        description: 每个组件在 dark 块中重复声明颜色
+        pros:
+          - 无额外学习成本
+        cons:
+          - 重复、遗漏、难维护
+      - name: CSS 自定义属性
+        description: :root 声明变量，body.dark 只覆盖颜色变量
+        pros:
+          - 1 个 dark 块覆盖 20 个变量
+          - 所有组件自动适配
+          - 未来支持更多主题只需新增类
+        cons:
+          - 需一次性重构
+        chosen: true
+    reasoning: ":root 声明 65 个变量，body.dark 只覆盖 20 个颜色变量。所有组件自动适配深色模式。未来支持更多主题只需新增类 + 覆盖变量。不足是需要一次性重构（V8→V9 已完成）。"
+retrospective:
+  done:
+    - YAGNI 决策：单文件架构是真实用户需求驱动的，不是偷懒
+    - SM-2 算法与错题系统的集成设计——在现有系统上叠加调度，最小侵入
+    - 配额管理的三层防御（压缩/淘汰/监控）
+    - 设计令牌系统让深色模式只改 20 个变量
+  improve:
+    - 14,000 行单文件的编辑体验不够好（应考虑 V10 工程化拆分）
+    - 无自动化测试
+    - 搜索使用 indexOf 线性扫描（数据量 6000 题够用，但应讨论扩展方案）
+    - v1.0.0 已发布但仅单次 commit，未来迭代需建立持续集成流程
+  learned:
+    - '"简单"不等于"简陋"——单文件可以承载 SM-2、Chart.js、设计令牌等高级功能'
+    - 约束驱动设计——"打开即用"的约束反而催生了创造性方案
+    - 配额管理是客户端存储的必修课
 ---
 
 ## 项目背景
@@ -32,21 +108,6 @@ cover: interactive-quiz-system-main-interface
 医学考生需要一个便携、离线可用的刷题工具。通用刷题 App 需要安装且常含广告。这个单文件 HTML 方案做到了真正的"零配置启动"。
 
 ## 技术架构
-
-```
-单文件 HTML (14,563 行)
-  ├── CSS (~4,800 行) — 设计令牌系统 (65+ 变量)
-  ├── HTML (~1,100 行) — 模态框/导航/控制栏
-  ├── 题目数据 (~5,950 行) — ALL_QUESTIONS 数组 (5,944 题)
-  ├── 应用逻辑 (~2,600 行) — 状态管理/渲染/事件处理
-  └── Chart.js (内联 205KB) — 数据可视化
-         │
-  localStorage (tiku_v8_* 前缀)
-    ├── questions / wrong / done / fav
-    ├── srs (SM-2 状态)
-    ├── dailyHistory (90 天日志)
-    └── snap_* (10 份快照)
-```
 
 **技术栈：** HTML5 · CSS3 (自定义属性) · Vanilla JavaScript (ES5+) · Chart.js v4.4.4 · localStorage
 
@@ -62,21 +123,3 @@ cover: interactive-quiz-system-main-interface
 - **深色模式**：CSS 变量切换，只覆盖 20 个变量实现全局主题
 - **键盘快捷键**：17 个快捷键全覆盖，支持纯键盘操作
 
-## 项目复盘
-
-**做得好的：**
-- YAGNI 决策：单文件架构是真实用户需求驱动的，不是偷懒
-- SM-2 算法与错题系统的集成设计——在现有系统上叠加调度，最小侵入
-- 配额管理的三层防御（压缩/淘汰/监控）
-- 设计令牌系统让深色模式只改 20 个变量
-
-**可以改进的：**
-- 14,000 行单文件的编辑体验不够好（应考虑 V10 工程化拆分）
-- 无自动化测试
-- 搜索使用 indexOf 线性扫描（数据量 6000 题够用，但应讨论扩展方案）
-- v1.0.0 已发布但仅单次 commit，未来迭代需建立持续集成流程
-
-**学到的：**
-- "简单"不等于"简陋"——单文件可以承载 SM-2、Chart.js、设计令牌等高级功能
-- 约束驱动设计——"打开即用"的约束反而催生了创造性方案
-- 配额管理是客户端存储的必修课

@@ -8,7 +8,11 @@ defineProps<{
 </script>
 
 <template>
-  <section class="category" :aria-label="`${category.project} · ${category.title}`">
+  <section
+    :id="category.slug"
+    class="category"
+    :aria-label="`${category.project} · ${category.title}`"
+  >
     <header class="category__header">
       <!-- Phase 6: 分类色点 + 文字双重标识（方案 B — 按项目维度分配色）
            权威来源：CREATIVE_DIRECTION §7.7 / 用户决策方案 B
@@ -37,84 +41,108 @@ defineProps<{
 </template>
 
 <style scoped>
+/* System as Artifact — InterviewCategory (Glass/Glow 重构)
+ * header 改为玻璃拟态底 + 分类色点发光 + 标题 Amber glow
+ * 保留 border-bottom 杂志风版面节奏 */
 .category {
   margin-bottom: var(--space-12);
+  scroll-margin-top: calc(var(--nav-height) + var(--space-6));
 }
 
 .category:last-child {
   margin-bottom: 0;
 }
 
+/* Header — 玻璃拟态底 + 保留 border-bottom 编辑级分隔 */
 .category__header {
   margin-bottom: var(--space-6);
+  padding: var(--space-4) var(--space-5);
   padding-bottom: var(--space-4);
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
   border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--inset-bevel), var(--shadow-sm);
 }
 
+/* Eyebrow — mono + 大写字距，Kimi 风格
+ * 颜色降级到 text-muted，让色点成为视觉重心（方案 B） */
 .category__eyebrow {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-xs);
-  /* Phase 6: 颜色降级到 text-muted，让色点成为视觉重心（方案 B） */
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
   margin-bottom: var(--space-2);
 }
 
-/* Phase 6: 分类色点（方案 B — 按项目维度分配色）
- * - 色点尺寸 8px，圆形，flex-shrink: 0 防止挤压
- * - 4 个项目色映射到对应 token（tokens.css 中已定义 light + dark） */
+/* 分类色点 — 8px 圆点 + radius-pill，双重标识 a11y
+ * 4 个项目色映射到对应 token（tokens.css 中已定义 light + dark）
+ * box-shadow glow 让色点发光（currentColor 取自 background-color） */
 .category__dot {
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   flex-shrink: 0;
+  box-shadow: 0 0 8px currentColor;
 }
 
 .category__dot--jiangnan-travel {
   background-color: var(--color-interview-jiangnan);
+  color: var(--color-interview-jiangnan);
 }
 
 .category__dot--love-letter {
   background-color: var(--color-interview-love);
+  color: var(--color-interview-love);
 }
 
 .category__dot--exam-system {
   background-color: var(--color-interview-exam);
+  color: var(--color-interview-exam);
 }
 
 .category__dot--general {
   background-color: var(--color-interview-general);
+  color: var(--color-interview-general);
 }
 
+/* Title — Amber glow 发光，建立品牌色记忆 */
 .category__title {
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-heading);
   line-height: var(--leading-heading);
+  text-shadow: 0 0 16px var(--glow-accent);
 }
 
+/* Count — mono label，与 eyebrow 同语言 */
 .category__count {
   display: inline-block;
   margin-top: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
-  letter-spacing: 0.05em;
-}
-
-@media (min-width: 768px) {
-  .category__title {
-    font-size: var(--text-2xl);
-  }
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
 }
 
 .category__list {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .category__title {
+    font-size: var(--text-2xl);
+  }
 }
 </style>

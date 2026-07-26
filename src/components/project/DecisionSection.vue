@@ -9,9 +9,7 @@
  * 权威来源：
  * - 《Portfolio_v3.5_CREATIVE_DIRECTION.md》§4.2 Rhythm 4: Statement（fade-in 600ms + Accent Line）
  * - 《Portfolio_v3.5_CREATIVE_DIRECTION.md》§6.3 Signature 3: Amber Accent Line（DecisionSection header）
- * - 《Portfolio_v3.5_CREATIVE_DIRECTION.md》§8.1 DecisionSection 渐进迁移 + fallback
  * - 《Portfolio_v3.5_IMPLEMENTATION_READINESS.md》§3.7 Phase 5 风险（不新建组件 / 渐进迁移 / 响应式 / Accent Line 配额）
- * - 《Portfolio_v3.5_IMPLEMENTATION_READINESS.md》§4.6 Phase 5 Review Gate
  *
  * 设计约束：
  * - 不新增组件（在本文件内用 v-if 分支）
@@ -40,7 +38,7 @@ const { target: decisionItems } = useScrollReveal()
       <span class="decision-section__eyebrow mono">// 关键决策</span>
       <h2 class="decision-section__title">技术决策</h2>
       <p class="decision-section__hint">
-        不是"我做了什么"，而是"为什么这样做而不那样做"。
+        关注"为什么这样做而不那样做"。
       </p>
     </header>
 
@@ -97,10 +95,17 @@ const { target: decisionItems } = useScrollReveal()
 </template>
 
 <style scoped>
+/*
+ * System as Artifact — DecisionSection (Glass/Glow 重构)
+ * 深度来自 backdrop-blur + inset-bevel 斜切 + Amber glow 光晕层叠
+ * chosen option 持续 Amber glow（Apple/Supabase 标志性深度）
+ * Accent Line（Signature 3）严格限定：仅 section header ::before 一处
+ */
 .decision-section {
   margin-top: var(--space-20);
   padding-top: var(--space-12);
-  border-top: 2px solid var(--color-border);
+  /* Kimi 发丝边：1px */
+  border-top: 1px solid var(--color-border);
 }
 
 /* --- Section Header --- */
@@ -124,10 +129,11 @@ const { target: decisionItems } = useScrollReveal()
 
 .decision-section__eyebrow {
   display: block;
-  font-size: var(--text-xs);
+  font-size: var(--text-caption);
   color: var(--color-accent);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
   margin-bottom: var(--space-3);
 }
 
@@ -135,7 +141,8 @@ const { target: decisionItems } = useScrollReveal()
   font-size: var(--text-2xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
   margin-bottom: var(--space-3);
 }
 
@@ -143,6 +150,7 @@ const { target: decisionItems } = useScrollReveal()
   font-size: var(--text-sm);
   color: var(--color-text-muted);
   line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
 }
 
 /* --- Decision Items (Stagger Group) --- */
@@ -156,7 +164,8 @@ const { target: decisionItems } = useScrollReveal()
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
   margin-bottom: var(--space-2);
 }
 
@@ -164,6 +173,7 @@ const { target: decisionItems } = useScrollReveal()
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
   margin-bottom: var(--space-4);
 }
 
@@ -180,16 +190,32 @@ const { target: decisionItems } = useScrollReveal()
   display: flex;
   flex-direction: column;
   padding: var(--space-4) var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  transition: border-color 150ms ease-in-out, box-shadow 150ms ease-in-out;
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--inset-bevel), var(--shadow-md);
+  transition:
+    transform var(--transition-fast) var(--ease-out),
+    border-color var(--transition-fast) var(--ease-in-out),
+    box-shadow var(--transition-fast) var(--ease-in-out);
+}
+
+.decision-option:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--inset-bevel), var(--shadow-lg), 0 0 var(--glow-spread) var(--glow-accent);
 }
 
 .decision-option--chosen {
-  /* chosen 方案：accent border + subtle shadow，不复用 Accent Line（Signature 3 配额） */
+  /* chosen 方案：accent 语义边 + 持续 Amber glow，不复用 Accent Line（Signature 3 配额） */
   border-color: var(--color-accent);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--inset-bevel), var(--shadow-lg), 0 0 24px var(--glow-accent);
+}
+
+.decision-option--chosen:hover {
+  box-shadow: var(--inset-bevel), var(--shadow-lg), 0 0 32px var(--glow-accent);
 }
 
 .decision-option__name {
@@ -200,6 +226,7 @@ const { target: decisionItems } = useScrollReveal()
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
+  letter-spacing: var(--tracking-body);
   margin-bottom: var(--space-3);
 }
 
@@ -208,9 +235,12 @@ const { target: decisionItems } = useScrollReveal()
   color: var(--color-accent);
   background: var(--color-accent-light);
   padding: 2px var(--space-2);
-  border-radius: 3px;
-  letter-spacing: 0.04em;
+  border-radius: var(--radius-xs);
+  letter-spacing: var(--tracking-micro);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
+  /* Amber 微光晕：让"已选"徽章发光（Supabase 风格） */
+  box-shadow: 0 0 8px var(--glow-accent);
 }
 
 .decision-option__body {
@@ -221,6 +251,7 @@ const { target: decisionItems } = useScrollReveal()
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
   margin-bottom: var(--space-3);
 }
 
@@ -237,6 +268,7 @@ const { target: decisionItems } = useScrollReveal()
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
   padding-left: var(--space-4);
   position: relative;
 }
@@ -247,7 +279,7 @@ const { target: decisionItems } = useScrollReveal()
   left: 0;
   color: var(--color-success);
   font-weight: var(--font-weight-semibold);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono);
 }
 
 .decision-option__list--cons li::before {
@@ -256,7 +288,7 @@ const { target: decisionItems } = useScrollReveal()
   left: 0;
   color: var(--color-text-muted);
   font-weight: var(--font-weight-semibold);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono);
 }
 
 .decision-option__list + .decision-option__list {
@@ -267,31 +299,40 @@ const { target: decisionItems } = useScrollReveal()
 .decision-item__reasoning {
   margin-top: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  background: var(--color-bg);
-  border-left: 2px solid var(--color-border);
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-left: 2px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--inset-bevel);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
 .decision-item__reasoning-label {
-  font-size: var(--text-xs);
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-micro);
+  font-weight: var(--font-weight-medium);
 }
 
 .decision-item__reasoning-text {
   color: var(--color-text-secondary);
 }
 
-/* --- Fallback Markdown adjustments (与原 v3.0.0 保持一致) --- */
+/* --- Fallback Markdown adjustments（与原 v3.0.0 保持一致） --- */
 .decision-section :deep(.markdown h2) {
   position: static;
   padding-left: 0;
   font-size: var(--text-xl);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
   margin-top: var(--space-10);
   margin-bottom: var(--space-4);
 }
@@ -308,6 +349,8 @@ const { target: decisionItems } = useScrollReveal()
 @media (min-width: 768px) {
   .decision-section__title {
     font-size: var(--text-3xl);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-heading);
   }
 }
 
@@ -315,6 +358,24 @@ const { target: decisionItems } = useScrollReveal()
   /* 移动端：方案对比退化为单列堆叠 */
   .decision-item__options {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 无障碍：降低动效偏好下禁用 transform/y 轴位移与 glow 过渡
+ * 保留基础玻璃阴影，移除 hover 触发的 glow 光晕
+ * chosen 的持续 glow 保留（非动效，是状态语义） */
+@media (prefers-reduced-motion: reduce) {
+  .decision-option {
+    transition: none;
+  }
+
+  .decision-option:hover {
+    transform: none;
+    box-shadow: var(--inset-bevel), var(--shadow-md);
+  }
+
+  .decision-option--chosen:hover {
+    box-shadow: var(--inset-bevel), var(--shadow-lg), 0 0 24px var(--glow-accent);
   }
 }
 </style>

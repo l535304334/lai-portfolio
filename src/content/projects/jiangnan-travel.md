@@ -5,17 +5,17 @@ subtitle: 基于二阶分布式锁和动态评分引擎的网约车调度系统
 type: project
 date: 2026-07
 featured: true
-order: 1
+order: 3
 tags: [Java, Spring Boot, Redis, Vue 3, MySQL, Docker]
 metrics:
   - label: 源文件
     value: 218
-  - label: API 端点
-    value: 97
-  - label: 测试用例
-    value: 236
   - label: 数据库表
     value: 27
+  - label: API 接口
+    value: 97
+  - label: 压测（订单×司机）
+    value: 100×20
 github: https://github.com/l535304334/jiangnan-travel
 status: Release 1.0 · 2026-07-08
 role: 全栈独立开发
@@ -91,6 +91,21 @@ decisions:
           - 新增状态需更新路径表
         chosen: true
     reasoning: 枚举集中管理使状态转换可审计；18 个单元测试覆盖全部合法/非法路径；结合关键操作留痕，可在 30 秒内回溯订单全生命周期定位根因。
+retrospective:
+  done:
+    - 从需求出发做技术选型（需要并发控制→研究分布式锁→选择 Redisson）
+    - 接口驱动设计（ScoringEngine 接口让评分策略可插拔）
+    - 防御性编程（加锁后重读 DB 防 ABA、tryLock 超时防死锁）
+    - 诚实记录技术债务（RELEASE_REVIEW_REPORT 记录了 5 项已接受风险）
+  improve:
+    - 评分引擎状态存储在内存（ConcurrentHashMap），重启丢失
+    - 关键操作留痕同步写入，高并发下多一次 INSERT 开销
+    - 4 个集合仍由客户端直写（安全规则不可审计）
+    - 未做微服务拆分（单体架构对实习项目合理，但可讨论）
+  learned:
+    - 分布式锁不止是"加锁"，锁顺序、超时、锁后重读、WatchDog 续期都是坑
+    - AI 生成的代码需要更严格的审查——并发安全的逻辑不能交给 AI
+    - 代码审查的价值：81 个问题中多个 CRITICAL，全部是人工审查发现的
 ---
 
 ## 项目背景
@@ -106,14 +121,6 @@ decisions:
 - **系统可观测性**：订单经历 8+ 状态变更，出问题后如何在 30 秒内定位根因？
 
 ## 技术架构
-
-```
-乘客端 (Vue 3) ──→ Controller (Spring Boot) ──→ Service ──→ Mapper (MyBatis-Plus)
-司机端 (Vue 3) ──→                              │                    │
-管理后台 (Vue 3) ──→                            Redis (Redisson)    MySQL 8.0
-                                                 │
-                                             DeepSeek API (AI 客服)
-```
 
 **技术栈：** Java 17 · Spring Boot 3.2.6 · MyBatis-Plus 3.5.7 · MySQL 8.0 · Redis + Redisson 3.32.0 · JWT · Vue 3.4 · Vite 5 · Element Plus · 高德地图 JS API 2.0 · WebSocket · Docker Compose · GitHub Actions
 
@@ -138,21 +145,3 @@ decisions:
 - Playwright E2E 测试
 - 100 订单 × 20 司机并发压测验证
 
-## 项目复盘
-
-**做得好的：**
-- 从需求出发做技术选型（需要并发控制→研究分布式锁→选择 Redisson）
-- 接口驱动设计（ScoringEngine 接口让评分策略可插拔）
-- 防御性编程（加锁后重读 DB 防 ABA、tryLock 超时防死锁）
-- 诚实记录技术债务（docs/RELEASE_REVIEW_REPORT.md 记录了 5 项已接受风险）
-
-**可以改进的：**
-- 评分引擎状态存储在内存（ConcurrentHashMap），重启丢失
-- 事件溯源同步写入，高并发下多一次 INSERT 开销
-- 4 个集合仍由客户端直写（安全规则不可审计）
-- 未做微服务拆分（单体架构对实习项目合理，但可讨论）
-
-**学到的：**
-- 分布式锁不止是"加锁"，锁顺序、超时、锁后重读、WatchDog 续期都是坑
-- AI 生成的代码需要更严格的审查——并发安全的逻辑不能交给 AI
-- 代码审查的价值：81 个问题中多个 CRITICAL，全部是人工审查发现的

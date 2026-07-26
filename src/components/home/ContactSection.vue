@@ -65,6 +65,8 @@ const { target: contactMethods } = useScrollReveal()
 </template>
 
 <style scoped>
+/* ContactSection — Editorial Engineering
+ * 左：身份信息排版层级；右：联系方式静态卡。无玻璃 / 无辉光 */
 .contact {
   padding: var(--space-20) 0;
 }
@@ -77,19 +79,21 @@ const { target: contactMethods } = useScrollReveal()
 }
 
 .contact__eyebrow {
-  font-size: var(--text-xs);
+  font-size: var(--text-caption);
   color: var(--color-accent);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
   margin-bottom: var(--space-3);
+  font-weight: var(--font-weight-medium);
 }
 
 .contact__title {
   font-size: var(--text-3xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-display);
   margin-bottom: var(--space-2);
+  line-height: var(--leading-heading);
 }
 
 .contact__lead {
@@ -97,17 +101,18 @@ const { target: contactMethods } = useScrollReveal()
   color: var(--color-text-secondary);
   line-height: var(--leading-normal);
   max-width: 28rem;
+  letter-spacing: var(--tracking-body);
 }
 
-/* 批次1-P6: 定位签名 — editorial 三关键词，与 Footer about-role 呼应但更精炼 */
+/* 定位签名 — editorial 三关键词，与 Footer about-role 呼应但更精炼 */
 .contact__signature {
   margin-top: var(--space-3);
   font-size: var(--text-sm);
   color: var(--color-accent);
-  letter-spacing: 0.02em;
+  letter-spacing: var(--tracking-mono);
 }
 
-/* Contact methods — definition list styled as key-value pairs */
+/* Contact methods — 静态 surface 卡 */
 .contact__methods {
   display: flex;
   flex-direction: column;
@@ -115,8 +120,7 @@ const { target: contactMethods } = useScrollReveal()
   padding: var(--space-6);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-md);
 }
 
 .contact__method {
@@ -129,10 +133,11 @@ const { target: contactMethods } = useScrollReveal()
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-micro);
+  font-weight: var(--font-weight-medium);
 }
 
 .contact__method-value {
@@ -146,7 +151,8 @@ const { target: contactMethods } = useScrollReveal()
   font-family: var(--font-mono);
   color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
-  transition: color var(--transition-fast);
+  letter-spacing: var(--tracking-mono);
+  transition: color var(--transition-fast) var(--ease-in-out);
 }
 
 .contact__link:hover {

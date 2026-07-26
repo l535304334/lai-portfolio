@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotional Design 强化 — Phase 10</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="relative min-h-screen" style="background:var(--lai-background);">
+      <!-- ============ Page-Scoped Styles ============ -->
+      <style>
+        /* ===== Noise Overlay ===== */
+        body::before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          opacity: var(--lai-noise-opacity);
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          background-repeat: repeat;
+        }
+
+        /* ===== Typography Helpers ===== */
+        .eyebrow {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: var(--lai-muted-foreground);
+        }
+        .section-label-amber {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-primary);
+          white-space: nowrap;
+        }
+        .section-title {
+          margin-top: 12px;
+          font-family: var(--lai-font-sans);
+          font-size: 28px;
+          font-weight: 600;
+          letter-spacing: -0.02em;
+          line-height: 1.18;
+          color: var(--lai-foreground);
+          text-wrap: balance;
+          word-break: keep-all;
+          overflow-wrap: break-word;
+        }
+        .section-subtitle {
+          margin-top: 10px;
+          font-size: 15px;
+          line-height: 1.6;
+          color: var(--lai-muted-foreground);
+          max-width: 620px;
+        }
+        .section-num {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.12em;
+          white-space: nowrap;
+        }
+        .scenario-tag {
+          display: inline-flex;
+          align-items: center;
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          padding: 3px 8px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          color: var(--lai-muted-foreground);
+          background: var(--lai-card);
+          white-space: nowrap;
+        }
+        .tech-params {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          line-height: 1.8;
+          color: var(--lai-muted-foreground);
+          padding-top: 12px;
+          border-top: 1px solid var(--lai-border);
+        }
+        .tech-params .param-key { color: var(--lai-primary); }
+
+        /* ===== Demo Card (dark surface) ===== */
+        .demo-card-dark {
+          background: #0a0a0a;
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+          position: relative;
+          overflow: hidden;
+        }
+        .demo-card-light {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel);
+          position: relative;
+          overflow: hidden;
+        }
+        .demo-label-tl {
+          position: absolute;
+          top: 14px;
+          left: 16px;
+          font-family: var(--lai-font-mono);
+          font-size: 10px;
+          color: rgba(255,255,255,0.4);
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          z-index: 2;
+        }
+        .demo-label-br {
+          position: absolute;
+          bottom: 14px;
+          right: 16px;
+          font-family: var(--lai-font-mono);
+          font-size: 10px;
+          color: var(--lai-primary);
+          letter-spacing: 0.06em;
+          z-index: 2;
+        }
+
+        /* ===== Architecture flow nodes (Section 1) ===== */
+        .arch-flow {
+          display: flex;
+          align-items: stretch;
+          justify-content: center;
+          gap: 0;
+          padding: 56px 16px 40px;
+        }
+        .arch-node {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+          padding: 14px 18px;
+          border: 1px solid rgba(255,255,255,0.12);
+          border-radius: var(--lai-radius-md);
+          background: rgba(255,255,255,0.03);
+          min-width: 88px;
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        .arch-node-icon {
+          font-family: var(--lai-font-mono);
+          font-size: 10px;
+          color: rgba(255,255,255,0.4);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+        .arch-node-name {
+          font-size: 13px;
+          font-weight: 600;
+          color: rgba(255,255,255,0.92);
+          white-space: nowrap;
+        }
+        .arch-arrow {
+          display: flex;
+          align-items: center;
+          padding: 0 6px;
+          color: rgba(255,255,255,0.25);
+          font-size: 16px;
+          flex-shrink: 0;
+        }
+
+        /* ===== Performance big number (Section 1) ===== */
+        .perf-stage {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 56px 16px 40px;
+          min-height: 280px;
+        }
+        .perf-num {
+          font-family: var(--lai-font-mono);
+          font-size: clamp(72px, 11vw, 120px);
+          line-height: 1;
+          font-weight: 500;
+          letter-spacing: -0.04em;
+          color: var(--lai-primary);
+          text-shadow: 0 0 32px var(--lai-amber-glow);
+        }
+        .perf-label {
+          margin-top: 14px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: rgba(255,255,255,0.5);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+        .perf-highlight {
+          margin-top: 18px;
+          font-family: var(--lai-font-sans);
+          font-size: 14px;
+          color: rgba(255,255,255,0.92);
+          letter-spacing: -0.01em;
+        }
+        .perf-highlight .amber { color: var(--lai-primary); font-weight: 600; }
+
+        /* ===== Story Card (Section 2 & 4) ===== */
+        .story-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel);
+          padding: 24px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          transition: border-color var(--lai-duration-fast) var(--lai-ease-out);
+          position: relative;
+          overflow: hidden;
+        }
+        .story-card-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding-bottom: 12px;
+          border-bottom: 1px solid var(--lai-border);
+        }
+        .story-num {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-primary);
+          font-weight: 500;
+          letter-spacing: 0.05em;
+        }
+        .story-title {
+          font-family: var(--lai-font-sans);
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+          letter-spacing: -0.01em;
+        }
+        .story-body {
+          font-family: var(--lai-font-sans);
+          font-size: 14px;
+          line-height: 1.7;
+          color: var(--lai-foreground);
+          flex: 1;
+        }
+        .story-tag {
+          display: inline-flex;
+          align-self: flex-start;
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          padding: 3px 10px;
+          border: 1px solid var(--lai-amber-glow);
+          border-radius: var(--lai-radius-sm);
+          color: var(--lai-primary);
+          background: var(--lai-amber-light);
+          white-space: nowrap;
+        }
+
+        /* ===== Quote Hero Card (Section 3) ===== */
+        .quote-hero-card {
+          background: #0a0a0a;
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+          padding: 56px 32px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+          text-align: center;
+          position: relative;
+          overflow: hidden;
+        }
+        .quote-hero-text {
+          font-family: var(--lai-font-sans);
+          font-size: clamp(28px, 4vw, 40px);
+          font-weight: 500;
+          line-height: 1.35;
+          letter-spacing: -0.02em;
+          color: rgba(255,255,255,0.95);
+          max-width: 720px;
+          text-wrap: balance;
+        }
+        .amber-underline {
+          color: var(--lai-primary);
+          text-decoration: underline;
+          text-decoration-color: var(--lai-primary);
+          text-decoration-thickness: 2px;
+          text-underline-offset: 5px;
+        }
+        .quote-hero-meta {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: rgba(255,255,255,0.4);
+          letter-spacing: 0.06em;
+        }
+
+        /* ===== Share Trigger Card (Section 3) ===== */
+        .share-card {
+          background: #0a0a0a;
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+          padding: 20px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          position: relative;
+          overflow: hidden;
+          transition: transform var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .share-card-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .share-num {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-primary);
+          font-weight: 500;
+          letter-spacing: 0.05em;
+        }
+        .share-name {
+          font-family: var(--lai-font-sans);
+          font-size: 13px;
+          font-weight: 600;
+          color: rgba(255,255,255,0.92);
+        }
+        .share-body {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 88px;
+          padding: 12px 8px;
+        }
+        .share-foot {
+          font-family: var(--lai-font-mono);
+          font-size: 10px;
+          color: rgba(255,255,255,0.4);
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          text-align: center;
+        }
+        /* mini arch node for share card */
+        .mini-arch {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .mini-arch-node {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: var(--lai-primary);
+          box-shadow: 0 0 8px var(--lai-amber-glow);
+        }
+        .mini-arch-line {
+          width: 16px;
+          height: 1px;
+          background: rgba(255,255,255,0.2);
+        }
+        .mini-quote {
+          font-family: var(--lai-font-sans);
+          font-size: 15px;
+          font-weight: 500;
+          color: rgba(255,255,255,0.92);
+          letter-spacing: -0.01em;
+          text-align: center;
+        }
+        .mini-perf {
+          font-family: var(--lai-font-mono);
+          font-size: 32px;
+          font-weight: 500;
+          color: var(--lai-primary);
+          letter-spacing: -0.03em;
+          line-height: 1;
+          text-shadow: 0 0 12px var(--lai-amber-glow);
+        }
+
+        /* ===== Warmth Card (Section 4) ===== */
+        .warmth-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel);
+          padding: 28px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          position: relative;
+          overflow: hidden;
+          transition: border-color var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .warmth-card::before {
+          content: "";
+          position: absolute;
+          left: 0; top: 0; bottom: 0;
+          width: 3px;
+          background: var(--lai-primary);
+          border-radius: 2px;
+        }
+        .warmth-title {
+          font-family: var(--lai-font-sans);
+          font-size: 18px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+          letter-spacing: -0.01em;
+        }
+        .warmth-body {
+          font-family: var(--lai-font-sans);
+          font-size: 15px;
+          line-height: 1.75;
+          color: var(--lai-foreground);
+          flex: 1;
+        }
+
+        /* ===== Compare Table (Section 4) ===== */
+        .compare-table {
+          display: grid;
+          grid-template-columns: 120px 1fr 1fr;
+          gap: 0;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          overflow: hidden;
+          background: var(--lai-card);
+        }
+        .compare-cell {
+          padding: 14px 18px;
+          border-right: 1px solid var(--lai-border);
+          border-bottom: 1px solid var(--lai-border);
+          font-size: 13px;
+          line-height: 1.5;
+        }
+        .compare-cell:nth-child(3n) { border-right: none; }
+        .compare-cell:nth-last-child(-n+3) { border-bottom: none; }
+        .compare-cell-head {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          background: var(--lai-muted);
+        }
+        .compare-cell-dim {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          font-weight: 500;
+        }
+        .compare-cell-before {
+          color: var(--lai-muted-foreground);
+        }
+        .compare-cell-after {
+          color: var(--lai-foreground);
+          font-weight: 500;
+        }
+        .compare-cell-after .amber { color: var(--lai-primary); font-weight: 600; }
+
+        /* ===== Rule Strip ===== */
+        .rule-strip {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 16px 20px;
+          background: var(--lai-muted);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+        }
+        .rule-strip-icon {
+          flex-shrink: 0;
+          width: 22px;
+          height: 22px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: var(--lai-amber-light);
+          border: 1px solid var(--lai-amber-glow);
+        }
+        .rule-strip-text {
+          font-size: 14px;
+          color: var(--lai-foreground);
+          line-height: 1.55;
+        }
+
+        /* ===== Footer Score Card ===== */
+        .score-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel);
+          padding: 32px 28px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 16px;
+          text-align: center;
+        }
+        .score-label {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+        .score-row {
+          display: flex;
+          align-items: baseline;
+          gap: 16px;
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+        .score-before {
+          font-family: var(--lai-font-mono);
+          font-size: 32px;
+          font-weight: 500;
+          color: var(--lai-muted-foreground);
+          letter-spacing: -0.02em;
+          text-decoration: line-through;
+          text-decoration-color: var(--lai-muted-foreground);
+          text-decoration-thickness: 1px;
+        }
+        .score-arrow {
+          font-family: var(--lai-font-mono);
+          font-size: 20px;
+          color: var(--lai-muted-foreground);
+        }
+        .score-after {
+          font-family: var(--lai-font-mono);
+          font-size: 48px;
+          font-weight: 500;
+          color: var(--lai-primary);
+          letter-spacing: -0.03em;
+          line-height: 1;
+        }
+        .score-delta {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          color: var(--lai-primary);
+          letter-spacing: 0.02em;
+        }
+        .upgrade-row {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 14px;
+          width: 100%;
+        }
+        .upgrade-item {
+          padding: 14px 12px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          background: var(--lai-background);
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          align-items: center;
+          text-align: center;
+        }
+        .upgrade-name {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          color: var(--lai-primary);
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+        }
+        .upgrade-desc {
+          font-size: 13px;
+          color: var(--lai-foreground);
+          line-height: 1.5;
+        }
+
+        /* ===== Roadmap Completion Badge ===== */
+        .roadmap-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 18px;
+          border: 1px solid var(--lai-primary);
+          border-radius: var(--lai-radius-md);
+          background: var(--lai-amber-light);
+          color: var(--lai-primary);
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          letter-spacing: 0.06em;
+        }
+        .roadmap-badge-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: var(--lai-primary);
+          box-shadow: 0 0 8px var(--lai-amber-glow);
+        }
+
+        /* ===== Animations ===== */
+        @media (prefers-reduced-motion: no-preference) {
+          .reveal { opacity: 0; transform: translateY(20px); transition: opacity 500ms var(--lai-ease-out), transform 500ms var(--lai-ease-out); }
+          .reveal.revealed { opacity: 1; transform: translateY(0); }
+
+          .story-card:hover,
+          .warmth-card:hover {
+            border-color: var(--lai-primary);
+          }
+          .share-card:hover {
+            transform: translateY(-2px);
+          }
+
+          /* Section 1: Architecture node light-up (6s cycle, 200ms stagger) */
+          .arch-node-1 { animation: archLight1 6s var(--lai-ease-out) infinite; }
+          .arch-node-2 { animation: archLight2 6s var(--lai-ease-out) infinite; }
+          .arch-node-3 { animation: archLight3 6s var(--lai-ease-out) infinite; }
+          .arch-node-4 { animation: archLight4 6s var(--lai-ease-out) infinite; }
+          .arch-arrow-1 { animation: archArrow 6s var(--lai-ease-out) infinite; animation-delay: 0.2s; }
+          .arch-arrow-2 { animation: archArrow 6s var(--lai-ease-out) infinite; animation-delay: 0.4s; }
+          .arch-arrow-3 { animation: archArrow 6s var(--lai-ease-out) infinite; animation-delay: 0.6s; }
+
+          @keyframes archLight1 {
+            0%      { opacity: 0; transform: translateY(12px); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+            5%      { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            85%     { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            90%,100%{ opacity: 0; transform: translateY(12px); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+          }
+          @keyframes archLight2 {
+            0%, 3.33%   { opacity: 0; transform: translateY(12px); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+            8.33%       { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            85%         { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            90%,100%    { opacity: 0; transform: translateY(12px); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+          }
+          @keyframes archLight3 {
+            0%, 6.67%   { opacity: 0; transform: translateY(12px); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+            11.67%      { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            85%         { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            90%,100%    { opacity: 0; transform: translateY(12px); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+          }
+          @keyframes archLight4 {
+            0%, 10%     { opacity: 0; transform: translateY(12px); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+            15%         { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            85%         { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            90%,100%    { opacity: 0; transform: translateY(12px); border-color: rgba(255,255,255,0.12); box-shadow: none; }
+          }
+          @keyframes archArrow {
+            0%, 15%   { opacity: 0.15; }
+            20%       { opacity: 0.6; }
+            85%       { opacity: 0.6; }
+            90%,100%  { opacity: 0.15; }
+          }
+
+          /* Section 1: Performance number pulse glow */
+          .perf-num { animation: perfGlow 4s ease-in-out infinite; }
+          @keyframes perfGlow {
+            0%, 100% { text-shadow: 0 0 24px var(--lai-amber-glow); }
+            50%      { text-shadow: 0 0 40px var(--lai-amber-glow), 0 0 64px var(--lai-amber-glow); }
+          }
+
+          /* Section 3: Quote hero subtle glow */
+          .quote-hero-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, var(--lai-amber-glow) 0%, transparent 60%);
+            opacity: 0.15;
+            pointer-events: none;
+            animation: quoteGlow 5s ease-in-out infinite;
+          }
+          @keyframes quoteGlow {
+            0%, 100% { opacity: 0.10; }
+            50%      { opacity: 0.20; }
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .reveal { opacity: 1 !important; transform: none !important; }
+          .arch-node-1, .arch-node-2, .arch-node-3, .arch-node-4,
+          .arch-arrow-1, .arch-arrow-2, .arch-arrow-3,
+          .perf-num, .quote-hero-card::after {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+          }
+          .arch-node { border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+          .arch-arrow { opacity: 0.6 !important; }
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 767px) {
+          .arch-flow { flex-direction: column; gap: 8px; padding: 40px 16px 32px; }
+          .arch-arrow { transform: rotate(90deg); padding: 4px 0; }
+          .compare-table { grid-template-columns: 1fr; }
+          .compare-cell { border-right: none; border-bottom: 1px solid var(--lai-border); }
+          .compare-cell:nth-child(3n) { border-right: none; }
+          .compare-cell:nth-last-child(-n+3) { border-bottom: none; }
+          .compare-cell-head { display: none; }
+          .upgrade-row { grid-template-columns: 1fr; }
+          .quote-hero-card { padding: 40px 20px; }
+        }
+      </style>
+
+      <noscript>
+        <style>.reveal { opacity: 1 !important; transform: none !important; }</style>
+      </noscript>
+
+      <!-- ============ Editorial Content Column ============ -->
+      <div class="relative mx-auto" style="z-index:1;max-width:1120px;padding:88px 32px 64px;">
+
+        <!-- ==================== Header ==================== -->
+        <header class="reveal" style="display:flex;flex-direction:column;gap:18px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="width:8px;height:8px;background:var(--lai-primary);border-radius:1px;display:block;flex-shrink:0;"></span>
+            <span class="eyebrow">// Phase 10 · Emotional Design</span>
+          </div>
+          <h1 style="font-family:var(--lai-font-sans);font-size:clamp(44px,7vw,76px);line-height:0.98;letter-spacing:-0.045em;font-weight:600;color:var(--lai-foreground);margin:0;text-wrap:balance;word-break:keep-all;overflow-wrap:break-word;">情绪设计强化</h1>
+          <p style="font-family:var(--lai-font-mono);font-size:13px;color:var(--lai-muted-foreground);letter-spacing:0.01em;margin:0;">Emotional Design Upgrade — Portfolio Phase 10</p>
+          <p style="font-family:var(--lai-font-sans);font-size:16px;color:var(--lai-muted-foreground);line-height:1.65;max-width:640px;margin:0;">从"克制专业"到"有温度的工程" — 惊喜时刻、人的故事、分享触发点</p>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">
+            <span class="scenario-tag" style="border-color:var(--lai-amber-glow);color:var(--lai-primary);background:var(--lai-amber-light);">3 项升级 · WOW Factor 6.5 → 8.5</span>
+          </div>
+        </header>
+
+        <!-- ==================== Section 1 — 惊喜时刻落地（P0） ==================== -->
+        <section class="reveal" style="margin-top:80px;padding-top:80px;border-top:1px solid var(--lai-border);">
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap;margin-bottom:36px;">
+            <div>
+              <span class="section-label-amber">P0 · Wow Moments</span>
+              <h2 class="section-title">1-2 处"哇"瞬间</h2>
+              <p class="section-subtitle">在克制基调上创造惊喜 — 架构图滚动揭示 + 性能测试大数字</p>
+            </div>
+            <span class="section-num">01 / 04</span>
+          </div>
+
+          <!-- 2-Column Demo Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2" style="gap:20px;">
+
+            <!-- Demo 1: Architecture scroll reveal -->
+            <article class="demo-card-dark" style="min-height:320px;">
+              <span class="demo-label-tl">01 · 滚动揭示</span>
+              <span class="demo-label-br">逐层点亮</span>
+              <div class="arch-flow">
+                <div class="arch-node arch-node-1">
+                  <span class="arch-node-icon">01</span>
+                  <span class="arch-node-name">客户端</span>
+                </div>
+                <div class="arch-arrow arch-arrow-1">&rarr;</div>
+                <div class="arch-node arch-node-2">
+                  <span class="arch-node-icon">02</span>
+                  <span class="arch-node-name">API</span>
+                </div>
+                <div class="arch-arrow arch-arrow-2">&rarr;</div>
+                <div class="arch-node arch-node-3">
+                  <span class="arch-node-icon">03</span>
+                  <span class="arch-node-name">服务层</span>
+                </div>
+                <div class="arch-arrow arch-arrow-3">&rarr;</div>
+                <div class="arch-node arch-node-4">
+                  <span class="arch-node-icon">04</span>
+                  <span class="arch-node-name">数据层</span>
+                </div>
+              </div>
+              <div style="padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:rgba(255,255,255,0.5);line-height:1.6;margin:0;">
+                  <span style="color:var(--lai-primary);">trigger:</span> scroll · <span style="color:var(--lai-primary);">stagger:</span> 200ms · <span style="color:var(--lai-primary);">glow:</span> Amber box-shadow
+                </p>
+                <p style="font-family:var(--lai-font-sans);font-size:12px;color:rgba(255,255,255,0.7);margin-top:8px;">项目详情页 · 滚动触发 · 逐层揭示</p>
+              </div>
+            </article>
+
+            <!-- Demo 2: Performance big number -->
+            <article class="demo-card-dark" style="min-height:320px;">
+              <span class="demo-label-tl">02 · 大数字</span>
+              <span class="demo-label-br">性能证据</span>
+              <div class="perf-stage">
+                <div class="perf-num">100×20</div>
+                <div class="perf-label">并发压测</div>
+                <div class="perf-highlight">零重复分配 · <span class="amber">零死锁</span></div>
+              </div>
+              <div style="padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:rgba(255,255,255,0.5);line-height:1.6;margin:0;">
+                  <span style="color:var(--lai-primary);">size:</span> 120px · <span style="color:var(--lai-primary);">font:</span> mono · <span style="color:var(--lai-primary);">anim:</span> count-up
+                </p>
+                <p style="font-family:var(--lai-font-sans);font-size:12px;color:rgba(255,255,255,0.7);margin-top:8px;">项目详情页 · 数字递增动画 · 性能证据</p>
+              </div>
+            </article>
+
+          </div>
+
+          <!-- Wow Moments Spec -->
+          <div style="margin-top:28px;">
+            <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-muted-foreground);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">惊喜时刻规范</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">01 · 频率</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;line-height:1.5;">每页最多 1 处惊喜</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">02 · 定义</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;line-height:1.5;">预期之外的视觉高潮</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">03 · 关联</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;line-height:1.5;">与内容强相关（非装饰）</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">04 · 触发</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;line-height:1.5;">滚动触发优于自动播放</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Rule -->
+          <div class="rule-strip" style="margin-top:20px;">
+            <div class="rule-strip-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--lai-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <p class="rule-strip-text">惊喜时刻是"<span style="color:var(--lai-primary);font-weight:600;">克制中的爆发</span>"，不是"<span style="color:var(--lai-muted-foreground);text-decoration:line-through;">全程炫技</span>"</p>
+          </div>
+        </section>
+
+        <!-- ==================== Section 2 — 人的故事深化（P1） ==================== -->
+        <section class="reveal" style="margin-top:80px;padding-top:80px;border-top:1px solid var(--lai-border);">
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap;margin-bottom:36px;">
+            <div>
+              <span class="section-label-amber">P1 · Human Story</span>
+              <h2 class="section-title">从工程定位到人的故事</h2>
+              <p class="section-subtitle">关于页增加"为什么选择软件工程""最自豪的时刻""最大的失败与学习"三个人的维度</p>
+            </div>
+            <span class="section-num">02 / 04</span>
+          </div>
+
+          <!-- 3-Column Story Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3" style="gap:20px;">
+
+            <!-- Story 1: 为什么选择软件工程 -->
+            <article class="story-card">
+              <div class="story-card-header">
+                <span class="story-num">01</span>
+                <span class="story-title">为什么选择软件工程</span>
+              </div>
+              <p class="story-body">大二那年，第一次用单文件 HTML 写刷题系统，14563 行代码让我意识到——当复杂度超过一定阈值，必须有工程方法来管理。这是我选择软件工程的原因：用结构对抗复杂。</p>
+              <span class="story-tag">动机</span>
+            </article>
+
+            <!-- Story 2: 最自豪的时刻 -->
+            <article class="story-card">
+              <div class="story-card-header">
+                <span class="story-num">02</span>
+                <span class="story-title">最自豪的时刻</span>
+              </div>
+              <p class="story-body">不是项目上线，而是在 AI 生成的代码里发现了 ABA 竞态 bug。那一刻我确认：人机协作的边界，在于人类对并发和状态的理解，这是 AI 暂时无法替代的。</p>
+              <span class="story-tag">自豪</span>
+            </article>
+
+            <!-- Story 3: 最大的失败与学习 -->
+            <article class="story-card">
+              <div class="story-card-header">
+                <span class="story-num">03</span>
+                <span class="story-title">最大的失败与学习</span>
+              </div>
+              <p class="story-body">第一个分布式锁实现忘了加锁后重读 DB，压测时出现重复分配。教训：分布式锁只保证互斥，不保证数据新鲜度。这个 bug 后来成为我面试时最常被问的技术细节。</p>
+              <span class="story-tag">反思</span>
+            </article>
+
+          </div>
+
+          <!-- Human Story Spec -->
+          <div style="margin-top:28px;">
+            <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-muted-foreground);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">人的故事规范</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">人称</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">第一人称</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">语气</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">学生谦逊</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">内容</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">真实经历（非编造）</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">长度</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">每段 50-80 字</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">维度</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">动机 / 自豪 / 反思</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Rule -->
+          <div class="rule-strip" style="margin-top:20px;">
+            <div class="rule-strip-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--lai-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <p class="rule-strip-text">人的故事建立情感连接，让用户记住"<span style="color:var(--lai-primary);font-weight:600;">这个人</span>"而非"<span style="color:var(--lai-muted-foreground);">这个站</span>"</p>
+          </div>
+        </section>
+
+        <!-- ==================== Section 3 — 金句与分享触发点（P1） ==================== -->
+        <section class="reveal" style="margin-top:80px;padding-top:80px;border-top:1px solid var(--lai-border);">
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap;margin-bottom:36px;">
+            <div>
+              <span class="section-label-amber">P1 · Quote &amp; Share</span>
+              <h2 class="section-title">一句能截图分享的话</h2>
+              <p class="section-subtitle">品牌金句 + 分享触发点，提升传播力和回访率</p>
+            </div>
+            <span class="section-num">03 / 04</span>
+          </div>
+
+          <!-- Top: Quote Hero -->
+          <div class="quote-hero-card">
+            <p class="quote-hero-text">把并发问题变成<span class="amber-underline">可验证</span>的工程方案</p>
+            <p class="quote-hero-meta">品牌金句 · 可截图分享 · 不可改写</p>
+          </div>
+
+          <!-- Bottom: 3 Share Trigger Cards -->
+          <div style="margin-top:24px;">
+            <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-muted-foreground);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">分享触发点</p>
+            <div class="grid grid-cols-1 md:grid-cols-3" style="gap:16px;">
+
+              <!-- Share 1: Architecture -->
+              <article class="share-card">
+                <div class="share-card-header">
+                  <span class="share-num">01</span>
+                  <span class="share-name">架构图分享</span>
+                </div>
+                <div class="share-body">
+                  <div class="mini-arch">
+                    <span class="mini-arch-node"></span>
+                    <span class="mini-arch-line"></span>
+                    <span class="mini-arch-node"></span>
+                    <span class="mini-arch-line"></span>
+                    <span class="mini-arch-node"></span>
+                    <span class="mini-arch-line"></span>
+                    <span class="mini-arch-node"></span>
+                  </div>
+                </div>
+                <p class="share-foot">深色卡片 · Amber 节点</p>
+              </article>
+
+              <!-- Share 2: Quote -->
+              <article class="share-card">
+                <div class="share-card-header">
+                  <span class="share-num">02</span>
+                  <span class="share-name">金句分享</span>
+                </div>
+                <div class="share-body">
+                  <p class="mini-quote">把并发问题变成<span style="color:var(--lai-primary);text-decoration:underline;text-decoration-color:var(--lai-primary);text-decoration-thickness:1px;text-underline-offset:3px;">可验证</span>的工程方案</p>
+                </div>
+                <p class="share-foot">深色背景 · Amber 高亮</p>
+              </article>
+
+              <!-- Share 3: Performance -->
+              <article class="share-card">
+                <div class="share-card-header">
+                  <span class="share-num">03</span>
+                  <span class="share-name">性能数字分享</span>
+                </div>
+                <div class="share-body">
+                  <span class="mini-perf">100×20</span>
+                </div>
+                <p class="share-foot">大数字 · Amber 高亮</p>
+              </article>
+
+            </div>
+          </div>
+
+          <!-- Share Spec -->
+          <div style="margin-top:28px;">
+            <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-muted-foreground);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">分享触发点规范</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">01 · 自包含</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;line-height:1.5;">每个分享点都是独立的视觉单元</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">02 · 视觉</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;line-height:1.5;">深色背景 + Amber 高亮</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">03 · 截图</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;line-height:1.5;">可独立截图，无需上下文</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Rule -->
+          <div class="rule-strip" style="margin-top:20px;">
+            <div class="rule-strip-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--lai-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </div>
+            <p class="rule-strip-text">分享需要理由 — 给用户一个"<span style="color:var(--lai-primary);font-weight:600;">必分享</span>"的视觉锚点</p>
+          </div>
+        </section>
+
+        <!-- ==================== Section 4 — 情绪温度提升（P1） ==================== -->
+        <section class="reveal" style="margin-top:80px;padding-top:80px;border-top:1px solid var(--lai-border);">
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap;margin-bottom:36px;">
+            <div>
+              <span class="section-label-amber">P1 · Emotional Warmth</span>
+              <h2 class="section-title">克制基调上的 1-2 处温度</h2>
+              <p class="section-subtitle">在"Developer Academic"理性个性上增加"人性的"温度</p>
+            </div>
+            <span class="section-num">04 / 04</span>
+          </div>
+
+          <!-- 2-Column Warmth Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2" style="gap:20px;">
+
+            <!-- Warmth 1: 个人感悟 -->
+            <article class="warmth-card">
+              <h3 class="warmth-title">个人感悟</h3>
+              <p class="warmth-body">工程不是冰冷的代码堆砌，是对问题的尊重和对解决方案的诚实。每一个技术选型背后，都是对"什么是对的"的回答。</p>
+              <span class="story-tag">温度</span>
+            </article>
+
+            <!-- Warmth 2: 非工程兴趣 -->
+            <article class="warmth-card">
+              <h3 class="warmth-title">代码之外</h3>
+              <p class="warmth-body">喜欢阅读分布式系统论文（Raft、Dynamo）和刷算法题。偶尔用代码解决生活问题——比如给异地女友写了一个陪伴小程序。</p>
+              <span class="story-tag">生活</span>
+            </article>
+
+          </div>
+
+          <!-- Warmth Spec -->
+          <div style="margin-top:28px;">
+            <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-muted-foreground);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">情绪温度规范</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">01 · 频率</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">1-2 处温度</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">02 · 基调</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">不破坏克制基调</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">03 · 人称</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">第一人称 · 真实非编造</p>
+              </div>
+              <div style="padding:14px 16px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-md);">
+                <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-primary);margin:0;">04 · 衔接</p>
+                <p style="font-size:13px;color:var(--lai-foreground);margin-top:6px;">与工程人格自然衔接</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Before/After Compare Table -->
+          <div style="margin-top:28px;">
+            <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-muted-foreground);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">升级前后对比</p>
+            <div class="compare-table">
+              <div class="compare-cell compare-cell-head">维度</div>
+              <div class="compare-cell compare-cell-head">升级前</div>
+              <div class="compare-cell compare-cell-head">升级后</div>
+
+              <div class="compare-cell compare-cell-dim">情绪</div>
+              <div class="compare-cell compare-cell-before">弱（刻意压制）</div>
+              <div class="compare-cell compare-cell-after">适度（克制中有<span class="amber">温度</span>）</div>
+
+              <div class="compare-cell compare-cell-dim">温度</div>
+              <div class="compare-cell compare-cell-before">弱（偏冷）</div>
+              <div class="compare-cell compare-cell-after"><span class="amber">1-2 处</span>人性化</div>
+
+              <div class="compare-cell compare-cell-dim">品牌个性</div>
+              <div class="compare-cell compare-cell-before">理性（Developer Academic）</div>
+              <div class="compare-cell compare-cell-after">理性 + <span class="amber">人性</span></div>
+
+              <div class="compare-cell compare-cell-dim">分享意愿</div>
+              <div class="compare-cell compare-cell-before">中等</div>
+              <div class="compare-cell compare-cell-after">高（有<span class="amber">分享触发点</span>）</div>
+
+              <div class="compare-cell compare-cell-dim">回访率</div>
+              <div class="compare-cell compare-cell-before">低</div>
+              <div class="compare-cell compare-cell-after">中高（<span class="amber">情感连接</span>）</div>
+            </div>
+          </div>
+
+          <!-- Bottom Rule -->
+          <div class="rule-strip" style="margin-top:20px;">
+            <div class="rule-strip-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--lai-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            </div>
+            <p class="rule-strip-text">克制不是无情绪，是"<span style="color:var(--lai-primary);font-weight:600;">克制中的温度</span>"</p>
+          </div>
+        </section>
+
+        <!-- ==================== Footer — 情绪设计总览 ==================== -->
+        <footer class="reveal" style="margin-top:80px;padding-top:48px;border-top:1px solid var(--lai-border);">
+
+          <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-muted-foreground);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:20px;">Emotional Design Overview</p>
+
+          <!-- WOW Factor Score Card -->
+          <div class="score-card" style="margin-bottom:28px;">
+            <p class="score-label">WOW Factor 评分提升</p>
+            <div class="score-row">
+              <span class="score-before">6.5</span>
+              <span class="score-arrow">→</span>
+              <span class="score-after">8.5</span>
+            </div>
+            <p class="score-delta">+1.0 惊喜时刻 · +0.5 人的故事 · +0.5 金句分享</p>
+            <p style="font-family:var(--lai-font-mono);font-size:11px;color:var(--lai-muted-foreground);margin-top:4px;text-align:center;">品牌符号和 Signature Animation 已在 Phase 7-8 解决</p>
+          </div>
+
+          <!-- 3 Upgrades Summary -->
+          <div class="upgrade-row" style="margin-bottom:28px;">
+            <div class="upgrade-item">
+              <span class="upgrade-name">01 · Wow</span>
+              <span class="upgrade-desc">惊喜时刻制造"哇"</span>
+            </div>
+            <div class="upgrade-item">
+              <span class="upgrade-name">02 · Story</span>
+              <span class="upgrade-desc">人的故事建立连接</span>
+            </div>
+            <div class="upgrade-item">
+              <span class="upgrade-name">03 · Share</span>
+              <span class="upgrade-desc">分享触发点提升传播</span>
+            </div>
+          </div>
+
+          <!-- One-line Rule -->
+          <div style="padding:24px;background:var(--lai-card);border:1px solid var(--lai-border);border-left:3px solid var(--lai-primary);border-radius:var(--lai-radius-lg);margin-bottom:28px;">
+            <p style="font-family:var(--lai-font-sans);font-size:17px;color:var(--lai-foreground);line-height:1.6;margin:0;text-align:center;">克制不是无情绪，是"<span style="color:var(--lai-primary);font-weight:600;">克制中的温度</span>"</p>
+          </div>
+
+          <!-- Roadmap Completion -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:28px 0;border-top:1px solid var(--lai-border);border-bottom:1px solid var(--lai-border);">
+            <span class="roadmap-badge">
+              <span class="roadmap-badge-dot"></span>
+              Roadmap 全部完成
+            </span>
+            <p style="font-family:var(--lai-font-sans);font-size:18px;font-weight:600;color:var(--lai-foreground);letter-spacing:-0.01em;margin:0;text-align:center;text-wrap:balance;">Phase 0-10 全部完成 · 15 个设计页面</p>
+            <p style="font-family:var(--lai-font-sans);font-size:14px;color:var(--lai-muted-foreground);line-height:1.6;margin:0;text-align:center;max-width:480px;">品牌基建到情绪设计完整闭环</p>
+          </div>
+
+          <!-- Footer Meta -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:40px;padding-top:24px;border-top:1px solid var(--lai-border);">
+            <span style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-muted-foreground);letter-spacing:0.02em;">Portfolio Phase 10 · Emotional Design</span>
+            <span style="width:3px;height:3px;background:var(--lai-muted-foreground);border-radius:50%;opacity:0.4;display:block;"></span>
+            <span style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-muted-foreground);letter-spacing:0.02em;">2026-07-21</span>
+            <span style="width:3px;height:3px;background:var(--lai-muted-foreground);border-radius:50%;opacity:0.4;display:block;"></span>
+            <span style="font-family:var(--lai-font-mono);font-size:12px;color:var(--lai-primary);letter-spacing:0.02em;">Roadmap Complete</span>
+          </div>
+
+        </footer>
+
+      </div>
+
+      <!-- ===== Scroll reveal observer ===== -->
+      <script>
+        (function() {
+          var reveals = document.querySelectorAll('.reveal');
+          if (!('IntersectionObserver' in window) || reveals.length === 0) {
+            reveals.forEach(function(el) { el.classList.add('revealed'); });
+            return;
+          }
+          var observer = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+          reveals.forEach(function(el) { observer.observe(el); });
+          setTimeout(function() {
+            reveals.forEach(function(el) {
+              if (!el.classList.contains('revealed')) {
+                el.classList.add('revealed');
+              }
+            });
+          }, 3000);
+        })();
+      </script>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

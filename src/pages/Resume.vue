@@ -9,6 +9,19 @@ const { target: resumeHeader } = useScrollReveal()
 // Phase 7: 核心竞争力 callout 独立 reveal
 const { target: resumeCallout } = useScrollReveal()
 
+// 画布 resume-redesign.html 结构化对齐
+// 存在 education 或 positions 时启用卡片布局，否则 fallback 到 Markdown 渲染
+const hasStructured = !!(resume?.education || resume?.positions?.length)
+
+// 解析技术栈字符串为标签数组（如 "Java 17 / Spring Boot 3.2 / ..." → ["Java 17", "Spring Boot 3.2", ...]）
+function parseStackTags(stack?: string): string[] {
+  if (!stack) return []
+  return stack
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
 function downloadPdf() {
   window.print()
 }
@@ -31,12 +44,7 @@ function downloadPdf() {
         </button>
       </header>
 
-      <!-- Phase 7: 核心竞争力 callout（Accent Line Signature 3 第 3/3 配额）
-           权威来源：CREATIVE_DIRECTION §7.6 Resume / §6.3 #3 Amber Accent Line
-           - Accent Line: 3px × 24px，amber 主色，作为核心竞争力的视觉锚点
-           - callout: surface 背景 + border + 圆角，展示核心竞争力关键词
-           - callout 字段从 SSOT (resume/index.md frontmatter) 读取，不硬编码
-           - 缺失时自动隐藏，保持向后兼容 -->
+      <!-- Phase 7: 核心竞争力 callout（Accent Line Signature 3 第 3/3 配额） -->
       <div
         v-if="resume.callout"
         ref="resumeCallout"
@@ -47,7 +55,144 @@ function downloadPdf() {
         <p class="resume__callout-text">{{ resume.callout }}</p>
       </div>
 
-      <div class="resume__content">
+      <!-- ===== 结构化卡片布局 — 画布 resume-redesign.html 对齐 ===== -->
+      <template v-if="hasStructured">
+        <!-- 联系方式 -->
+        <div v-if="resume.contact" class="resume__contact">
+          <span class="resume__contact-item mono">{{ resume.contact }}</span>
+          <span v-if="resume.contactMeta" class="resume__contact-meta mono">{{ resume.contactMeta }}</span>
+        </div>
+
+        <!-- 教育背景 -->
+        <section v-if="resume.education" class="resume__section">
+          <div class="resume__section-head">
+            <p class="resume__section-eyebrow mono">// 教育背景</p>
+          </div>
+          <div class="resume__card">
+            <div class="resume__edu">
+              <span class="resume__edu-school">{{ resume.education.school }}</span>
+              <span class="resume__edu-sep" aria-hidden="true">·</span>
+              <span class="resume__edu-major">{{ resume.education.major }}</span>
+              <span class="resume__edu-sep" aria-hidden="true">·</span>
+              <span class="resume__edu-period">{{ resume.education.period }}</span>
+              <span v-if="resume.education.extra" class="resume__edu-extra">{{ resume.education.extra }}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 实习经历 -->
+        <section v-if="resume.positions?.length" class="resume__section">
+          <div class="resume__section-head">
+            <p class="resume__section-eyebrow mono">// 实习经历</p>
+          </div>
+          <div
+            v-for="pos in resume.positions"
+            :key="pos.title"
+            class="resume__card"
+            :class="{ 'resume__card--featured': pos.featured }"
+          >
+            <div class="resume__pos-head">
+              <h3 class="resume__pos-title">{{ pos.title }}</h3>
+              <span class="resume__pos-org">{{ pos.org }}</span>
+              <span class="resume__pos-date mono">{{ pos.date }}</span>
+            </div>
+            <p v-if="pos.project || pos.role" class="resume__pos-meta">
+              <span v-if="pos.project"><span class="resume__label">项目</span>{{ pos.project }}</span>
+              <span v-if="pos.role" class="resume__pos-role"><span class="resume__label">角色</span>{{ pos.role }}</span>
+            </p>
+            <ol class="resume__achievements">
+              <li v-for="(item, i) in pos.achievements" :key="i">
+                <span class="resume__achievement-num mono">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="resume__achievement-text">{{ item }}</span>
+              </li>
+            </ol>
+            <div v-if="pos.stack" class="resume__stack">
+              <span class="resume__stack-tags">
+                <span
+                  v-for="tag in parseStackTags(pos.stack)"
+                  :key="tag"
+                  class="resume__tag"
+                >{{ tag }}</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 项目经历 -->
+        <section v-if="resume.projects?.length" class="resume__section">
+          <div class="resume__section-head">
+            <p class="resume__section-eyebrow mono">// 项目经历</p>
+          </div>
+          <div
+            v-for="proj in resume.projects"
+            :key="proj.title"
+            class="resume__card"
+          >
+            <div class="resume__proj-head">
+              <h3 class="resume__proj-title">{{ proj.title }}</h3>
+              <span class="resume__proj-type">{{ proj.type }}</span>
+              <span class="resume__proj-date mono">{{ proj.date }}</span>
+            </div>
+            <p v-if="proj.description" class="resume__proj-desc">{{ proj.description }}</p>
+            <ul class="resume__achievements resume__achievements--bullet">
+              <li v-for="(item, i) in proj.achievements" :key="i">
+                <span class="resume__achievement-bullet" aria-hidden="true">—</span>
+                <span class="resume__achievement-text">{{ item }}</span>
+              </li>
+            </ul>
+            <div v-if="proj.stack" class="resume__stack">
+              <span class="resume__stack-tags">
+                <span
+                  v-for="tag in parseStackTags(proj.stack)"
+                  :key="tag"
+                  class="resume__tag"
+                >{{ tag }}</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 工程能力 -->
+        <section v-if="resume.capabilities?.length" class="resume__section">
+          <div class="resume__section-head">
+            <p class="resume__section-eyebrow mono">// 工程能力</p>
+          </div>
+          <div class="resume__cap-grid">
+            <div v-for="(cap, i) in resume.capabilities" :key="i" class="resume__cap-item">
+              <span class="resume__cap-text">{{ cap }}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 技术栈标签 -->
+        <section v-if="resume.stackTags?.length" class="resume__section">
+          <div class="resume__section-head">
+            <p class="resume__section-eyebrow mono">// 项目使用技术栈</p>
+          </div>
+          <div class="resume__tags">
+            <span
+              v-for="tag in resume.stackTags"
+              :key="tag"
+              class="resume__tag"
+            >{{ tag }}</span>
+          </div>
+        </section>
+
+        <!-- 个人特质 -->
+        <section v-if="resume.traits?.length" class="resume__section">
+          <div class="resume__section-head">
+            <p class="resume__section-eyebrow mono">// 个人特质</p>
+          </div>
+          <div class="resume__cap-grid">
+            <div v-for="(trait, i) in resume.traits" :key="i" class="resume__cap-item">
+              <span class="resume__cap-text">{{ trait }}</span>
+            </div>
+          </div>
+        </section>
+      </template>
+
+      <!-- ===== Fallback: Markdown 渲染（结构化字段不存在时） ===== -->
+      <div v-else class="resume__content">
         <MarkdownContent :html="resume.html" />
       </div>
     </div>
@@ -55,6 +200,11 @@ function downloadPdf() {
 </template>
 
 <style scoped>
+/* System as Artifact — Resume
+ * 画布 resume-redesign.html 对齐：结构化卡片布局
+ * Surface + Border + Inset Bevel 建立深度层次 */
+
+/* ===== 下载按钮 ===== */
 .resume__download-btn {
   display: inline-flex;
   align-items: center;
@@ -63,14 +213,14 @@ function downloadPdf() {
   padding: var(--space-3) var(--space-5);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background-color: var(--color-accent);
   border: 1px solid var(--color-accent);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
+    background-color var(--transition-fast) var(--ease-in-out),
+    border-color var(--transition-fast) var(--ease-in-out);
 }
 
 .resume__download-btn:hover {
@@ -83,15 +233,7 @@ function downloadPdf() {
   outline-offset: 2px;
 }
 
-.resume__content {
-  margin-bottom: var(--space-12);
-}
-
-/* Phase 7: 核心竞争力 callout（Accent Line Signature 3 第 3/3 配额）
- * 权威来源：CREATIVE_DIRECTION §7.6 Resume / §6.3 #3 Amber Accent Line
- * - Accent Line 3px × 24px，amber 主色，作为核心竞争力的视觉锚点
- * - callout 容器使用 surface 背景 + border + 圆角 + subtle shadow，建立层次
- * - 与 header 和正文之间留出节奏间距，建立视觉层次 */
+/* ===== 核心竞争力 callout — accent 左边线 + surface（本页唯一强调位） ===== */
 .resume__callout {
   position: relative;
   display: flex;
@@ -102,7 +244,6 @@ function downloadPdf() {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
 }
 
 .resume__callout-accent {
@@ -110,7 +251,7 @@ function downloadPdf() {
   width: 3px;
   height: 24px;
   background-color: var(--color-accent);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   flex-shrink: 0;
 }
 
@@ -119,17 +260,283 @@ function downloadPdf() {
   font-size: var(--text-lg);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
-  letter-spacing: 0.02em;
+  letter-spacing: var(--tracking-body);
   line-height: var(--leading-normal);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .resume__download-btn {
-    transition: none;
-  }
+/* ===== 联系方式 ===== */
+.resume__contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-10);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
 }
 
-/* Phase 7: 移动端 callout 字号降级（与 About 引言响应式一致） */
+.resume__contact-item {
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-mono);
+}
+
+.resume__contact-meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  letter-spacing: var(--tracking-mono);
+}
+
+/* ===== Section 通用 ===== */
+.resume__section {
+  margin-bottom: var(--space-10);
+}
+
+.resume__section-head {
+  margin-bottom: var(--space-4);
+}
+
+.resume__section-eyebrow {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+/* ===== Card 通用 ===== */
+.resume__card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  margin-bottom: var(--space-4);
+}
+
+.resume__card:last-child {
+  margin-bottom: 0;
+}
+
+/* Featured card — 实习经历用 Amber 左边框强调 */
+.resume__card--featured {
+  border-left: 3px solid var(--color-accent);
+}
+
+/* ===== 教育背景 ===== */
+.resume__edu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.resume__edu-school {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.resume__edu-major {
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+}
+
+.resume__edu-period {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+}
+
+.resume__edu-sep {
+  color: var(--color-text-muted);
+}
+
+.resume__edu-extra {
+  width: 100%;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+/* ===== 实习经历 ===== */
+.resume__pos-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.resume__pos-title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-heading);
+  margin: 0;
+}
+
+.resume__pos-org {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.resume__pos-date {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-left: auto;
+}
+
+.resume__pos-meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-4);
+  line-height: var(--leading-normal);
+}
+
+.resume__pos-role {
+  margin-left: var(--space-4);
+}
+
+.resume__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+  margin-right: var(--space-2);
+  letter-spacing: var(--tracking-mono);
+}
+
+/* ===== 成就列表 ===== */
+.resume__achievements {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.resume__achievements li {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
+}
+
+.resume__achievements li:last-child {
+  margin-bottom: 0;
+}
+
+/* 编号成就（实习经历） */
+.resume__achievement-num {
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.6;
+}
+
+/* Bullet 成就（项目经历） */
+.resume__achievement-bullet {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.resume__achievement-text {
+  flex: 1 1 auto;
+}
+
+/* ===== 技术栈标签 ===== */
+.resume__stack {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.resume__stack-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* 技术栈标签 — 对齐全局 .tag 规范（保留类名以兼容打印样式） */
+.resume__tag {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: 3px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  letter-spacing: var(--tracking-mono);
+  line-height: 1.5;
+}
+
+/* ===== 项目经历 ===== */
+.resume__proj-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.resume__proj-title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-heading);
+  margin: 0;
+}
+
+.resume__proj-type {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.resume__proj-date {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-left: auto;
+}
+
+.resume__proj-desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-3);
+  line-height: var(--leading-normal);
+}
+
+/* ===== 能力/特质网格 ===== */
+.resume__cap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.resume__cap-item {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-body);
+}
+
+/* ===== 技术栈标签行 ===== */
+.resume__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ===== Fallback Markdown ===== */
+.resume__content {
+  margin-bottom: var(--space-12);
+}
+
+/* ===== 响应式 ===== */
 @media (max-width: 640px) {
   .resume__callout {
     gap: var(--space-4);
@@ -139,6 +546,20 @@ function downloadPdf() {
 
   .resume__callout-text {
     font-size: var(--text-base);
+  }
+
+  .resume__cap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resume__card {
+    padding: var(--space-4) var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume__download-btn {
+    transition: none;
   }
 }
 </style>
@@ -157,12 +578,12 @@ function downloadPdf() {
   }
 
   /* 简历内容紧凑排版 */
-  .resume__content {
-    margin: 0 !important;
-    padding: 0 !important;
+  .resume__contact,
+  .resume__section {
+    margin-bottom: 8pt !important;
   }
 
-  /* Phase 7: callout 打印样式 — 保持可见但简化视觉（去除 Web 装饰） */
+  /* callout 打印样式 — 保持可见但简化视觉 */
   .resume__callout {
     margin: 6pt 0 8pt !important;
     padding: 4pt 8pt !important;
@@ -182,10 +603,30 @@ function downloadPdf() {
     color: #000 !important;
   }
 
-  .resume__content .markdown {
-    font-size: 11pt;
-    line-height: 1.5;
-    color: #000;
+  /* 结构化卡片打印 */
+  .resume__card {
+    background: none !important;
+    border: 1px solid #999 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    margin-bottom: 6pt !important;
+  }
+
+  .resume__card--featured {
+    border-left: 2pt solid #d97706 !important;
+    box-shadow: none !important;
+  }
+
+  .resume__cap-item {
+    background: none !important;
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .resume__tag {
+    border: 1px solid #ccc !important;
+    color: #333 !important;
   }
 
   .resume__header .page__title {
@@ -195,53 +636,18 @@ function downloadPdf() {
     padding-bottom: 2pt;
   }
 
-  .resume__content .markdown h2 {
-    font-size: 13pt;
-    margin-top: 10pt;
-    margin-bottom: 4pt;
-    border-bottom: 0.5pt solid #666;
-    padding-bottom: 1pt;
+  .resume__pos-title,
+  .resume__proj-title {
+    break-after: avoid;
   }
 
-  .resume__content .markdown h3 {
-    font-size: 11pt;
-    margin-top: 8pt;
-    margin-bottom: 2pt;
-  }
-
-  .resume__content .markdown p {
-    margin-bottom: 4pt;
-  }
-
-  .resume__content .markdown ul,
-  .resume__content .markdown ol {
-    margin-bottom: 4pt;
-    padding-left: 16pt;
-  }
-
-  .resume__content .markdown li {
-    margin-bottom: 2pt;
-  }
-
-  .resume__content .markdown hr {
-    border: none;
-    border-top: 0.5pt solid #999;
-    margin: 6pt 0;
+  .resume__achievements li {
+    break-inside: avoid;
   }
 
   /* 页面边缘 */
   @page {
     margin: 15mm 15mm;
-  }
-
-  /* 避免元素断页 */
-  .resume__content .markdown h2,
-  .resume__content .markdown h3 {
-    break-after: avoid;
-  }
-
-  .resume__content .markdown li {
-    break-inside: avoid;
   }
 }
 </style>

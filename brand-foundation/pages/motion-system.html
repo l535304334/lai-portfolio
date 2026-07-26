@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motion System 升级 — Phase 7</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="relative z-10 min-h-screen">
+      <style>
+        /* === 噪点纹理层 === */
+        body::before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          opacity: var(--lai-noise-opacity);
+        }
+
+        /* === Typography === */
+        .eyebrow {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-muted-foreground);
+        }
+        .page-title {
+          margin-top: 16px;
+          font-family: var(--lai-font-sans);
+          font-size: clamp(2.25rem, 5vw, 3.25rem);
+          font-weight: 600;
+          letter-spacing: -0.025em;
+          line-height: 1.05;
+          color: var(--lai-foreground);
+          text-wrap: balance;
+          word-break: keep-all;
+          overflow-wrap: break-word;
+        }
+        .page-subtitle {
+          margin-top: 16px;
+          font-size: 17px;
+          line-height: 1.55;
+          color: var(--lai-muted-foreground);
+          max-width: 580px;
+        }
+        .section { margin-top: 80px; }
+        .section-label-amber {
+          font-family: var(--lai-font-mono);
+          font-size: 13px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-primary);
+        }
+        .section-title {
+          margin-top: 12px;
+          font-family: var(--lai-font-sans);
+          font-size: 28px;
+          font-weight: 600;
+          letter-spacing: -0.02em;
+          line-height: 1.15;
+          color: var(--lai-foreground);
+          text-wrap: balance;
+        }
+        .section-subtitle {
+          margin-top: 8px;
+          font-size: 15px;
+          line-height: 1.6;
+          color: var(--lai-muted-foreground);
+          max-width: 580px;
+        }
+
+        /* === Badge === */
+        .badge-amber {
+          display: inline-flex;
+          align-items: center;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          padding: 4px 10px;
+          border: 1px solid var(--lai-primary);
+          border-radius: var(--lai-radius-md);
+          color: var(--lai-primary);
+          background: var(--lai-amber-light);
+          white-space: nowrap;
+        }
+
+        /* === Scenario tag === */
+        .scenario-tag {
+          display: inline-flex;
+          align-items: center;
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          padding: 3px 8px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          color: var(--lai-muted-foreground);
+          background: var(--lai-card);
+          white-space: nowrap;
+        }
+
+        /* === Tech params (light context) === */
+        .tech-params {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          line-height: 1.8;
+          color: var(--lai-muted-foreground);
+          padding-top: 12px;
+          border-top: 1px solid var(--lai-border);
+        }
+        .tech-params .param-key { color: var(--lai-primary); }
+
+        /* === Tech params (dark context, inside demo-card) === */
+        .tech-params-dark {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          line-height: 1.7;
+          color: rgba(255, 255, 255, 0.5);
+          padding: 14px 0 0;
+          margin: 16px 0 0;
+          border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .tech-params-dark .param-key { color: var(--lai-primary); }
+
+        /* === Demo card (dark surface) === */
+        .demo-card {
+          background: #0a0a0a;
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+          position: relative;
+          overflow: hidden;
+        }
+
+        /* === Compare labels === */
+        .compare-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+          margin-top: 16px;
+        }
+        .compare-label {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          padding: 8px 12px;
+          border-radius: var(--lai-radius-md);
+          border: 1px solid var(--lai-border);
+          text-align: center;
+        }
+        .compare-label-before {
+          color: var(--lai-muted-foreground);
+          background: var(--lai-card);
+        }
+        .compare-label-after {
+          color: var(--lai-primary);
+          border-color: var(--lai-primary);
+          background: var(--lai-amber-light);
+        }
+
+        /* === Code syntax tokens === */
+        .tok-comment { color: var(--lai-primary); opacity: 0.6; }
+        .tok-kw { color: var(--lai-primary); }
+        .tok-str { color: rgba(255, 255, 255, 0.92); }
+        .tok-base { color: rgba(255, 255, 255, 0.78); }
+
+        /* === Section 1: Code typing === */
+        .code-stage { padding: 24px 28px; }
+        .code-block { font-family: var(--lai-font-mono); font-size: 0.8125rem; line-height: 1.9; }
+        .code-line { white-space: pre; opacity: 0; transform: translateY(8px); }
+        .cursor {
+          display: inline-block;
+          width: 8px;
+          height: 14px;
+          background: var(--lai-primary);
+          vertical-align: text-bottom;
+          margin-left: 3px;
+          border-radius: 1px;
+        }
+
+        /* === Section 2: Page transition === */
+        .transition-stage {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          height: 240px;
+        }
+        .page-mock {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          padding: 24px 20px;
+          position: relative;
+        }
+        .page-bar { height: 6px; border-radius: 2px; background: rgba(255,255,255,0.14); }
+        .page-bar.title { height: 10px; width: 58%; background: rgba(255,255,255,0.52); }
+        .page-bar.w90 { width: 90%; }
+        .page-bar.w78 { width: 78%; }
+        .page-bar.w84 { width: 84%; }
+        .page-bar.w66 { width: 66%; }
+        .page-bar.w72 { width: 72%; }
+        .page-label {
+          position: absolute;
+          bottom: 10px;
+          left: 16px;
+          font-family: var(--lai-font-mono);
+          font-size: 10px;
+          color: rgba(255,255,255,0.4);
+          letter-spacing: 0.05em;
+        }
+
+        /* === Section 3: Aurora === */
+        .aurora-stage {
+          height: 400px;
+          position: relative;
+          overflow: hidden;
+          background: #0a0a0a;
+          border-radius: var(--lai-radius-lg);
+          box-shadow: var(--lai-inset-bevel-strong), var(--lai-inset-ring);
+        }
+        .aurora-blob {
+          position: absolute;
+          border-radius: 50%;
+          filter: blur(80px);
+          mix-blend-mode: screen;
+        }
+        .aurora-blob-amber {
+          width: 340px; height: 340px;
+          background: var(--lai-aurora-amber);
+          top: 30px; left: 5%;
+        }
+        .aurora-blob-blue {
+          width: 300px; height: 300px;
+          background: var(--lai-aurora-blue);
+          bottom: 30px; right: 5%;
+        }
+        .aurora-label {
+          position: absolute;
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          letter-spacing: 0.05em;
+          z-index: 2;
+          white-space: nowrap;
+        }
+        .aurora-label-tl { top: 16px; left: 20px; color: rgba(255,255,255,0.4); }
+        .aurora-label-br { bottom: 16px; right: 20px; color: var(--lai-primary); }
+
+        /* === Section 4: Arch flow === */
+        .arch-flow {
+          display: flex;
+          align-items: stretch;
+          justify-content: center;
+          gap: 0;
+          padding: 32px 16px;
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+        }
+        .arch-node {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+          padding: 16px 20px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          background: var(--lai-background);
+          min-width: 100px;
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        .arch-node-icon {
+          font-family: var(--lai-font-mono);
+          font-size: 10px;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+        .arch-node-name {
+          font-size: 14px;
+          font-weight: 600;
+          color: var(--lai-foreground);
+          white-space: nowrap;
+        }
+        .arch-arrow {
+          display: flex;
+          align-items: center;
+          padding: 0 8px;
+          color: var(--lai-muted-foreground);
+          font-size: 18px;
+          flex-shrink: 0;
+          opacity: 0.4;
+        }
+
+        /* === Section 4: Growth line SVG === */
+        .growth-svg {
+          width: 100%;
+          height: auto;
+          max-height: 140px;
+        }
+        .growth-path {
+          stroke: var(--lai-primary);
+          stroke-dasharray: 800;
+          stroke-dashoffset: 800;
+        }
+        .growth-node {
+          opacity: 0;
+          transform-box: fill-box;
+          transform-origin: center;
+        }
+        .growth-node circle {
+          fill: var(--lai-background);
+          stroke: var(--lai-primary);
+        }
+        .growth-node-label {
+          font-family: var(--lai-font-mono);
+          font-size: 11px;
+          fill: var(--lai-muted-foreground);
+        }
+
+        /* === Footer spec cards === */
+        .spec-card {
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          padding: 24px;
+        }
+        .spec-title {
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--lai-primary);
+          margin-bottom: 16px;
+        }
+        .spec-list { display: flex; flex-direction: column; gap: 10px; }
+        .spec-row {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 12px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid var(--lai-border);
+        }
+        .spec-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .spec-value {
+          font-family: var(--lai-font-mono);
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--lai-foreground);
+          white-space: nowrap;
+        }
+        .spec-label {
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+          text-align: right;
+        }
+
+        /* === Footer summary === */
+        .footer-summary {
+          margin-top: 32px;
+          padding: 24px;
+          background: var(--lai-card);
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          border-left: 3px solid var(--lai-primary);
+        }
+        .footer-summary-text {
+          font-size: 16px;
+          line-height: 1.6;
+          color: var(--lai-foreground);
+        }
+        .footer-summary-text .highlight {
+          color: var(--lai-primary);
+          font-weight: 600;
+        }
+        .footer-reduced-motion {
+          margin-top: 16px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+        .footer-reduced-motion-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: var(--lai-primary);
+          flex-shrink: 0;
+        }
+        .footer-meta {
+          margin-top: 40px;
+          padding-top: 24px;
+          border-top: 1px solid var(--lai-border);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 12px;
+          font-family: var(--lai-font-mono);
+          font-size: 12px;
+          color: var(--lai-muted-foreground);
+        }
+
+        /* === Reveal animation (scroll-triggered) === */
+        @media (prefers-reduced-motion: no-preference) {
+          .reveal { opacity: 0; transform: translateY(20px); transition: opacity 500ms var(--lai-ease-out), transform 500ms var(--lai-ease-out); }
+          .reveal.revealed { opacity: 1; transform: translateY(0); }
+        }
+
+        /* === Section 1: Code line animations (10s cycle, 500ms stagger) === */
+        @media (prefers-reduced-motion: no-preference) {
+          .code-l1 { animation: codeL1 10s var(--lai-ease-out) infinite; }
+          .code-l2 { animation: codeL2 10s var(--lai-ease-out) infinite; }
+          .code-l3 { animation: codeL3 10s var(--lai-ease-out) infinite; }
+          .code-l4 { animation: codeL4 10s var(--lai-ease-out) infinite; }
+          .code-l5 { animation: codeL5 10s var(--lai-ease-out) infinite; }
+          .code-l6 { animation: codeL6 10s var(--lai-ease-out) infinite; }
+          .code-l7 { animation: codeL7 10s var(--lai-ease-out) infinite; }
+          .code-l8 { animation: codeL8 10s var(--lai-ease-out) infinite; }
+          .code-l9 { animation: codeL9 10s var(--lai-ease-out) infinite; }
+          .code-l10 { animation: codeL10 10s var(--lai-ease-out) infinite; }
+          .cursor { animation: cursorBlink 1s steps(2) infinite; }
+
+          @keyframes codeL1 {
+            0%      { opacity: 0; transform: translateY(8px); }
+            5%      { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL2 {
+            0%, 5%  { opacity: 0; transform: translateY(8px); }
+            10%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL3 {
+            0%, 10% { opacity: 0; transform: translateY(8px); }
+            15%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL4 {
+            0%, 15% { opacity: 0; transform: translateY(8px); }
+            20%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL5 {
+            0%, 20% { opacity: 0; transform: translateY(8px); }
+            25%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL6 {
+            0%, 25% { opacity: 0; transform: translateY(8px); }
+            30%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL7 {
+            0%, 30% { opacity: 0; transform: translateY(8px); }
+            35%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL8 {
+            0%, 35% { opacity: 0; transform: translateY(8px); }
+            40%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL9 {
+            0%, 40% { opacity: 0; transform: translateY(8px); }
+            45%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes codeL10 {
+            0%, 45% { opacity: 0; transform: translateY(8px); }
+            50%     { opacity: 1; transform: translateY(0); }
+            85%     { opacity: 1; transform: translateY(0); }
+            90%     { opacity: 0; transform: translateY(8px); }
+            100%    { opacity: 0; transform: translateY(8px); }
+          }
+          @keyframes cursorBlink {
+            0%, 50%   { opacity: 1; }
+            51%, 100% { opacity: 0; }
+          }
+        }
+
+        /* === Section 2: Page transition animations (3s cycle) === */
+        @media (prefers-reduced-motion: no-preference) {
+          .page-mock-before { animation: pageFadeOnly 3s var(--lai-ease-out) infinite; }
+          .page-mock-after { animation: pageTransition 3s var(--lai-ease-out) infinite; }
+
+          @keyframes pageFadeOnly {
+            0%      { opacity: 0; }
+            40%     { opacity: 1; }
+            85%     { opacity: 1; }
+            95%     { opacity: 0; }
+            100%    { opacity: 0; }
+          }
+          @keyframes pageTransition {
+            0%      { opacity: 0; transform: scale(0.98); filter: blur(4px); }
+            40%     { opacity: 1; transform: scale(1); filter: blur(0); }
+            85%     { opacity: 1; transform: scale(1); filter: blur(0); }
+            95%     { opacity: 0; transform: scale(0.98); filter: blur(4px); }
+            100%    { opacity: 0; transform: scale(0.98); filter: blur(4px); }
+          }
+        }
+
+        /* === Section 3: Aurora drift animations (12s cycle) === */
+        @media (prefers-reduced-motion: no-preference) {
+          .aurora-blob-amber { animation: auroraDriftAmber 12s ease-in-out alternate infinite; }
+          .aurora-blob-blue { animation: auroraDriftBlue 12s ease-in-out alternate infinite; }
+
+          @keyframes auroraDriftAmber {
+            0%   { transform: translate(0, 0); }
+            100% { transform: translate(120px, -60px); }
+          }
+          @keyframes auroraDriftBlue {
+            0%   { transform: translate(0, 0); }
+            100% { transform: translate(-120px, 60px); }
+          }
+        }
+
+        /* === Section 4: Arch node animations (6s cycle, 200ms stagger) === */
+        @media (prefers-reduced-motion: no-preference) {
+          .arch-node-1 { animation: archLight1 6s var(--lai-ease-out) infinite; }
+          .arch-node-2 { animation: archLight2 6s var(--lai-ease-out) infinite; }
+          .arch-node-3 { animation: archLight3 6s var(--lai-ease-out) infinite; }
+          .arch-node-4 { animation: archLight4 6s var(--lai-ease-out) infinite; }
+          .arch-arrow-1 { animation: archArrowShow 6s var(--lai-ease-out) infinite; }
+          .arch-arrow-2 { animation: archArrowShow2 6s var(--lai-ease-out) infinite; }
+          .arch-arrow-3 { animation: archArrowShow3 6s var(--lai-ease-out) infinite; }
+
+          @keyframes archLight1 {
+            0%      { opacity: 0; transform: translateY(12px); border-color: var(--lai-border); box-shadow: none; }
+            5%      { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            85%     { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            90%,100%{ opacity: 0; transform: translateY(12px); border-color: var(--lai-border); box-shadow: none; }
+          }
+          @keyframes archLight2 {
+            0%, 3.33%   { opacity: 0; transform: translateY(12px); border-color: var(--lai-border); box-shadow: none; }
+            8.33%       { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            85%         { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            90%,100%    { opacity: 0; transform: translateY(12px); border-color: var(--lai-border); box-shadow: none; }
+          }
+          @keyframes archLight3 {
+            0%, 6.67%   { opacity: 0; transform: translateY(12px); border-color: var(--lai-border); box-shadow: none; }
+            11.67%      { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            85%         { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            90%,100%    { opacity: 0; transform: translateY(12px); border-color: var(--lai-border); box-shadow: none; }
+          }
+          @keyframes archLight4 {
+            0%, 10%     { opacity: 0; transform: translateY(12px); border-color: var(--lai-border); box-shadow: none; }
+            15%         { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            85%         { opacity: 1; transform: translateY(0); border-color: var(--lai-primary); box-shadow: 0 0 0 1px var(--lai-amber-glow), 0 0 20px var(--lai-amber-glow); }
+            90%,100%    { opacity: 0; transform: translateY(12px); border-color: var(--lai-border); box-shadow: none; }
+          }
+          @keyframes archArrowShow {
+            0%, 3.33%   { opacity: 0.15; }
+            8.33%       { opacity: 0.6; }
+            85%         { opacity: 0.6; }
+            90%,100%    { opacity: 0.15; }
+          }
+          @keyframes archArrowShow2 {
+            0%, 6.67%   { opacity: 0.15; }
+            11.67%      { opacity: 0.6; }
+            85%         { opacity: 0.6; }
+            90%,100%    { opacity: 0.15; }
+          }
+          @keyframes archArrowShow3 {
+            0%, 10%     { opacity: 0.15; }
+            15%         { opacity: 0.6; }
+            85%         { opacity: 0.6; }
+            90%,100%    { opacity: 0.15; }
+          }
+        }
+
+        /* === Section 4: Growth line animations (5s cycle) === */
+        @media (prefers-reduced-motion: no-preference) {
+          .growth-path { animation: drawPath 5s var(--lai-ease-out) infinite; }
+          .growth-node-1 { animation: nodePop1 5s var(--lai-ease-spring) infinite; }
+          .growth-node-2 { animation: nodePop2 5s var(--lai-ease-spring) infinite; }
+          .growth-node-3 { animation: nodePop3 5s var(--lai-ease-spring) infinite; }
+
+          @keyframes drawPath {
+            0%      { stroke-dashoffset: 800; opacity: 1; }
+            40%     { stroke-dashoffset: 0; opacity: 1; }
+            85%     { stroke-dashoffset: 0; opacity: 1; }
+            90%     { stroke-dashoffset: 0; opacity: 0; }
+            91%     { stroke-dashoffset: 800; opacity: 0; }
+            100%    { stroke-dashoffset: 800; opacity: 0; }
+          }
+          @keyframes nodePop1 {
+            0%, 8%      { opacity: 0; transform: scale(0); }
+            12%         { opacity: 1; transform: scale(1.3); }
+            15%         { opacity: 1; transform: scale(1); }
+            85%         { opacity: 1; transform: scale(1); }
+            90%, 100%   { opacity: 0; transform: scale(0); }
+          }
+          @keyframes nodePop2 {
+            0%, 23%     { opacity: 0; transform: scale(0); }
+            27%         { opacity: 1; transform: scale(1.3); }
+            30%         { opacity: 1; transform: scale(1); }
+            85%         { opacity: 1; transform: scale(1); }
+            90%, 100%   { opacity: 0; transform: scale(0); }
+          }
+          @keyframes nodePop3 {
+            0%, 38%     { opacity: 0; transform: scale(0); }
+            42%         { opacity: 1; transform: scale(1.3); }
+            45%         { opacity: 1; transform: scale(1); }
+            85%         { opacity: 1; transform: scale(1); }
+            90%, 100%   { opacity: 0; transform: scale(0); }
+          }
+        }
+
+        /* === Reduced motion fallback === */
+        @media (prefers-reduced-motion: reduce) {
+          .code-line, .cursor, .page-mock-before, .page-mock-after,
+          .aurora-blob-amber, .aurora-blob-blue,
+          .arch-node-1, .arch-node-2, .arch-node-3, .arch-node-4,
+          .arch-arrow-1, .arch-arrow-2, .arch-arrow-3,
+          .growth-path, .growth-node-1, .growth-node-2, .growth-node-3,
+          .reveal {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+            filter: none !important;
+            box-shadow: none !important;
+          }
+          .growth-path { stroke-dashoffset: 0 !important; }
+          .arch-node { border-color: var(--lai-primary); }
+          .reveal { opacity: 1; transform: none; }
+        }
+
+        /* === Responsive === */
+        @media (max-width: 767px) {
+          .arch-flow {
+            flex-direction: column;
+            gap: 8px;
+            padding: 20px 16px;
+          }
+          .arch-arrow {
+            transform: rotate(90deg);
+            padding: 4px 0;
+          }
+          .compare-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      </style>
+
+      <noscript>
+        <style>.reveal { opacity: 1 !important; transform: none !important; }</style>
+      </noscript>
+
+      <div class="relative z-10 mx-auto" style="max-width:960px;padding:80px 24px 32px;">
+
+        <!-- ===== Header ===== -->
+        <section class="reveal" data-reveal-delay="0">
+          <p class="eyebrow">// Phase 7 · Motion System</p>
+          <h1 class="page-title">动画语言升级</h1>
+          <p class="page-subtitle">从"工具箱"到"统一语言" — 定义贯穿全站的动画主题：工程精确性</p>
+          <div style="margin-top:20px;">
+            <span class="badge-amber">4 项升级 · 全站复用</span>
+          </div>
+        </section>
+
+        <!-- ===== Section 1: Signature Animation (P0) ===== -->
+        <section class="reveal section" data-reveal-delay="80">
+          <p class="section-label-amber">P0 · Signature Animation</p>
+          <h2 class="section-title">代码卡"活"起来</h2>
+          <p class="section-subtitle">Hero 代码卡从静态变为签名动画 — 逐字打字 + 光标闪烁 + Amber 高亮扫描</p>
+
+          <div style="margin-top:32px;">
+            <div class="demo-card code-stage">
+              <div class="code-block">
+                <div class="code-line code-l1"><span class="tok-comment">// DISTRIBUTED-LOCK.TS</span></div>
+                <div class="code-line code-l2"><span class="tok-kw">const</span> <span class="tok-base">lock = redisson.getLock(</span><span class="tok-str">`order:${orderId}`</span><span class="tok-base">)</span></div>
+                <div class="code-line code-l3"><span class="tok-kw">await</span> <span class="tok-base">lock.tryLock(500, TimeUnit.MILLISECONDS)</span></div>
+                <div class="code-line code-l4"><span class="tok-kw">try</span> <span class="tok-base">{</span></div>
+                <div class="code-line code-l5" style="padding-left:2rem;"><span class="tok-kw">const</span> <span class="tok-base">driver = </span><span class="tok-kw">await</span> <span class="tok-base">driverMapper.selectById(driverId)</span></div>
+                <div class="code-line code-l6" style="padding-left:2rem;"><span class="tok-kw">if</span> <span class="tok-base">(driver.status !== </span><span class="tok-str">'IDLE'</span><span class="tok-base">) </span><span class="tok-kw">return</span> <span class="tok-base">CONFLICT</span></div>
+                <div class="code-line code-l7" style="padding-left:2rem;"><span class="tok-kw">await</span> <span class="tok-base">assignOrder(driverId, orderId)</span></div>
+                <div class="code-line code-l8"><span class="tok-base">} </span><span class="tok-kw">finally</span> <span class="tok-base">{</span></div>
+                <div class="code-line code-l9" style="padding-left:2rem;"><span class="tok-base">lock.unlock()</span></div>
+                <div class="code-line code-l10"><span class="tok-base">}</span><span class="cursor"></span></div>
+              </div>
+              <div class="tech-params-dark">
+                <span class="param-key">duration:</span> 500ms/行 · <span class="param-key">easing:</span> ease-out · <span class="param-key">cursor:</span> 1s blink
+              </div>
+            </div>
+
+            <div class="compare-grid">
+              <div class="compare-label compare-label-before">升级前：静态代码卡</div>
+              <div class="compare-label compare-label-after">升级后：签名动画</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 2: Page Transition (P1) ===== -->
+        <section class="reveal section" data-reveal-delay="160">
+          <p class="section-label-amber">P1 · Page Transition</p>
+          <h2 class="section-title">页面切换恢复层次感</h2>
+          <p class="section-subtitle">删除简单 fade，恢复 fade + scale + blur 三层过渡，提升产品感</p>
+
+          <div style="margin-top:32px;">
+            <div class="demo-card">
+              <div class="transition-stage">
+                <div class="page-mock page-mock-before">
+                  <div class="page-bar title"></div>
+                  <div class="page-bar w90"></div>
+                  <div class="page-bar w78"></div>
+                  <div class="page-bar w84"></div>
+                  <div class="page-bar w66"></div>
+                  <span class="page-label">fade only</span>
+                </div>
+                <div class="page-mock page-mock-after">
+                  <div class="page-bar title" style="width:50%;"></div>
+                  <div class="page-bar w72"></div>
+                  <div class="page-bar w90"></div>
+                  <div class="page-bar w78"></div>
+                  <div class="page-bar w84"></div>
+                  <span class="page-label" style="color: var(--lai-primary);">fade + scale + blur</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="compare-grid">
+              <div class="compare-label compare-label-before">升级前：fade only</div>
+              <div class="compare-label compare-label-after">升级后：fade + scale(0.98→1) + blur(4px→0)</div>
+            </div>
+
+            <div class="tech-params" style="margin-top:16px;">
+              <span class="param-key">duration:</span> 400ms · <span class="param-key">easing:</span> ease-out · <span class="param-key">properties:</span> opacity + scale + blur
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 3: Aurora Drift (P1) ===== -->
+        <section class="reveal section" data-reveal-delay="240">
+          <p class="section-label-amber">P1 · Aurora Drift</p>
+          <h2 class="section-title">背景流动可感知</h2>
+          <p class="section-subtitle">从 20s 调整到 12s，让用户感知到"流动"但仍克制</p>
+
+          <div style="margin-top:32px;">
+            <div class="aurora-stage">
+              <div class="aurora-blob aurora-blob-amber" aria-hidden="true"></div>
+              <div class="aurora-blob aurora-blob-blue" aria-hidden="true"></div>
+              <span class="aurora-label aurora-label-tl">升级前：20s（几乎无感）</span>
+              <span class="aurora-label aurora-label-br">升级后：12s（克制可感）</span>
+            </div>
+
+            <div class="tech-params" style="margin-top:16px;">
+              <span class="param-key">duration:</span> 12s · <span class="param-key">timing:</span> ease-in-out alternate · <span class="param-key">位置偏移:</span> ±120px
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Section 4: Scroll Reveal (P1) ===== -->
+        <section class="reveal section" data-reveal-delay="320">
+          <p class="section-label-amber">P1 · Scroll Reveal</p>
+          <h2 class="section-title">架构图逐层点亮 + 成长线绘制</h2>
+          <p class="section-subtitle">项目详情架构图随滚动逐层点亮，成长线用 SVG path 绘制动画</p>
+
+          <!-- 上半：架构图节点逐层点亮 -->
+          <div style="margin-top:32px;">
+            <div class="arch-flow">
+              <div class="arch-node arch-node-1">
+                <span class="arch-node-icon">01</span>
+                <span class="arch-node-name">客户端</span>
+              </div>
+              <div class="arch-arrow arch-arrow-1">&rarr;</div>
+              <div class="arch-node arch-node-2">
+                <span class="arch-node-icon">02</span>
+                <span class="arch-node-name">API 网关</span>
+              </div>
+              <div class="arch-arrow arch-arrow-2">&rarr;</div>
+              <div class="arch-node arch-node-3">
+                <span class="arch-node-icon">03</span>
+                <span class="arch-node-name">服务层</span>
+              </div>
+              <div class="arch-arrow arch-arrow-3">&rarr;</div>
+              <div class="arch-node arch-node-4">
+                <span class="arch-node-icon">04</span>
+                <span class="arch-node-name">数据层</span>
+              </div>
+            </div>
+
+            <!-- 下半：SVG 成长线绘制 -->
+            <div style="margin-top:24px;background:var(--lai-card);border:1px solid var(--lai-border);border-radius:var(--lai-radius-lg);padding:24px;">
+              <svg viewBox="0 0 800 140" class="growth-svg" preserveAspectRatio="xMidYMid meet" aria-label="成长线">
+                <path d="M 60 70 Q 250 20, 400 70 T 740 70"
+                      fill="none"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      class="growth-path" />
+                <g class="growth-node growth-node-1">
+                  <circle cx="60" cy="70" r="10" stroke-width="2" />
+                  <text x="60" y="105" text-anchor="middle" class="growth-node-label">大一</text>
+                </g>
+                <g class="growth-node growth-node-2">
+                  <circle cx="400" cy="70" r="10" stroke-width="2" />
+                  <text x="400" y="105" text-anchor="middle" class="growth-node-label">大二</text>
+                </g>
+                <g class="growth-node growth-node-3">
+                  <circle cx="740" cy="70" r="10" stroke-width="2" />
+                  <text x="740" y="105" text-anchor="middle" class="growth-node-label">实习</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="tech-params" style="margin-top:16px;">
+              <span class="param-key">stagger:</span> 200ms · <span class="param-key">path:</span> 2s draw · <span class="param-key">easing:</span> ease-out
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Footer: Motion System Spec Summary ===== -->
+        <section class="reveal section" data-reveal-delay="400">
+          <p class="section-label-amber">// Motion System Spec</p>
+          <h2 class="section-title">动画主题：工程精确性</h2>
+          <p class="section-subtitle">5 档 duration + 4 种 easing + 3 档 stagger — 全站统一的动画语言</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3" style="margin-top:32px;gap:16px;">
+            <!-- Duration -->
+            <div class="spec-card">
+              <h3 class="spec-title">Duration</h3>
+              <div class="spec-list">
+                <div class="spec-row"><span class="spec-value">150ms</span><span class="spec-label">fast</span></div>
+                <div class="spec-row"><span class="spec-value">250ms</span><span class="spec-label">normal</span></div>
+                <div class="spec-row"><span class="spec-value">500ms</span><span class="spec-label">reveal</span></div>
+                <div class="spec-row"><span class="spec-value">600ms</span><span class="spec-label">slow</span></div>
+                <div class="spec-row"><span class="spec-value">800ms</span><span class="spec-label">very slow</span></div>
+              </div>
+            </div>
+
+            <!-- Easing -->
+            <div class="spec-card">
+              <h3 class="spec-title">Easing</h3>
+              <div class="spec-list">
+                <div class="spec-row"><span class="spec-value">ease-out</span><span class="spec-label">快速开始 缓慢结束</span></div>
+                <div class="spec-row"><span class="spec-value">ease-in-out</span><span class="spec-label">对称缓动</span></div>
+                <div class="spec-row"><span class="spec-value">ease-spring</span><span class="spec-label">弹性回弹</span></div>
+                <div class="spec-row"><span class="spec-value">ease-bounce</span><span class="spec-label">物理弹跳</span></div>
+              </div>
+            </div>
+
+            <!-- Stagger -->
+            <div class="spec-card">
+              <h3 class="spec-title">Stagger</h3>
+              <div class="spec-list">
+                <div class="spec-row"><span class="spec-value">80ms</span><span class="spec-label">tight</span></div>
+                <div class="spec-row"><span class="spec-value">60ms</span><span class="spec-label">compact</span></div>
+                <div class="spec-row"><span class="spec-value">120ms</span><span class="spec-label">loose</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer-summary">
+            <p class="footer-summary-text">
+              <span class="highlight">快速开始 + 缓慢结束（ease-out）</span> — 呼应"工程问题的解决节奏"：果断介入，审慎收尾。
+            </p>
+            <div class="footer-reduced-motion">
+              <span class="footer-reduced-motion-dot"></span>
+              <span>reduced-motion 全覆盖 — 所有动画在 prefers-reduced-motion: reduce 下自动禁用，元素直接显示</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Footer meta ===== -->
+        <footer class="footer-meta">
+          <span>Portfolio Phase 7 · Motion System</span>
+          <span style="color:var(--lai-border);">/</span>
+          <span>2026-07-21</span>
+        </footer>
+
+      </div>
+
+      <script>
+        (function() {
+          var reveals = document.querySelectorAll('.reveal');
+          if (!('IntersectionObserver' in window)) {
+            reveals.forEach(function(el) { el.classList.add('revealed'); });
+            return;
+          }
+          var observer = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+              if (entry.isIntersecting) {
+                var delay = entry.target.getAttribute('data-reveal-delay') || 0;
+                entry.target.style.transitionDelay = delay + 'ms';
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+          reveals.forEach(function(el) { observer.observe(el); });
+          setTimeout(function() {
+            reveals.forEach(function(el) {
+              if (!el.classList.contains('revealed')) {
+                el.classList.add('revealed');
+              }
+            });
+          }, 3000);
+        })();
+      </script>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

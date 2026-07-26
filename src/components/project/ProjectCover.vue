@@ -60,27 +60,36 @@ watchEffect(async () => {
 <style scoped>
 /*
  * 批次4-P1: 项目封面截图（方案文档 P1.1）
- * 权威来源：设计改良方案.md §1 P1
- * - detail 模式：ProjectHeader 与 metrics 之间，大图 + caption + shadow
- * - thumb 模式：ProjectCard featured 卡片顶部缩略，无 caption 无 shadow
- * - 统一 aspect-ratio 16/9 + object-fit cover + object-position top，
- *   3 张图比例不同（正方形/竖长/正方形）统一为宽屏，视觉一致
+ * Glass/Glow 重构：玻璃拟态外框包裹图片 + caption 发光 + 图片 hover 微光晕
+ * - detail 模式：figure 玻璃外框 + caption glow + image hover glow
+ * - thumb 模式：融入卡片，无 shadow（保持不变）
+ * - 统一 aspect-ratio 16/9 + object-fit cover + object-position top
  * - loading="lazy" + decoding="async"，首屏不阻塞 LCP
  */
 
-/* detail 模式 — 详情页封面 */
+/* detail 模式 — 详情页封面：figure 玻璃拟态外框 */
 .project-cover--detail {
   margin-top: var(--space-8);
   margin-bottom: var(--space-10);
+  padding: var(--space-4);
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--inset-bevel), var(--shadow-md);
 }
 
 .project-cover__caption {
   display: block;
-  font-size: var(--text-xs);
+  font-size: var(--text-caption);
   color: var(--color-accent);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
   margin-bottom: var(--space-3);
+  /* Amber 光晕，呼应玻璃外框 */
+  text-shadow: 0 0 12px var(--glow-accent);
 }
 
 .project-cover__image {
@@ -95,8 +104,16 @@ watchEffect(async () => {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background-color: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  transition: filter var(--transition-fast);
+  /* 内描边建立深度，hover 叠加 Amber 微光晕 */
+  box-shadow: var(--inset-ring);
+  transition:
+    filter var(--transition-fast),
+    box-shadow var(--transition-fast) var(--ease-in-out);
+}
+
+/* detail 模式图片 hover 微光晕（thumb 模式不触发） */
+.project-cover--detail .project-cover__image:hover {
+  box-shadow: var(--inset-ring), 0 0 16px var(--glow-accent);
 }
 
 /* thumb 模式 — featured 卡片缩略 */
@@ -111,7 +128,7 @@ watchEffect(async () => {
   margin-bottom: var(--space-4);
 }
 
-/* 暗色模式：截图微降亮度，避免亮屏刺眼（方案文档 P1.1：filter: brightness(0.9)） */
+/* 暗色模式：截图微降亮度，避免亮屏刺眼 */
 :global([data-theme='dark']) .project-cover__image {
   filter: brightness(0.9);
 }
@@ -119,6 +136,10 @@ watchEffect(async () => {
 @media (prefers-reduced-motion: reduce) {
   .project-cover__image {
     transition: none;
+  }
+  /* 保留基础玻璃阴影，移除 hover glow */
+  .project-cover--detail .project-cover__image:hover {
+    box-shadow: var(--inset-ring);
   }
 }
 </style>

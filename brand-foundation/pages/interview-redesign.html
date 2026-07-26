@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview 重构 — Phase 6</title>
+    <style id="theme-vars">
+/**
+ * Brand Foundation — 品牌基建设计规范
+ *
+ * 品牌色：Amber 琥珀色（#d97706 / #f59e0b）
+ * 字体：Geist Sans + Geist Mono
+ * 视觉语言：Kimi 克制路线 — 纯黑纯白两极 + 双内阴影工业材质 + 噪点纹理
+ * 圆角：2-6px 工业精密
+ *
+ * 来源：Portfolio Design Review Report Phase 0 — 品牌基建
+ */
+
+/* Geist 字体（Google Fonts CDN） */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ===== 品牌色 — Amber 琥珀 ===== */
+  --lai-primary: #d97706;
+  --lai-primary-foreground: #ffffff;
+
+  /* ===== 画布两极 — 纯黑纯白 ===== */
+  --lai-background: #ffffff;
+  --lai-foreground: #0a0a0a;
+
+  /* ===== Surface 层级 — 建立深度 ===== */
+  --lai-card: #fafafa;
+  --lai-card-foreground: #0a0a0a;
+  --lai-popover: #ffffff;
+  --lai-popover-foreground: #0a0a0a;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #fafafa;
+  --lai-muted-foreground: rgba(10, 10, 10, 0.65);
+  /* ===== 边框 — 发丝边 ===== */
+  --lai-border: rgba(0, 0, 0, 0.08);
+  --lai-input: rgba(0, 0, 0, 0.08);
+  --lai-ring: #d97706;
+
+  /* ===== 圆角 — 工业精密 2-6px ===== */
+  --lai-radius-sm: 2px;
+  --lai-radius-md: 4px;
+  --lai-radius-lg: 6px;
+
+  /* ===== 字体 ===== */
+  --lai-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+  --lai-font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ===== 品牌专属变量 — 品牌基建扩展 ===== */
+  /* Amber 色阶 */
+  --lai-amber-strong: #b45309;
+  --lai-amber-base: #d97706;
+  --lai-amber-light: rgba(217, 119, 6, 0.08);
+  --lai-amber-glow: rgba(245, 158, 11, 0.25);
+
+  /* 工业材质 — 双内阴影斜切 */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* 噪点纹理 */
+  --lai-noise-opacity: 0.015;
+
+  /* Aurora 极光 */
+  --lai-aurora-amber: rgba(245, 158, 11, 0.18);
+  --lai-aurora-blue: rgba(59, 130, 246, 0.12);
+
+  /* 动画 */
+  --lai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lai-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lai-duration-fast: 150ms;
+  --lai-duration-normal: 250ms;
+  --lai-duration-reveal: 500ms;
+  --lai-duration-slow: 800ms;
+}
+
+.dark {
+  /* ===== 画布两极 — 纯黑 ===== */
+  --lai-background: #000000;
+  --lai-foreground: #fafafa;
+
+  /* ===== Surface 层级 ===== */
+  --lai-card: #0a0a0a;
+  --lai-card-foreground: #fafafa;
+  --lai-popover: #141414;
+  --lai-popover-foreground: #fafafa;
+
+  /* ===== 辅助色 ===== */
+  --lai-muted: #0a0a0a;
+  --lai-muted-foreground: rgba(250, 250, 250, 0.68);
+  /* ===== 边框 — 白色发丝边 ===== */
+  --lai-border: rgba(255, 255, 255, 0.12);
+  --lai-input: rgba(255, 255, 255, 0.12);
+  --lai-ring: #f59e0b;
+
+  /* ===== Amber 提亮 ===== */
+  --lai-primary: #f59e0b;
+  --lai-primary-foreground: #000000;
+  --lai-amber-strong: #fbbf24;
+  --lai-amber-base: #f59e0b;
+  --lai-amber-light: rgba(245, 158, 11, 0.12);
+  --lai-amber-glow: rgba(245, 158, 11, 0.45);
+
+  /* ===== 工业材质暗色提亮 ===== */
+  --lai-inset-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                     inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --lai-inset-bevel-strong: inset 0 1px 1px rgba(255, 255, 255, 0.16),
+                            inset 0 -1px 1px rgba(0, 0, 0, 0.6);
+  --lai-inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--lai-background);
+    --color-foreground: var(--lai-foreground);
+    --color-card: var(--lai-card);
+    --color-card-foreground: var(--lai-card-foreground);
+    --color-popover: var(--lai-popover);
+    --color-popover-foreground: var(--lai-popover-foreground);
+    --color-primary: var(--lai-primary);
+    --color-primary-foreground: var(--lai-primary-foreground);
+    --color-muted: var(--lai-muted);
+    --color-muted-foreground: var(--lai-muted-foreground);
+    --color-border: var(--lai-border);
+    --color-input: var(--lai-input);
+    --color-ring: var(--lai-ring);
+    --radius-sm: var(--lai-radius-sm);
+    --radius-md: var(--lai-radius-md);
+    --radius-lg: var(--lai-radius-lg);
+  }
+  @layer base {
+    body { background: var(--lai-background); color: var(--lai-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--lai-background); }
+      .text-background { color: var(--lai-background); }
+      .border-background { border-color: var(--lai-background); }
+      .ring-background { --tw-ring-color: var(--lai-background); }
+      .bg-foreground { background-color: var(--lai-foreground); }
+      .text-foreground { color: var(--lai-foreground); }
+      .border-foreground { border-color: var(--lai-foreground); }
+      .ring-foreground { --tw-ring-color: var(--lai-foreground); }
+      .bg-card { background-color: var(--lai-card); }
+      .text-card { color: var(--lai-card); }
+      .border-card { border-color: var(--lai-card); }
+      .ring-card { --tw-ring-color: var(--lai-card); }
+      .bg-card-foreground { background-color: var(--lai-card-foreground); }
+      .text-card-foreground { color: var(--lai-card-foreground); }
+      .border-card-foreground { border-color: var(--lai-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--lai-card-foreground); }
+      .bg-popover { background-color: var(--lai-popover); }
+      .text-popover { color: var(--lai-popover); }
+      .border-popover { border-color: var(--lai-popover); }
+      .ring-popover { --tw-ring-color: var(--lai-popover); }
+      .bg-popover-foreground { background-color: var(--lai-popover-foreground); }
+      .text-popover-foreground { color: var(--lai-popover-foreground); }
+      .border-popover-foreground { border-color: var(--lai-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--lai-popover-foreground); }
+      .bg-primary { background-color: var(--lai-primary); }
+      .text-primary { color: var(--lai-primary); }
+      .border-primary { border-color: var(--lai-primary); }
+      .ring-primary { --tw-ring-color: var(--lai-primary); }
+      .bg-primary-foreground { background-color: var(--lai-primary-foreground); }
+      .text-primary-foreground { color: var(--lai-primary-foreground); }
+      .border-primary-foreground { border-color: var(--lai-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--lai-primary-foreground); }
+      .bg-muted { background-color: var(--lai-muted); }
+      .text-muted { color: var(--lai-muted); }
+      .border-muted { border-color: var(--lai-muted); }
+      .ring-muted { --tw-ring-color: var(--lai-muted); }
+      .bg-muted-foreground { background-color: var(--lai-muted-foreground); }
+      .text-muted-foreground { color: var(--lai-muted-foreground); }
+      .border-muted-foreground { border-color: var(--lai-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--lai-muted-foreground); }
+      .bg-border { background-color: var(--lai-border); }
+      .text-border { color: var(--lai-border); }
+      .border-border { border-color: var(--lai-border); }
+      .ring-border { --tw-ring-color: var(--lai-border); }
+      .bg-input { background-color: var(--lai-input); }
+      .text-input { color: var(--lai-input); }
+      .border-input { border-color: var(--lai-input); }
+      .ring-input { --tw-ring-color: var(--lai-input); }
+      .bg-ring { background-color: var(--lai-ring); }
+      .text-ring { color: var(--lai-ring); }
+      .border-ring { border-color: var(--lai-ring); }
+      .ring-ring { --tw-ring-color: var(--lai-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="interview-main">
+      <style>
+        /* ===== Interview Redesign — page styles ===== */
+        body::before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          opacity: var(--lai-noise-opacity);
+          background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+        }
+        .interview-main { position: relative; z-index: 1; }
+
+        .iv-container { max-width: 48rem; margin: 0 auto; padding: 0 24px; }
+
+        /* ---- header ---- */
+        .iv-header { padding: 72px 0 28px; }
+        .iv-eyebrow {
+          font-family: var(--lai-font-mono);
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: var(--lai-muted-foreground);
+          margin-bottom: 14px;
+        }
+        .iv-title {
+          font-family: var(--lai-font-sans);
+          font-weight: 600;
+          font-size: 2.25rem;
+          letter-spacing: -0.025em;
+          line-height: 1.1;
+          color: var(--lai-foreground);
+          margin: 0 0 14px;
+        }
+        .iv-subtitle {
+          font-size: 1.0625rem;
+          color: var(--lai-muted-foreground);
+          line-height: 1.6;
+          max-width: 36rem;
+        }
+
+        /* ---- category nav (sticky) ---- */
+        .cat-nav {
+          position: sticky;
+          top: 0;
+          z-index: 10;
+          background: color-mix(in srgb, var(--lai-background) 86%, transparent);
+          -webkit-backdrop-filter: blur(12px);
+          backdrop-filter: blur(12px);
+          border-bottom: 1px solid var(--lai-border);
+        }
+        .cat-nav-inner {
+          display: flex;
+          gap: 8px;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          padding: 12px 0;
+        }
+        .cat-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 14px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-md);
+          font-size: 0.8125rem;
+          color: var(--lai-muted-foreground);
+          background: var(--lai-background);
+          text-decoration: none;
+          white-space: nowrap;
+          transition: color var(--lai-duration-fast) var(--lai-ease-out),
+                      border-color var(--lai-duration-fast) var(--lai-ease-out),
+                      box-shadow var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .cat-btn:hover { color: var(--lai-foreground); border-color: var(--lai-muted-foreground); }
+        .cat-btn .cat-count {
+          font-family: var(--lai-font-mono);
+          font-size: 0.6875rem;
+          color: var(--lai-muted-foreground);
+        }
+        .cat-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; box-sizing: border-box; }
+        .cat-dot-jiangnan { background: var(--lai-foreground); }
+        .cat-dot-love { background: var(--lai-muted-foreground); }
+        .cat-dot-medical { background: color-mix(in srgb, var(--lai-foreground) 32%, transparent); }
+        .cat-dot-general { background: transparent; border: 1.5px solid var(--lai-foreground); }
+
+        /* active = Amber (box-shadow ring avoids layout shift) */
+        .cat-btn.is-active,
+        .cat-btn[data-cat="1"] {
+          border-color: var(--lai-primary);
+          box-shadow: 0 0 0 1px var(--lai-primary);
+          color: var(--lai-primary);
+        }
+        .cat-btn.is-active .cat-count,
+        .cat-btn[data-cat="1"] .cat-count { color: var(--lai-primary); }
+        .cat-btn.is-active .cat-dot,
+        .cat-btn[data-cat="1"] .cat-dot { background: var(--lai-primary); border-color: var(--lai-primary); }
+
+        /* :has() target activation (pure CSS, no JS) */
+        main:has(#cat-1:target) .cat-btn[data-cat="1"],
+        main:has(#cat-2:target) .cat-btn[data-cat="2"],
+        main:has(#cat-3:target) .cat-btn[data-cat="3"],
+        main:has(#cat-4:target) .cat-btn[data-cat="4"] {
+          border-color: var(--lai-primary);
+          box-shadow: 0 0 0 1px var(--lai-primary);
+          color: var(--lai-primary);
+        }
+        main:has(#cat-1:target) .cat-btn[data-cat="1"] .cat-count,
+        main:has(#cat-2:target) .cat-btn[data-cat="2"] .cat-count,
+        main:has(#cat-3:target) .cat-btn[data-cat="3"] .cat-count,
+        main:has(#cat-4:target) .cat-btn[data-cat="4"] .cat-count { color: var(--lai-primary); }
+        main:has(#cat-1:target) .cat-btn[data-cat="1"] .cat-dot,
+        main:has(#cat-2:target) .cat-btn[data-cat="2"] .cat-dot,
+        main:has(#cat-3:target) .cat-btn[data-cat="3"] .cat-dot,
+        main:has(#cat-4:target) .cat-btn[data-cat="4"] .cat-dot { background: var(--lai-primary); border-color: var(--lai-primary); }
+
+        /* reset default cat-1 active when another section is targeted */
+        main:has(#cat-2:target) .cat-btn[data-cat="1"],
+        main:has(#cat-3:target) .cat-btn[data-cat="1"],
+        main:has(#cat-4:target) .cat-btn[data-cat="1"] {
+          border-color: var(--lai-border);
+          box-shadow: none;
+          color: var(--lai-muted-foreground);
+        }
+        main:has(#cat-2:target) .cat-btn[data-cat="1"] .cat-count,
+        main:has(#cat-3:target) .cat-btn[data-cat="1"] .cat-count,
+        main:has(#cat-4:target) .cat-btn[data-cat="1"] .cat-count { color: var(--lai-muted-foreground); }
+        main:has(#cat-2:target) .cat-btn[data-cat="1"] .cat-dot,
+        main:has(#cat-3:target) .cat-btn[data-cat="1"] .cat-dot,
+        main:has(#cat-4:target) .cat-btn[data-cat="1"] .cat-dot { background: var(--lai-foreground); border-color: var(--lai-foreground); }
+
+        /* ---- sections ---- */
+        .cat-section { padding: 36px 0 8px; scroll-margin-top: 76px; }
+        .cat-section-head {
+          display: flex;
+          align-items: baseline;
+          gap: 12px;
+          margin-bottom: 18px;
+          flex-wrap: wrap;
+        }
+        .cat-section-head .cat-dot { width: 10px; height: 10px; align-self: center; }
+        .cat-section-title {
+          font-family: var(--lai-font-sans);
+          font-size: 1.375rem;
+          font-weight: 600;
+          letter-spacing: -0.01em;
+          color: var(--lai-foreground);
+          margin: 0;
+          transition: color var(--lai-duration-normal) var(--lai-ease-out);
+        }
+        .cat-section-meta {
+          font-family: var(--lai-font-mono);
+          font-size: 0.6875rem;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.02em;
+        }
+        .cat-section:target .cat-section-title { color: var(--lai-primary); }
+
+        /* ---- question cards (industrial double-inset) ---- */
+        .q-card {
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-lg);
+          padding: 18px 20px;
+          margin-bottom: 12px;
+          background: var(--lai-background);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.03);
+          transition: border-color var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .q-card:hover { border-color: var(--lai-muted-foreground); }
+        .q-card[open] { border-color: var(--lai-muted-foreground); }
+        .q-summary { list-style: none; cursor: pointer; display: block; }
+        .q-summary::-webkit-details-marker { display: none; }
+        .q-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .q-head-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .q-num {
+          font-family: var(--lai-font-mono);
+          font-size: 0.75rem;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.04em;
+          transition: color var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .q-text { font-size: 1rem; font-weight: 500; color: var(--lai-foreground); line-height: 1.45; }
+        .q-chevron {
+          width: 16px; height: 16px; flex: 0 0 auto; color: var(--lai-muted-foreground);
+          transition: transform var(--lai-duration-normal) var(--lai-ease-out),
+                      color var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .q-card[open] .q-chevron { transform: rotate(180deg); color: var(--lai-primary); }
+        .q-card[open] .q-num { color: var(--lai-primary); }
+        .q-tags { display: flex; align-items: center; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+        .q-tags-label {
+          font-family: var(--lai-font-mono);
+          font-size: 0.6875rem;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+          color: var(--lai-muted-foreground);
+        }
+        .q-tag {
+          font-family: var(--lai-font-mono);
+          font-size: 0.6875rem;
+          padding: 2px 8px;
+          border: 1px solid var(--lai-border);
+          border-radius: var(--lai-radius-sm);
+          color: var(--lai-foreground);
+          background: var(--lai-muted);
+          transition: border-color var(--lai-duration-fast) var(--lai-ease-out);
+        }
+        .q-card[open] .q-tag { border-color: color-mix(in srgb, var(--lai-primary) 40%, var(--lai-border)); }
+        .q-body { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--lai-border); }
+        .q-body-label {
+          font-family: var(--lai-font-mono);
+          font-size: 0.6875rem;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+          color: var(--lai-muted-foreground);
+          margin-bottom: 10px;
+        }
+        .q-steps {
+          font-size: 0.875rem;
+          color: var(--lai-foreground);
+          line-height: 1.7;
+          margin: 0;
+          padding-left: 1.4rem;
+          list-style: decimal;
+        }
+        .q-steps li { margin-bottom: 6px; padding-left: 4px; }
+        .q-steps li::marker { color: var(--lai-muted-foreground); font-family: var(--lai-font-mono); font-size: 0.75rem; }
+
+        /* ---- footer ---- */
+        .iv-footer {
+          margin-top: 56px;
+          padding: 24px 0 64px;
+          border-top: 1px solid var(--lai-border);
+          text-align: center;
+          font-family: var(--lai-font-mono);
+          font-size: 0.8125rem;
+          color: var(--lai-muted-foreground);
+          letter-spacing: 0.02em;
+        }
+
+        /* ---- responsive ---- */
+        @media (max-width: 640px) {
+          .iv-header { padding: 48px 0 24px; }
+          .iv-title { font-size: 1.875rem; }
+          .iv-subtitle { font-size: 1rem; }
+          .iv-container { padding: 0 16px; }
+          .cat-section-title { font-size: 1.25rem; }
+          .q-card { padding: 16px; }
+        }
+      </style>
+
+      <!-- Section 1: Header -->
+      <header class="iv-header">
+        <div class="iv-container">
+          <div class="iv-eyebrow">// 面试准备</div>
+          <h1 class="iv-title">面试准备</h1>
+          <p class="iv-subtitle">基于三个真实项目 · 14 道问题 · 点击展开查看回答思路</p>
+        </div>
+      </header>
+
+      <!-- Section 2: Category Nav (sticky) -->
+      <nav class="cat-nav" aria-label="面试分类导航">
+        <div class="iv-container">
+          <div class="cat-nav-inner no-scrollbar">
+            <a class="cat-btn" data-cat="1" href="#cat-1">
+              <span class="cat-dot cat-dot-jiangnan"></span>
+              <span>江南出行</span>
+              <span class="cat-count">4</span>
+            </a>
+            <a class="cat-btn" data-cat="2" href="#cat-2">
+              <span class="cat-dot cat-dot-love"></span>
+              <span>两地书 Love</span>
+              <span class="cat-count">3</span>
+            </a>
+            <a class="cat-btn" data-cat="3" href="#cat-3">
+              <span class="cat-dot cat-dot-medical"></span>
+              <span>医学考试系统</span>
+              <span class="cat-count">3</span>
+            </a>
+            <a class="cat-btn" data-cat="4" href="#cat-4">
+              <span class="cat-dot cat-dot-general"></span>
+              <span>通用问题</span>
+              <span class="cat-count">4</span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Section 3: Question List -->
+      <div class="iv-container">
+
+        <!-- cat 1: 江南出行 -->
+        <section id="cat-1" class="cat-section">
+          <div class="cat-section-head">
+            <span class="cat-dot cat-dot-jiangnan"></span>
+            <h2 class="cat-section-title">江南出行</h2>
+            <span class="cat-section-meta">项目维度 · 4 道</span>
+          </div>
+
+          <details class="q-card" open>
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-jiangnan"></span>
+                  <span class="q-num">Q1</span>
+                  <span class="q-text">最难的地方是什么？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">分布式系统</span>
+                <span class="q-tag">并发解决</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>并发调度一致性 — 100 订单 × 20 司机同时竞争，synchronized 无法跨 JVM</li>
+                <li>方案：二阶分布式锁（order lock → driver tryLock 500ms → fallback）</li>
+                <li>关键细节：锁顺序统一保证无死锁；加锁后重读 DB 防 ABA；tryLock 防活锁</li>
+                <li>压测结果：100×20 并发，零重复分配、零死锁</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-jiangnan"></span>
+                  <span class="q-num">Q2</span>
+                  <span class="q-text">为什么设计 order_event 表？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">架构设计</span>
+                <span class="q-tag">数据建模</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>轻量级事件溯源，不是日志</li>
+                <li>三个作用：审计追踪、状态重建、统计分析</li>
+                <li>为未来 Kafka 异步消费和 CQRS 铺路</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-jiangnan"></span>
+                  <span class="q-num">Q3</span>
+                  <span class="q-text">评分引擎怎么保证公平性？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">收敛性</span>
+                <span class="q-tag">公平性</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>评分维度权重可配置，按岗位动态调整</li>
+                <li>收敛性保证：多轮评分趋向稳定区间</li>
+                <li>防刷机制：异常速率检测 + 行为校验</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-jiangnan"></span>
+                  <span class="q-num">Q4</span>
+                  <span class="q-text">AI 生成的代码你怎么审查？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">AI 协作</span>
+                <span class="q-tag">代码审查</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>AI 生成代码必须人工审查并发逻辑</li>
+                <li>在 AI 代码中识别 ABA 竞态 bug</li>
+                <li>建立"AI 生成 → 人工审查 → 测试验证"流程</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- cat 2: 两地书 Love -->
+        <section id="cat-2" class="cat-section">
+          <div class="cat-section-head">
+            <span class="cat-dot cat-dot-love"></span>
+            <h2 class="cat-section-title">两地书 Love</h2>
+            <span class="cat-section-meta">项目维度 · 3 道</span>
+          </div>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-love"></span>
+                  <span class="q-num">Q1</span>
+                  <span class="q-text">AI 生成内容怎么保证质量？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">Prompt 工程</span>
+                <span class="q-tag">安全防护</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>Prompt 模板固化输出结构，降低随机性</li>
+                <li>敏感词过滤 + 内容安全审核双重校验</li>
+                <li>抽样人工复核，建立质量基线</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-love"></span>
+                  <span class="q-num">Q2</span>
+                  <span class="q-text">Serverless 架构的优缺点？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">架构选型</span>
+                <span class="q-tag">权衡</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>优点：零运维、按量计费、自动弹性</li>
+                <li>缺点：冷启动延迟、本地调试复杂、厂商锁定</li>
+                <li>权衡：低频长尾场景适合，强实时场景不适合</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-love"></span>
+                  <span class="q-num">Q3</span>
+                  <span class="q-text">微信云开发的限制？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">技术选型</span>
+                <span class="q-tag">限制认知</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>数据库为 NoSQL，复杂联表查询受限</li>
+                <li>云函数内存与时长上限，重计算需拆分</li>
+                <li>生态封闭，跨平台迁移成本高</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- cat 3: 医学考试系统 -->
+        <section id="cat-3" class="cat-section">
+          <div class="cat-section-head">
+            <span class="cat-dot cat-dot-medical"></span>
+            <h2 class="cat-section-title">医学考试系统</h2>
+            <span class="cat-section-meta">项目维度 · 3 道</span>
+          </div>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-medical"></span>
+                  <span class="q-num">Q1</span>
+                  <span class="q-text">14000 行单文件怎么维护？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">代码组织</span>
+                <span class="q-tag">技术债</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>按领域分块注释 + 折叠区域快速定位</li>
+                <li>公共逻辑抽函数，减少重复代码</li>
+                <li>技术债记录清单，按优先级重构</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-medical"></span>
+                  <span class="q-num">Q2</span>
+                  <span class="q-text">SM-2 算法的实现细节？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">算法理解</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>基于遗忘曲线，按重复次数调整间隔</li>
+                <li>质量 q ∈ [0,5]，决定 ease factor 调整</li>
+                <li>答错重置间隔，ease 不低于 1.3</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-medical"></span>
+                  <span class="q-num">Q3</span>
+                  <span class="q-text">localStorage 存储方案？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">前端存储</span>
+                <span class="q-tag">容错</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>序列化 JSON 存储，版本号字段防兼容</li>
+                <li>容量 5MB 限制，分级存储 + 清理策略</li>
+                <li>try-catch 容错，配额满降级提示</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <!-- cat 4: 通用问题 -->
+        <section id="cat-4" class="cat-section">
+          <div class="cat-section-head">
+            <span class="cat-dot cat-dot-general"></span>
+            <h2 class="cat-section-title">通用问题</h2>
+            <span class="cat-section-meta">通用维度 · 4 道</span>
+          </div>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-general"></span>
+                  <span class="q-num">Q1</span>
+                  <span class="q-text">你怎么学习新技术？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">学习方法</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>官方文档优先，建立心智模型</li>
+                <li>跑通最小 Demo，再读源码</li>
+                <li>用真实项目验证，输出笔记沉淀</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-general"></span>
+                  <span class="q-num">Q2</span>
+                  <span class="q-text">遇到不懂的问题怎么办？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">问题解决</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>拆解问题边界，定位未知点</li>
+                <li>查文档 + 搜索 + 问社区</li>
+                <li>复现最小用例，验证假设</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-general"></span>
+                  <span class="q-num">Q3</span>
+                  <span class="q-text">未来的技术方向？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">技术规划</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>后端深耕分布式与高并发</li>
+                <li>关注 AI 工程化与基础设施</li>
+                <li>系统性补全底层理论</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="q-card">
+            <summary class="q-summary">
+              <div class="q-head">
+                <div class="q-head-left">
+                  <span class="cat-dot cat-dot-general"></span>
+                  <span class="q-num">Q4</span>
+                  <span class="q-text">为什么准备考研？</span>
+                </div>
+                <svg class="q-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </div>
+              <div class="q-tags">
+                <span class="q-tags-label">考察点</span>
+                <span class="q-tag">职业规划</span>
+              </div>
+            </summary>
+            <div class="q-body">
+              <div class="q-body-label">回答思路</div>
+              <ol class="q-steps">
+                <li>系统补全计算机理论基础</li>
+                <li>获得更深的研究环境与资源</li>
+                <li>长期看有利于架构师方向</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+      </div>
+
+      <!-- Section 4: Footer -->
+      <footer class="iv-footer">
+        <div class="iv-container">
+          每道问题都有真实项目作为答案的证据
+        </div>
+      </footer>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

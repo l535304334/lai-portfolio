@@ -1,6 +1,8 @@
 /**
- * 代码块样式 — Shiki 渲染结果 + 无语言代码块
- * 始终深色，不随主题切换（v1.2 §2.7）
+ * 代码块样式 — System as Artifact（UI Redesign v4）
+ *
+ * 设计理念：Kimi 双内阴影斜切 — 代码块作为"工业切削"的工艺品
+ * 始终深色，不随主题切换
  */
 
 /* ===== Shiki 高亮代码块 ===== */
@@ -12,8 +14,13 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: var(--leading-code);
-  /* 覆盖 Shiki 内联背景色，使用设计令牌 */
+  letter-spacing: var(--tracking-mono);
+  /* 覆盖 Shiki 内联背景色，使用设计令牌（纯黑系 #0a0a0a） */
   background-color: var(--code-bg) !important;
+  /* Kimi 标志性材质：双内阴影斜切 + 内描边 */
+  box-shadow: var(--inset-bevel-strong), var(--inset-ring);
+  /* 发丝边 */
+  border: 1px solid var(--color-border);
 }
 
 .shiki code {
@@ -46,6 +53,10 @@ pre:not(.shiki) {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: var(--leading-code);
+  letter-spacing: var(--tracking-mono);
+  /* Kimi 双内阴影斜切 */
+  box-shadow: var(--inset-bevel-strong), var(--inset-ring);
+  border: 1px solid var(--color-border);
 }
 
 pre:not(.shiki) code {
@@ -55,9 +66,10 @@ pre:not(.shiki) code {
 /* ===== 行内代码 ===== */
 :not(pre) > code {
   padding: 2px var(--space-2);
-  background-color: var(--color-bg);
-  color: var(--color-accent-strong);
-  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-accent);
+  border-radius: var(--radius-xs);
   font-family: var(--font-mono);
   font-size: 0.875em;
+  border: 1px solid var(--color-border);
 }

@@ -4,7 +4,7 @@ import { useScrollReveal } from '@/composables/useScrollReveal'
 import { architectureDiagrams } from '@/data/architecture'
 
 /**
- * ArchitectureDiagram — System as Artifact
+ * ArchitectureDiagram — 架构图版（Dossier v4）
  *
  * 用 HTML/CSS 组件替代固定宽度 SVG，解决两大痛点：
  *   1. 横向滚动条溢出 — 完全响应式 grid + flex-wrap，max-width: 100%
@@ -41,7 +41,7 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
     :aria-label="projectTitle ? `${projectTitle} 架构图` : '项目架构图'"
   >
     <!-- Eyebrow caption -->
-    <p class="arch-diagram__caption mono">架构图</p>
+    <p class="arch-diagram__caption mono">// 系统架构</p>
     <header class="arch-diagram__header">
       <h2 class="arch-diagram__title">{{ data.title }}</h2>
       <p v-if="data.subtitle" class="arch-diagram__subtitle">{{ data.subtitle }}</p>
@@ -55,7 +55,7 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
     >
       <template v-for="(layer, li) in data.layers" :key="layer.id">
         <article
-          class="arch-layer glass"
+          class="arch-layer"
           :data-stagger-index="Math.min(li, 5)"
         >
           <header class="arch-layer__head">
@@ -70,7 +70,7 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
             <li
               v-for="(node, ni) in layer.nodes"
               :key="node.label"
-              class="arch-node glass"
+              class="arch-node"
               :class="[`arch-node--${node.category}`]"
               :style="{ animationDelay: nodeDelay(li, ni) }"
             >
@@ -92,7 +92,7 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
       <aside
         v-for="note in data.sideNotes"
         :key="note.title"
-        class="arch-side-note glass"
+        class="arch-side-note"
         :class="[`arch-side-note--${note.variant}`]"
       >
         <h4 class="arch-side-note__title">{{ note.title }}</h4>
@@ -103,7 +103,7 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
     </div>
 
     <!-- 图例 -->
-    <footer class="arch-legend glass">
+    <footer class="arch-legend">
       <ul class="arch-legend__list">
         <li
           v-for="item in data.legend"
@@ -124,9 +124,9 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 
 <style scoped>
 /*
- * System as Artifact — ArchitectureDiagram (HTML/CSS 重构)
+ * Dossier — ArchitectureDiagram（架构图版）
  *
- * 设计语言：Kimi 克制 + 玻璃拟态 + Amber accent + 内阴影斜切材质
+ * 设计语言：surface 发丝分层 + category 语义左边线；无玻璃无发光
  * 关键约束：max-width 100% / 节点 flex-wrap / 零横向溢出 / Light-Dark 自适配
  */
 
@@ -134,7 +134,7 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
  * core/support/security/infra 复用全局 token（自动跟随主题）
  * advanced/cache/audit/data 为本组件独有色，light 给原色，dark 提亮 */
 .arch-diagram {
-  --cat-core: var(--color-accent);
+  --cat-core: var(--color-accent-mark);
   --cat-support: var(--color-text-secondary);
   --cat-security: var(--color-accent-strong);
   --cat-infra: var(--color-text-muted);
@@ -144,14 +144,14 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
   --cat-data: #3b82f6;
 
   /* sideNote variant 色 */
-  --note-highlight: var(--color-accent);
+  --note-highlight: var(--color-accent-mark);
   --note-security: #ef4444;
   --note-decision: #8b5cf6;
 
   position: relative;
-  margin-top: var(--space-10);
-  margin-bottom: var(--space-10);
-  padding: var(--space-6);
+  margin-top: var(--space-20);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--color-border);
   max-width: 100%;
   min-width: 0;
 }
@@ -174,7 +174,6 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
   text-transform: uppercase;
   font-weight: var(--font-weight-medium);
   margin-bottom: var(--space-2);
-  text-shadow: 0 0 12px var(--glow-accent);
 }
 
 .arch-diagram__header {
@@ -204,10 +203,12 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
   min-width: 0;
 }
 
-/* 单个层级卡片 — glass + Amber accent line */
+/* 单个层级卡片 — surface 发丝卡 */
 .arch-layer {
   position: relative;
   padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   min-width: 0;
 }
@@ -231,9 +232,8 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
   top: 2px;
   bottom: calc(var(--space-3) + 1px);
   width: 3px;
-  background: var(--color-accent);
+  background: var(--color-accent-mark);
   border-radius: var(--radius-xs);
-  box-shadow: 0 0 10px var(--glow-accent);
 }
 
 .arch-layer__head-text {
@@ -273,13 +273,15 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
   min-width: 0;
 }
 
-/* ===== 节点卡片（.glass 提供背景/模糊/边框/阴影，此处仅加 category 左边框 + hover）===== */
+/* ===== 节点卡片 — elevated 层 + 发丝边 + category 语义左边线 ===== */
 .arch-node {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-3);
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
   border-left: 3px solid var(--cat-color, var(--color-border-strong));
   border-radius: var(--radius-sm);
   min-width: 0;
@@ -307,14 +309,7 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 }
 
 /* category → 颜色变量映射 */
-.arch-node--core {
-  --cat-color: var(--cat-core);
-  /* Phase 3: core 节点持续 Amber glow — 架构图品牌锚点 */
-  box-shadow:
-    var(--inset-bevel),
-    0 0 12px color-mix(in srgb, var(--cat-core) 25%, transparent),
-    var(--shadow-sm);
-}
+.arch-node--core { --cat-color: var(--cat-core); }
 .arch-node--support { --cat-color: var(--cat-support); }
 .arch-node--advanced { --cat-color: var(--cat-advanced); }
 .arch-node--cache { --cat-color: var(--cat-cache); }
@@ -323,15 +318,12 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 .arch-node--security { --cat-color: var(--cat-security); }
 .arch-node--infra { --cat-color: var(--cat-infra); }
 
-/* hover：scale + glow + border-strong（compositor 友好属性）*/
+/* hover：≤2px 位移 + 边框加深（规则 6 微交互） */
 .arch-node:hover {
-  transform: translateY(-2px) scale(1.03);
-  border-color: var(--cat-color, var(--color-border-strong));
+  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
   border-left-color: var(--cat-color, var(--color-border-strong));
-  box-shadow:
-    var(--inset-bevel),
-    0 0 var(--glow-spread) color-mix(in srgb, var(--cat-color, var(--color-accent)) 45%, transparent),
-    var(--shadow-md);
+  box-shadow: var(--shadow-sm);
   z-index: 1;
 }
 
@@ -357,7 +349,7 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 .arch-layer:hover + .arch-flow .arch-flow__chevron,
 .arch-flow:hover .arch-flow__chevron {
   opacity: 0.85;
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-mark);
 }
 
 /* ===== 侧边注释 ===== */
@@ -371,6 +363,8 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 .arch-side-note {
   position: relative;
   padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   min-width: 0;
 }
@@ -388,15 +382,12 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 
 .arch-side-note--highlight::before {
   background: var(--note-highlight);
-  box-shadow: 0 0 10px var(--glow-accent);
 }
 .arch-side-note--security::before {
   background: var(--note-security);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--note-security) 50%, transparent);
 }
 .arch-side-note--decision::before {
   background: var(--note-decision);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--note-decision) 50%, transparent);
 }
 
 .arch-side-note__title {
@@ -437,6 +428,8 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 .arch-legend {
   margin-top: var(--space-6);
   padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
@@ -457,7 +450,6 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
   height: 10px;
   border-radius: var(--radius-xs);
   flex-shrink: 0;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--cat-color, var(--color-accent)) 45%, transparent);
 }
 
 .arch-legend__dot--core { background: var(--cat-core); --cat-color: var(--cat-core); }
@@ -502,9 +494,6 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 
 /* ===== 响应式 ===== */
 @media (min-width: 768px) {
-  .arch-diagram {
-    padding: var(--space-8);
-  }
   .arch-layer {
     padding: var(--space-5);
   }
@@ -516,9 +505,6 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 @media (max-width: 480px) {
   .arch-layer__nodes {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  }
-  .arch-diagram {
-    padding: var(--space-4);
   }
 }
 

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * InterviewQuestion — 问答卡（Dossier v4）
+ * 原生 <details> 折叠；surface 发丝卡；[open] 用 accent 边语义标记（无发光）。
+ * 答案内的结构化标签（考察点/回答思路/关键词）用发丝 callout + mono 编号表达。
+ */
 import { ChevronRight } from 'lucide-vue-next'
 import type { InterviewQAPair } from '@/types/interview'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
@@ -21,16 +26,10 @@ defineProps<{
 </template>
 
 <style scoped>
-/* System as Artifact — InterviewQuestion (Glass/Glow 重构)
- * 深度来自 backdrop-blur + inset-bevel 斜切 + Amber glow 光晕层叠
- * hover 用 glow + translateY(-2px)，[open] 用 accent border + 持续 glow */
 .qa {
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  border: 1px solid var(--glass-border);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--inset-bevel), var(--shadow-md);
   overflow: hidden;
   transition:
     transform var(--transition-fast) var(--ease-out),
@@ -41,15 +40,14 @@ defineProps<{
 .qa:hover {
   border-color: var(--color-border-strong);
   transform: translateY(-2px);
-  box-shadow: var(--inset-bevel), var(--shadow-lg), 0 0 var(--glow-spread) var(--glow-accent);
+  box-shadow: var(--shadow-md);
 }
 
-/* [open] 状态用 accent 语义化区分，并取消 hover 漂浮保持视觉稳定
- * 持续 Amber glow 标记展开态 */
+/* [open] — accent 左边线语义标记展开态（inset 阴影实现，避免边框增宽引起 2px 位移）
+ * 取消 hover 漂浮保持稳定 */
 .qa[open] {
-  border-color: var(--color-accent);
   transform: none;
-  box-shadow: var(--inset-bevel), var(--shadow-md), 0 0 24px var(--glow-accent);
+  box-shadow: inset 3px 0 0 var(--color-accent-mark);
 }
 
 .qa__summary {
@@ -70,14 +68,11 @@ defineProps<{
   flex-shrink: 0;
   margin-top: 2px;
   color: var(--color-accent);
-  transition: transform var(--transition-fast) var(--ease-out),
-    filter var(--transition-fast) var(--ease-out);
+  transition: transform var(--transition-fast) var(--ease-out);
 }
 
-/* [open] 时 chevron 旋转 + 微光晕，呼应卡片持续 glow */
 .qa[open] .qa__chevron {
   transform: rotate(90deg);
-  filter: drop-shadow(0 0 4px var(--glow-accent));
 }
 
 .qa__question {
@@ -107,7 +102,7 @@ defineProps<{
   margin-top: 0;
 }
 
-/* ===== v7: 面试答案结构化标签（考察点/回答思路/关键词） ===== */
+/* ===== 面试答案结构化标签（考察点/回答思路/关键词） ===== */
 /* 所有 p > strong:first-child 渲染为 accent 色小标签 */
 .qa__body :deep(.markdown p > strong:first-child) {
   display: inline-block;
@@ -119,17 +114,16 @@ defineProps<{
   margin-bottom: var(--space-1);
 }
 
-/* 考察点段落 — 玻璃 callout 效果（p 含 strong 且有后续文本） */
+/* 考察点段落 — 发丝 callout（elevated 底 + accent 左边线） */
 .qa__body :deep(.markdown p:has(> strong:first-child)) {
   padding: var(--space-2) var(--space-3);
-  background-color: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-left: 2px solid var(--color-accent);
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-left: 2px solid var(--color-accent-mark);
   border-radius: var(--radius-sm);
-  box-shadow: var(--inset-bevel);
 }
 
-/* 回答思路 — 有序列表自定义标记 */
+/* 回答思路 — 有序列表 mono 编号 */
 .qa__body :deep(.markdown ol) {
   counter-reset: answer-step;
   padding-left: 0;
@@ -148,7 +142,7 @@ defineProps<{
   content: counter(answer-step);
   position: absolute;
   left: 0;
-  top: 0;
+  top: 0.2em;
   width: var(--space-5);
   height: var(--space-5);
   display: flex;
@@ -160,10 +154,9 @@ defineProps<{
   color: var(--color-accent);
   background: var(--color-accent-light);
   border-radius: var(--radius-xs);
-  box-shadow: 0 0 6px var(--glow-accent);
 }
 
-/* 关键词段落 — 末尾段落添加 chip 氛围底色 */
+/* 关键词段落 — 末尾段落转 info 语义 */
 .qa__body :deep(.markdown p:last-of-type:has(> strong:first-child)) {
   border-left-color: var(--color-info);
 }
@@ -180,16 +173,7 @@ defineProps<{
 
   .qa:hover {
     transform: none;
-    box-shadow: var(--inset-bevel), var(--shadow-md);
-  }
-
-  /* 保留 [open] 语义 border，移除持续 glow 光晕 */
-  .qa[open] {
-    box-shadow: var(--inset-bevel), var(--shadow-md);
-  }
-
-  .qa[open] .qa__chevron {
-    filter: none;
+    box-shadow: none;
   }
 }
 </style>

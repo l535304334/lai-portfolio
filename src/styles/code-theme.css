@@ -1,8 +1,8 @@
 /**
- * 代码块样式 — System as Artifact（UI Redesign v4）
+ * 代码块样式 — «Dossier · 工程档案»（v4）
  *
- * 设计理念：Kimi 双内阴影斜切 — 代码块作为"工业切削"的工艺品
- * 始终深色，不随主题切换
+ * 代码是页面上的"档案原件"：始终深色（不随主题切换）、行号、发丝边。
+ * 无斜切内阴影（v4-era inset-bevel 已废除）。
  */
 
 /* ===== Shiki 高亮代码块 ===== */
@@ -17,10 +17,9 @@
   letter-spacing: var(--tracking-mono);
   /* 覆盖 Shiki 内联背景色，使用设计令牌（纯黑系 #0a0a0a） */
   background-color: var(--code-bg) !important;
-  /* Kimi 标志性材质：双内阴影斜切 + 内描边 */
-  box-shadow: var(--inset-bevel-strong), var(--inset-ring);
-  /* 发丝边 */
   border: 1px solid var(--color-border);
+  /* 深色面上的内描边，分离代码块与暗色画布 */
+  box-shadow: var(--inset-ring);
 }
 
 .shiki code {
@@ -54,9 +53,8 @@ pre:not(.shiki) {
   font-size: var(--text-sm);
   line-height: var(--leading-code);
   letter-spacing: var(--tracking-mono);
-  /* Kimi 双内阴影斜切 */
-  box-shadow: var(--inset-bevel-strong), var(--inset-ring);
   border: 1px solid var(--color-border);
+  box-shadow: var(--inset-ring);
 }
 
 pre:not(.shiki) code {

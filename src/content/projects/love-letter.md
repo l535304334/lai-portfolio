@@ -21,6 +21,13 @@ status: v1.0.0 · 2026-07-04 · 维护模式
 role: 全栈独立开发
 architecture: love-letter
 cover: ldr-app-home
+abstract:
+  - label: 问题
+    text: 异地恋情侣需要一个私密的双人陪伴工具，AI 能力要在小程序合规与安全约束下接入
+  - label: 方案
+    text: Taro + 微信云开发 Serverless；manageRecord 云函数网关（集合/字段白名单 + 创建者校验）；云函数代理 DeepSeek，密钥不出后端
+  - label: 结果
+    text: 17 页面 / 26 云函数 / 8 项 AI 功能上线，通过微信平台合规审核，v1.0.0 稳定运行
 decisions:
   - title: AI 集成方案 — 云函数代理 vs 客户端直调
     context: 如何集成 DeepSeek API 而不暴露密钥、不失控成本

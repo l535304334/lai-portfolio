@@ -21,6 +21,13 @@ status: Release 1.0 · 2026-07-08
 role: 全栈独立开发
 architecture: jiangnan-travel
 cover: jiangnan-passenger-home
+abstract:
+  - label: 问题
+    text: 网约车高峰期 50 订单 × 20 司机同时竞争派单，单机 synchronized 无法跨 JVM，偶现同一司机被重复分配
+  - label: 方案
+    text: Redisson 二阶分布式锁（订单锁 → 司机 tryLock 500ms）+ 加锁后重读数据库防 ABA 竞态 + 锁顺序统一防死锁
+  - label: 结果
+    text: 100 订单 × 20 司机压测零重复分配、零死锁；218 源文件 / 97 API / 27 张表全栈独立交付
 decisions:
   - title: 并发控制方案选择
     context: 多订单多司机同时竞争时，需保证一个司机不被重复分配

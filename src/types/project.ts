@@ -8,6 +8,14 @@
 import type { Metric } from './content'
 import type { DecisionContent } from './decision'
 
+/** v4: TL;DR 摘要条目 — 从 frontmatter.abstract 解析（问题/方案/结果三段式） */
+export interface ProjectAbstractItem {
+  /** 摘要维度标签（如 "问题" / "方案" / "结果"） */
+  label: string
+  /** 摘要正文（一句话，30 秒可读完） */
+  text: string
+}
+
 /** 项目复盘三栏数据 — 从 frontmatter.retrospective 解析 */
 export interface Retrospective {
   /** 做得好的（success 语义色） */
@@ -52,6 +60,9 @@ export interface ProjectContent {
   architecture?: string
   /** 批次4-P1: 项目封面截图标识（如 "jiangnan-passenger-home"），对应 src/assets/screenshots/{cover}.png */
   cover?: string
+  /** v4: TL;DR 摘要（从 frontmatter.abstract 解析，可选）
+   * 存在时详情页在案卷头之后渲染"30 秒摘要"块，不存在则不渲染（渐进迁移契约） */
+  abstract?: ProjectAbstractItem[]
   html: string
   /** 技术决策记录（按 slug 匹配 decisions/*.md，可选） */
   decision?: DecisionContent

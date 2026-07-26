@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * ProjectNav — 案卷前后导航（Dossier v4）
+ * 发丝卡两枚：mono 案卷方向标 + 标题；hover 边框加深 + 标题转 accent。
+ */
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 
 interface NavItem {
@@ -21,7 +25,7 @@ defineProps<{
     >
       <ArrowLeft :size="16" :stroke-width="2" aria-hidden="true" />
       <span class="project-nav__text">
-        <span class="project-nav__label mono">上一个</span>
+        <span class="project-nav__label mono">上一案卷</span>
         <span class="project-nav__title">{{ prev.title }}</span>
       </span>
     </RouterLink>
@@ -33,7 +37,7 @@ defineProps<{
       class="project-nav__item project-nav__item--next"
     >
       <span class="project-nav__text">
-        <span class="project-nav__label mono">下一个</span>
+        <span class="project-nav__label mono">下一案卷</span>
         <span class="project-nav__title">{{ next.title }}</span>
       </span>
       <ArrowRight :size="16" :stroke-width="2" aria-hidden="true" />
@@ -43,11 +47,6 @@ defineProps<{
 </template>
 
 <style scoped>
-/*
- * System as Artifact — ProjectNav (Glass/Glow 重构)
- * 深度来自 backdrop-blur + inset-bevel 斜切 + Amber glow 光晕层叠
- * hover title 转 accent 语义色 + text-shadow glow（Apple/Nothing 风格）
- */
 .project-nav {
   display: flex;
   justify-content: space-between;
@@ -58,75 +57,81 @@ defineProps<{
 }
 
 .project-nav__item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  border: 1px solid var(--glass-border);
+  max-width: 48%;
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--inset-bevel), var(--shadow-md);
+  color: var(--color-text-muted);
   transition:
-    transform var(--transition-fast) var(--ease-out),
     border-color var(--transition-fast) var(--ease-in-out),
-    box-shadow var(--transition-fast) var(--ease-in-out);
-  flex: 1;
-  max-width: 50%;
-  text-decoration: none;
-  color: inherit;
+    box-shadow var(--transition-fast) var(--ease-in-out),
+    transform var(--transition-fast) var(--ease-out);
 }
 
 .project-nav__item:hover {
-  transform: translateY(-3px);
   border-color: var(--color-border-strong);
-  box-shadow: var(--inset-bevel), var(--shadow-lg), 0 0 var(--glow-spread) var(--glow-accent);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+  color: var(--color-text-secondary);
 }
 
 .project-nav__item--next {
   text-align: right;
-  justify-content: flex-end;
-}
-
-.project-nav__placeholder {
-  flex: 1;
-  max-width: 50%;
+  margin-left: auto;
 }
 
 .project-nav__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
 .project-nav__label {
-  font-size: var(--text-caption);
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   letter-spacing: var(--tracking-micro);
   text-transform: uppercase;
-  font-weight: var(--font-weight-medium);
 }
 
 .project-nav__title {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
-  line-height: var(--leading-normal);
   letter-spacing: var(--tracking-body);
-  transition:
-    color var(--transition-fast) var(--ease-out),
-    text-shadow var(--transition-fast) var(--ease-out);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--transition-fast) var(--ease-out);
 }
 
-/* hover 时 title 转 accent 语义色 + Amber text-shadow glow，提供交互反馈 */
 .project-nav__item:hover .project-nav__title {
   color: var(--color-accent);
-  text-shadow: 0 0 12px var(--glow-accent);
 }
 
-/* 无障碍：降低动效偏好下禁用 transform/y 轴位移与 glow 过渡
- * 保留基础玻璃阴影，移除 hover 触发的 glow 光晕与 text-shadow */
+.project-nav__placeholder {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .project-nav {
+    flex-direction: column;
+  }
+
+  .project-nav__item {
+    max-width: 100%;
+  }
+
+  .project-nav__item--next {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .project-nav__item,
   .project-nav__title {
@@ -135,11 +140,7 @@ defineProps<{
 
   .project-nav__item:hover {
     transform: none;
-    box-shadow: var(--inset-bevel), var(--shadow-md);
-  }
-
-  .project-nav__item:hover .project-nav__title {
-    text-shadow: none;
+    box-shadow: none;
   }
 }
 </style>

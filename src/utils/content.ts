@@ -16,7 +16,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
 import type { Plugin } from 'vite'
-import type { ProjectSummary, ProjectContent, Retrospective } from '../types/project'
+import type { ProjectSummary, ProjectContent, Retrospective, ProjectAbstractItem } from '../types/project'
 import type { DecisionContent, DecisionItem, DecisionOption } from '../types/decision'
 import type { InterviewCategory, InterviewQAPair } from '../types/interview'
 import type { AiPracticeContent, AiToolUsage, AiCollaborationRole, AiPracticeCase } from '../types/ai-practice'
@@ -163,6 +163,8 @@ async function scanProjectDetails(root: string): Promise<ProjectContent[]> {
           undefined,
         // v7: 结构化复盘三栏（存在 frontmatter.retrospective 时解析，否则 undefined 留在 Markdown）
         retrospective: parseRetrospective(data),
+        // v4: TL;DR 摘要（存在 frontmatter.abstract 时解析，否则不渲染摘要块）
+        abstract: parseAbstract(data),
       }
       return detail
     }),
@@ -269,6 +271,25 @@ function parseRetrospective(data: Record<string, unknown>): Retrospective | unde
   // 至少一组有内容才有结构化渲染意义
   if (done.length === 0 && improve.length === 0 && learned.length === 0) return undefined
   return { done, improve, learned }
+}
+
+/**
+ * v4: 从 project frontmatter.abstract 解析 TL;DR 摘要（label + text 条目数组）
+ * 渐进迁移：无字段 / 格式无效 / 空数组 → undefined → 详情页不渲染摘要块
+ */
+function parseAbstract(data: Record<string, unknown>): ProjectAbstractItem[] | undefined {
+  if (!Array.isArray(data.abstract)) return undefined
+  const items = data.abstract
+    .map((raw: unknown) => {
+      if (!raw || typeof raw !== 'object') return null
+      const r = raw as Record<string, unknown>
+      const label = String(r.label ?? '')
+      const text = String(r.text ?? '')
+      if (!label || !text) return null
+      return { label, text }
+    })
+    .filter((item): item is ProjectAbstractItem => item !== null)
+  return items.length > 0 ? items : undefined
 }
 
 /** 按 slug 加载单个决策文件，渲染为 DecisionContent；不存在返回 null */
@@ -481,6 +502,8 @@ async function scanSkills(root: string): Promise<SkillsContent | null> {
             icon: c.icon ? String(c.icon) : undefined,
             priority: (c.priority as 'high' | 'medium' | 'low' | undefined) ?? undefined,
             colorTier: (c.colorTier as 'amber' | 'slate-blue' | 'slate' | undefined) ?? undefined,
+            // v4: 证据链 — 能力主张 → 项目证据（slug 列表）
+            proof: parseStringArray(c.proof),
           }))
           .filter((c) => c.name && c.items)
       : undefined,

@@ -10,9 +10,9 @@ defineProps<{
 
 <style scoped>
 /*
- * System as Artifact — MarkdownContent
- * Kimi 克制路线：编辑级排版 + 负字距标题 + 链接下划线从左展开
- * 代码块样式由全局 code-theme.css 统一处理（双内阴影斜切 + 纯黑底）
+ * Dossier — MarkdownContent（档案正文排版）
+ * CJK 长文阅读档：正文行高 1.75（--leading-prose，规则 7）
+ * 章节 = mono 编号（// 01 ·）+ 底部发丝线；无发光无玻璃
  */
 
 /* ===== 容器：防止宽表格/代码块溢出 ===== */
@@ -24,20 +24,15 @@ defineProps<{
 
 /* ===== 标题 ===== */
 .markdown :deep(h2) {
-  position: relative;
   font-size: var(--text-2xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin-top: var(--space-16);
   margin-bottom: var(--space-5);
-  padding-left: var(--space-4);
+  padding-bottom: var(--space-3);
   letter-spacing: var(--tracking-heading);
   line-height: var(--leading-heading);
-  /* 左侧 Accent Line 竖线（原 ::before 迁移至此）+ Amber glow */
-  border-left: 3px solid var(--color-accent);
-  border-top-left-radius: var(--radius-sm);
-  border-bottom-left-radius: var(--radius-sm);
-  box-shadow: -2px 0 8px var(--glow-accent);
+  border-bottom: 1px solid var(--color-border);
   counter-increment: md-section;
 }
 
@@ -47,7 +42,7 @@ defineProps<{
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-regular);
-  color: var(--color-text-muted);
+  color: var(--color-accent);
   letter-spacing: var(--tracking-mono);
   margin-right: var(--space-1);
 }
@@ -70,7 +65,7 @@ defineProps<{
 .markdown :deep(p) {
   font-size: var(--text-base);
   color: var(--color-text-secondary);
-  line-height: var(--leading-normal);
+  line-height: var(--leading-prose);
   letter-spacing: var(--tracking-body);
   margin-bottom: var(--space-5);
 }
@@ -84,15 +79,12 @@ defineProps<{
   font-style: italic;
 }
 
-/* 链接 — 下划线从左展开（link-underline 模式，scaleX 0→1） */
+/* 链接 — 下划线从左展开（无发光） */
 .markdown :deep(a) {
   position: relative;
   color: var(--color-accent);
   text-decoration: none;
-  text-underline-offset: 2px;
-  transition:
-    color var(--transition-fast),
-    text-shadow var(--transition-fast) var(--ease-out);
+  transition: color var(--transition-fast);
 }
 
 .markdown :deep(a::after) {
@@ -111,7 +103,6 @@ defineProps<{
 .markdown :deep(a:hover),
 .markdown :deep(a:focus-visible) {
   color: var(--color-accent-strong);
-  text-shadow: 0 0 12px var(--glow-accent);
 }
 
 .markdown :deep(a:hover::after),
@@ -129,7 +120,7 @@ defineProps<{
 .markdown :deep(li) {
   font-size: var(--text-base);
   color: var(--color-text-secondary);
-  line-height: var(--leading-normal);
+  line-height: var(--leading-prose);
   letter-spacing: var(--tracking-body);
   margin-bottom: var(--space-2);
 }
@@ -146,8 +137,8 @@ defineProps<{
   list-style-type: decimal;
 }
 
-/* ===== 核心功能卡片网格（v7 新增）
- * 自动识别 **加粗标题**：描述 格式的列表，升级为 2 列玻璃卡片
+/* ===== 核心功能卡片网格
+ * 自动识别 **加粗标题**：描述 格式的列表，升级为 2 列发丝卡
  * :has() 选择器：ul 包含 li > strong:first-child 时触发 */
 .markdown :deep(ul:has(> li > strong:first-child)) {
   display: grid;
@@ -160,35 +151,27 @@ defineProps<{
 
 .markdown :deep(ul:has(> li > strong:first-child) > li) {
   padding: var(--space-3) var(--space-4);
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--inset-bevel), var(--shadow-sm);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-secondary);
   letter-spacing: var(--tracking-body);
   margin-bottom: 0;
-  transition:
-    transform var(--transition-fast) var(--ease-out),
-    border-color var(--transition-fast) var(--ease-in-out),
-    box-shadow var(--transition-fast) var(--ease-in-out);
+  transition: border-color var(--transition-fast) var(--ease-in-out);
 }
 
 .markdown :deep(ul:has(> li > strong:first-child) > li:hover) {
-  transform: translateY(-1px);
   border-color: var(--color-border-strong);
-  box-shadow: var(--inset-bevel), var(--shadow-md), 0 0 var(--glow-spread) var(--glow-accent);
 }
 
-/* strong 作为卡片标题 — 块级显示，accent 色 */
+/* strong 作为卡片标题 — 块级显示，primary 色（Amber 配额留给记号） */
 .markdown :deep(ul:has(> li > strong:first-child) > li > strong:first-child) {
   display: block;
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-accent);
+  color: var(--color-text-primary);
   letter-spacing: var(--tracking-body);
   margin-bottom: var(--space-1);
 }
@@ -202,6 +185,16 @@ defineProps<{
   .markdown :deep(ul:has(> li > strong:first-child)) {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ===== 图片 — 图版化（发丝框 + surface 底） ===== */
+.markdown :deep(img) {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  margin: var(--space-5) 0;
 }
 
 /* ===== 分割线 ===== */
@@ -221,12 +214,13 @@ defineProps<{
 
 .markdown :deep(thead th) {
   text-align: left;
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  letter-spacing: var(--tracking-body);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-micro);
+  color: var(--color-text-muted);
+  background-color: var(--color-surface);
   padding: var(--space-3);
   border-bottom: 1px solid var(--color-border-strong);
 }
@@ -236,29 +230,22 @@ defineProps<{
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text-secondary);
   letter-spacing: var(--tracking-body);
-}
-
-.markdown :deep(tbody tr:hover td) {
-  background-color: var(--color-accent-light);
+  line-height: var(--leading-normal);
 }
 
 .markdown :deep(tbody tr:last-child td) {
   border-bottom: none;
 }
 
-/* ===== 引用 ===== */
+/* ===== 引用 — accent-mark 左边线 + surface（无发光） ===== */
 .markdown :deep(blockquote) {
   margin: var(--space-5) 0;
   padding: var(--space-3) var(--space-5);
   color: var(--color-text-secondary);
-  border: 1px solid var(--glass-border);
-  border-left: 3px solid var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent-mark);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  /* 玻璃拟态 + Amber 微光晕 */
-  box-shadow: var(--inset-bevel), 0 0 16px var(--glow-accent);
+  background-color: var(--color-surface);
 }
 
 .markdown :deep(blockquote p) {
@@ -269,11 +256,6 @@ defineProps<{
 @media (prefers-reduced-motion: reduce) {
   .markdown :deep(a::after) {
     transition: none;
-  }
-  /* 保留基础玻璃阴影，移除 hover glow */
-  .markdown :deep(a:hover),
-  .markdown :deep(a:focus-visible) {
-    text-shadow: none;
   }
 }
 </style>

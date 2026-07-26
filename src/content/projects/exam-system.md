@@ -21,6 +21,13 @@ status: v1.0.0 · 2026-07-08 · 维护模式
 role: 独立设计与实现
 architecture: exam-system
 cover: interactive-quiz-system-main-interface
+abstract:
+  - label: 问题
+    text: 5,944 道医学题需要一个零配置、双击即用、断网可用的刷题工具，用户环境不允许任何构建链
+  - label: 方案
+    text: 单文件 Vanilla JS（YAGNI 决策，放弃模块化）+ SM-2 间隔复习算法 + localStorage 持久化
+  - label: 结果
+    text: 14,563 行单文件从 V1 迭代到 V9 稳定维护，20 个功能模块，零依赖零安装
 decisions:
   - title: 单文件 vs 模块化架构（YAGNI 决策）
     context: 14,000+ 行的单文件是否需要拆分为多个文件

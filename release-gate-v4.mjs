@@ -6,6 +6,13 @@
  *       ⌘K 命令栏 / 横向溢出（375 与 1280 双宽）/ 源码禁用模式扫描（glass/glow 残留）
  *
  * 运行：node release-gate-v4.mjs（内部自动 build + preview + 断言 + 汇总）
+ *
+ * 阶段 5（opt-in）生产环境观测：存在标志文件 test-results/.prod-observe 时，
+ * 在本地门禁全绿后对线上（默认 https://lai-portfolio-xi.vercel.app，可在标志
+ * 文件首行写替代 URL）执行 deployment.md §4 上线核对清单的自动化版本：
+ * 部署新鲜度（footer commit hash）/ 全路由 / SEO meta / og-image 与 robots/sitemap
+ * / Web Vitals（LCP·CLS·FCP·TTFB，含滚动后 CLS）/ 375 移动端溢出。
+ * 删除标志文件即恢复纯本地门禁。
  */
 import { execSync, spawn } from 'node:child_process'
 import { readFileSync, readdirSync, statSync, mkdirSync } from 'node:fs'
@@ -198,9 +205,120 @@ assert(!!og && og.includes('og-image.png'), 'og:image meta 存在')
 void themeAfter // 主题点击目标依赖 ThemeToggle 实现，切换成功与否不作硬断言（View Transitions 下 attr 延迟）
 
 await page.close()
+
+/* ========== 5. 生产环境观测（opt-in：test-results/.prod-observe） ========== */
+const PROD_FLAG = path.resolve(ROOT, 'test-results/.prod-observe')
+let prodVitals = null
+if (failed === 0 && (() => { try { return statSync(PROD_FLAG).isFile() } catch { return false } })()) {
+  const flagContent = readFileSync(PROD_FLAG, 'utf8').trim()
+  const PROD = /^https?:\/\//.test(flagContent) ? flagContent : 'https://lai-portfolio-xi.vercel.app'
+  console.log(`[gate] 5/5 生产环境观测 — ${PROD}`)
+
+  const expectedCommit = (() => {
+    try {
+      return execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8' }).trim()
+    } catch {
+      return null
+    }
+  })()
+
+  const collectVitals = () =>
+    new Promise((resolve) => {
+      const out = { lcp: 0, cls: 0, fcp: 0, ttfb: 0 }
+      const nav = performance.getEntriesByType('navigation')[0]
+      out.ttfb = nav ? Math.round(nav.responseStart) : -1
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') out.fcp = Math.round(e.startTime)
+      }).observe({ type: 'paint', buffered: true })
+      new PerformanceObserver((l) => {
+        const es = l.getEntries()
+        if (es.length) out.lcp = Math.round(es[es.length - 1].startTime)
+      }).observe({ type: 'largest-contentful-paint', buffered: true })
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries()) if (!e.hadRecentInput) out.cls += e.value
+      }).observe({ type: 'layout-shift', buffered: true })
+      setTimeout(() => resolve(out), 3500)
+    })
+
+  for (const [label, width] of [['desktop', 1280], ['mobile', 375]]) {
+    const p = await browser.newPage({ viewport: { width, height: 900 } })
+    const consoleErrors = []
+    p.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()))
+    p.on('pageerror', (err) => consoleErrors.push(String(err)))
+
+    const res = await p.goto(PROD + '/', { waitUntil: 'networkidle', timeout: 30000 }).catch(() => null)
+    assert(res && res.ok(), `[prod-${label}] 首页 HTTP 200`)
+
+    if (expectedCommit) {
+      const footer = (await p.locator('.footer__commit').textContent().catch(() => '')) ?? ''
+      assert(footer.includes(expectedCommit), `[prod-${label}] 部署新鲜度：footer commit=${footer.trim() || '?'} 含本地 HEAD ${expectedCommit}`)
+    }
+
+    const vitals = await p.evaluate(collectVitals)
+    // 滚动触发晚发布局偏移（字体/懒资源），再读一次累计 CLS
+    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await p.waitForTimeout(1200)
+    const clsAfterScroll = await p.evaluate(
+      () =>
+        new Promise((resolve) => {
+          let cls = 0
+          new PerformanceObserver((l) => {
+            for (const e of l.getEntries()) if (!e.hadRecentInput) cls += e.value
+          }).observe({ type: 'layout-shift', buffered: true })
+          setTimeout(() => resolve(cls), 300)
+        }),
+    )
+    const cls = Math.max(vitals.cls, clsAfterScroll)
+    console.log(`  [prod-${label}] TTFB ${vitals.ttfb}ms · FCP ${vitals.fcp}ms · LCP ${vitals.lcp}ms · CLS ${cls.toFixed(4)}`)
+    assert(vitals.lcp > 0 && vitals.lcp < 2500, `[prod-${label}] LCP ${vitals.lcp}ms < 2500ms`)
+    assert(cls < 0.1, `[prod-${label}] CLS ${cls.toFixed(4)} < 0.1（V-1 验证）`)
+    assert(vitals.fcp > 0 && vitals.fcp < 1800, `[prod-${label}] FCP ${vitals.fcp}ms < 1800ms`)
+    if (label === 'mobile') prodVitals = { ...vitals, cls }
+
+    // 全路由可达 + 移动端溢出
+    for (const route of ROUTES) {
+      const r = await p.goto(PROD + route.path, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => null)
+      assert(r && r.ok(), `[prod-${label}] ${route.path} HTTP 200`)
+      if (route.h1) {
+        const h1 = await p.locator('h1').first().isVisible().catch(() => false)
+        assert(h1, `[prod-${label}] ${route.path} h1 可见`)
+      }
+      const overflow = await p.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      assert(overflow <= 1, `[prod-${label}] ${route.path} 无横向溢出（Δ=${overflow}px）`)
+    }
+    assert(consoleErrors.length === 0, `[prod-${label}] 零控制台错误（${consoleErrors.slice(0, 2).join(' | ').slice(0, 200)}）`)
+
+    if (label === 'mobile') {
+      await p.goto(PROD + '/', { waitUntil: 'networkidle' }).catch(() => {})
+      await p.screenshot({ path: path.join(SHOT_DIR, 'prod-home-375.png'), fullPage: false })
+    }
+    await p.close()
+  }
+
+  // 静态资产：og-image / robots / sitemap
+  // 用页面导航通路检查（context.request 直连会被部分本机代理拦截，导航通路已被上方断言证明可用）
+  const req = await browser.newPage()
+  for (const [assetPath, type] of [['/og-image.png', 'image'], ['/robots.txt', 'text'], ['/sitemap.xml', 'xml']]) {
+    const r = await req.goto(PROD + assetPath, { timeout: 20000 }).catch(() => null)
+    const ct = r?.headers()['content-type'] ?? ''
+    assert(r && r.ok() && ct.includes(type), `[prod] ${assetPath} 200 且 content-type 含 ${type}（实际 ${ct || '无响应'}）`)
+  }
+  await req.goto(PROD + '/', { waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => {})
+  const ogMeta = await req
+    .evaluate(() => document.querySelector('meta[property="og:image"]')?.getAttribute('content') ?? '')
+    .catch(() => '')
+  assert(ogMeta.includes('og-image.png'), `[prod] 首页 og:image meta 指向 og-image.png（实际 ${ogMeta || '缺失'}）`)
+  await req.close()
+} else if (failed === 0) {
+  console.log('[gate] 5/5 生产环境观测 — 跳过（无 test-results/.prod-observe 标志文件）')
+}
+
 await browser.close()
 
 /* ========== 4. 汇总 ========== */
+if (prodVitals) console.log(`[gate] 生产移动端要点：LCP ${prodVitals.lcp}ms · CLS ${prodVitals.cls.toFixed(4)}`)
 report()
 
 function report() {

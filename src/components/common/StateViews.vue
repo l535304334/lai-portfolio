@@ -107,7 +107,7 @@ const emit = defineEmits<{
   margin: 0;
 }
 
-/* Error 重试按钮 — Amber 品牌时刻 */
+/* Error 重试按钮 — Ink 主按钮语言（v4：Amber 不做按钮填充） */
 .state__retry {
   display: inline-flex;
   align-items: center;
@@ -115,9 +115,9 @@ const emit = defineEmits<{
   padding: var(--space-2) var(--space-4);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-on-accent);
-  background-color: var(--color-accent);
-  border: 1px solid var(--color-accent);
+  color: var(--color-on-ink);
+  background-color: var(--color-ink);
+  border: 1px solid var(--color-ink);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
@@ -126,7 +126,7 @@ const emit = defineEmits<{
 }
 
 .state__retry:hover {
-  background-color: var(--color-accent-strong);
+  background-color: var(--color-ink-hover);
   transform: translateY(-1px);
 }
 

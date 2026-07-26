@@ -1,17 +1,23 @@
 /**
- * 设计令牌 — Editorial Engineering（UI Redesign v5）
+ * 设计令牌 — «Dossier · 工程档案»（Portfolio v4.0.0）
  *
- * 设计语言：编辑级工程感 — 纯黑纯白两极 + alpha 层级 + 编辑级排版 + 单一强调色
+ * 设计哲学：Claim less, prove more.（少主张，多证据。）
  * 本文件是全站视觉的唯一权威来源（SSOT）。
+ * 权威规范：Portfolio_vNext_DESIGN_PROPOSAL.md（Part B）
  *
- * 7 条硬规则：
+ * 8 条硬规则：
  * 1. 画布两极：纯黑 #000 / 纯白 #fff，surface 用实色分层，禁止装饰渐变
  * 2. 层级三要素：alpha 文字（100/65/40%）、字重（≤600）、字号 — 禁止用发光建立层级
- * 3. 强调色纪律：Amber 是语义色（链接 / CTA / 关键数字 / 当前态），每页 ≤2 处装饰性使用
+ * 3. 强调色纪律：Amber 是"考官的记号笔"——accent（交互文本，对比达标）与
+ *    accent-mark（非文本记号：rail 节点/下划线/高亮数字）双档；每页装饰性 ≤2 处，
+ *    每屏高亮数字 ≤1 个；Amber 永不做大面积填充（主按钮用 ink 墨色）
  * 4. 深度来自发丝边 + 实色层叠 + 极轻外阴影；禁止玻璃拟态 / 光斑 / 极光 / 噪点
  * 5. 圆角即品牌：2/4/6/8 工业精密，全站统一
- * 6. 动效一个体系：reveal 入场 + fade 页面切换 + ≤2px 微交互；装饰性动效禁止
- * 7. 每个 token 必须被引用，未引用即删除（本文件不放"以后可能用到"的定义）
+ * 6. 动效是确认不是表演：reveal 入场 + fade 切页 + ≤2px 微交互 + 2 个签名时刻
+ *    （轨迹绘制 / 记号笔划线）；其余装饰性动效禁止
+ * 7. CJK 排版规则：正文 prose 行高 1.75；负字距只施加于拉丁/数字显示层，
+ *    中文显示层 ≥ -0.02em，正文 0；指标数字启用 tabular-nums
+ * 8. 每个 token 必须被引用，未引用即删除（本文件不放"以后可能用到"的定义）
  */
 
 :root {
@@ -29,11 +35,18 @@
   --color-text-secondary: rgba(10, 10, 10, 0.65);
   --color-text-muted: rgba(10, 10, 10, 0.40);
 
-  /* 强调色 — Amber，语义用法（规则 3） */
-  --color-accent: #d97706;
-  --color-accent-strong: #b45309;
+  /* 强调色 — Amber 双档（规则 3）
+   * accent：交互文本（链接/eyebrow/可点文字），对白底 6.3:1，AA 达标
+   * accent-mark：非文本记号（rail 节点/下划线/高亮数字/状态点），保留品牌明度 */
+  --color-accent: #b45309;
+  --color-accent-strong: #92400e;
+  --color-accent-mark: #d97706;
   --color-accent-light: rgba(217, 119, 6, 0.08); /* 仅作 hover/选中背景 */
-  --color-on-accent: #ffffff;
+
+  /* 墨色 — 主按钮填充（Amber 退居记号，实心按钮用画布对极色） */
+  --color-ink: #0a0a0a;
+  --color-ink-hover: #262626;
+  --color-on-ink: #ffffff;
 
   /* 辅助色 — Slate Blue（Interview 分类） */
   --color-accent-secondary: #475569;
@@ -62,27 +75,28 @@
   --text-3xl: 2rem;          /* 32px — h2 */
   --text-4xl: 2.5rem;        /* 40px — h1 */
   --text-5xl: 3rem;          /* 48px */
-  --text-hero: 5rem;         /* 80px — Hero title ≥1280px */
+  --text-hero: clamp(2.75rem, 1.75rem + 3.5vw, 4.5rem); /* 44→72px 流体 — Hero title */
 
   /* 字重 — ≤600（规则 2） */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
-  /* 字距 — 大字负字距，eyebrow 正字距 */
-  --tracking-hero: -0.04em;
-  --tracking-display: -0.03em;
-  --tracking-heading: -0.02em;
+  /* 字距 — 负字距只施加于拉丁/数字为主的显示层；CJK 显示层上限 -0.02em（规则 7） */
+  --tracking-hero: -0.025em;
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.015em;
   --tracking-body: -0.01em;
   --tracking-caption: 0;
   --tracking-micro: 0.04em;
   --tracking-mono: 0;
 
-  /* 行高 */
-  --leading-hero: 1.05;
-  --leading-heading: 1.15;
+  /* 行高 — prose 为 CJK 长文阅读档（规则 7） */
+  --leading-hero: 1.1;
+  --leading-heading: 1.2;
   --leading-snug: 1.3;
   --leading-normal: 1.6;
+  --leading-prose: 1.75;
   --leading-code: 1.5;
 
   /* ===== Spacing — 4px 基线 ===== */
@@ -128,6 +142,7 @@
   --duration-fast: 150ms;
   --duration-normal: 250ms;
   --duration-reveal: 500ms;
+  --duration-draw: 600ms; /* 签名动效：轨迹绘制 / 记号笔划线 */
   --duration-slow: 800ms; /* 页面级入场上限 */
 
   /* Motion — Stagger */
@@ -139,7 +154,7 @@
   --content-max-width: 720px;   /* 阅读宽度 */
   --layout-max-width: 1200px;
   --nav-height: 4rem;
-  --section-padding-y: var(--space-20);
+  --section-padding-y: clamp(4.5rem, 3.5rem + 3vw, 7rem); /* 区块间距流体化 */
   --hero-padding-y: var(--space-32);
 
   /* 响应式断点（文档注释 — CSS 变量不能用于媒体查询，各组件硬编码）：
@@ -155,7 +170,7 @@
   --grid-pattern-color: rgba(0, 0, 0, 0.025);
 
   /* ===== Interview 分类色 ===== */
-  --color-interview-jiangnan: var(--color-accent);
+  --color-interview-jiangnan: var(--color-accent-mark);
   --color-interview-love: var(--color-accent-secondary);
   --color-interview-exam: #0d9488;
   --color-interview-general: #64748b;
@@ -175,8 +190,12 @@
 
   --color-accent: #f59e0b;
   --color-accent-strong: #fbbf24;
+  --color-accent-mark: #f59e0b;
   --color-accent-light: rgba(245, 158, 11, 0.12);
-  --color-on-accent: #000000;
+
+  --color-ink: #fafafa;
+  --color-ink-hover: #e5e5e5;
+  --color-on-ink: #0a0a0a;
 
   --color-accent-secondary: #cbd5e1;
 

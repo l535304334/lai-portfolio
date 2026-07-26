@@ -3,7 +3,7 @@
  * Skeleton — 骨架屏占位组件
  *
  * 来源：Portfolio Design Review Phase 9 — Interaction System
- * 规范：骨架块匹配页面真实布局 · shimmer 1.5s linear infinite · 最小 300ms
+ * 规范：骨架块匹配页面真实布局 · 扫光 1.5s linear infinite · 最小 300ms
  *
  * 用法：<Skeleton variant="text" /> / <Skeleton variant="card" /> / <Skeleton variant="title" />
  */
@@ -52,7 +52,7 @@ withDefaults(defineProps<Props>(), {
   overflow: hidden;
 }
 
-/* shimmer 扫光 — 从左到右扫过 */
+/* 加载扫光（功能性状态反馈，非装饰动效）— 从左到右扫过 */
 @media (prefers-reduced-motion: no-preference) {
   .skeleton::after {
     content: '';
@@ -65,11 +65,11 @@ withDefaults(defineProps<Props>(), {
       transparent 100%
     );
     background-size: 200% 100%;
-    animation: skeleton-shimmer 1.5s linear infinite;
+    animation: skeleton-sweep 1.5s linear infinite;
   }
 }
 
-@keyframes skeleton-shimmer {
+@keyframes skeleton-sweep {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }

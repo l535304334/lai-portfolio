@@ -1,12 +1,13 @@
 /**
- * 全局样式 — Editorial Engineering（UI Redesign v5）
+ * 全局样式 — «Dossier · 工程档案»（Portfolio v4.0.0）
  *
  * 仅放真正全局的样式：reset / 排版基底 / 页面工具类 / 组件规范类 / 页面过渡
  * 组件特定样式用 <style scoped>
  *
- * 设计纪律（与 tokens.css 头注释 7 条硬规则一致）：
+ * 设计纪律（与 tokens.css 头注释 8 条硬规则一致）：
  * - 本文件不含任何装饰性背景层（无噪点 / 光斑 / 极光 / 玻璃）
  * - 层级靠 alpha + 字重 + 字号，不靠发光
+ * - 主按钮为 ink 墨色实心；Amber 只做记号（链接 / 当前态 / 高亮）
  */
 
 *,
@@ -109,6 +110,7 @@ img, svg {
 .mono {
   font-family: var(--font-mono);
   letter-spacing: var(--tracking-mono);
+  font-variant-numeric: tabular-nums; /* 指标数字列对齐（规则 7） */
 }
 
 .sr-only {
@@ -121,6 +123,26 @@ img, svg {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* 跳转链接 — 键盘用户第一个 Tab 即达正文（a11y） */
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 200;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+  transform: translateY(calc(-100% - var(--space-4)));
+  transition: transform var(--transition-fast) var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  color: var(--color-on-ink);
 }
 
 /* 锚点偏移：避免 sticky nav 遮盖目标 section */
@@ -167,15 +189,10 @@ section[id] {
   max-width: 36rem;
 }
 
-.page__hint {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  margin-top: var(--space-8);
-}
-
 /* ===== 组件规范类（全站统一，页面不得各自重写） ===== */
 
-/* 按钮 — primary 实心 / ghost 描边 */
+/* 按钮 — primary 墨色实心（Ink）/ ghost 描边
+ * Amber 永不做按钮填充：对比度达标（AA）且气质更"档案"而非"营销" */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -192,13 +209,13 @@ section[id] {
 }
 
 .btn--primary {
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
+  background-color: var(--color-ink);
+  color: var(--color-on-ink);
 }
 
 .btn--primary:hover {
-  background-color: var(--color-accent-strong);
-  color: var(--color-on-accent);
+  background-color: var(--color-ink-hover);
+  color: var(--color-on-ink);
 }
 
 .btn--ghost {
@@ -254,6 +271,103 @@ section[id] {
   background-color: var(--color-surface-elevated);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+}
+
+/* 键位帽 — 快捷键提示（⌘K / esc） */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-mono);
+  color: var(--color-text-muted);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* 图版 — 档案图版系统（截图 / 图表统一进发丝框 + mono 图注）
+ * 用法：<figure class="figure"><img|slot><figcaption class="figure__caption">fig. 01 · 说明</figcaption></figure> */
+.figure {
+  margin: 0;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.figure__body {
+  display: block;
+  width: 100%;
+}
+
+.figure__caption {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  letter-spacing: var(--tracking-mono);
+}
+
+.figure__index {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-medium);
+  flex-shrink: 0;
+}
+
+/* 指标对 — tabular 数字 + muted 标签（证据条 / 指标卡通用文字规格） */
+.metric__value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+}
+
+.metric__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  letter-spacing: var(--tracking-body);
+}
+
+/* 证据链 chip — 能力主张 → 项目证据跳转（mono 箭头 + 目标名） */
+.evidence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-mono);
+  color: var(--color-text-secondary);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background-color: transparent;
+  transition:
+    color var(--transition-fast) var(--ease-in-out),
+    border-color var(--transition-fast) var(--ease-in-out);
+}
+
+.evidence::before {
+  content: '→';
+  color: var(--color-accent);
+  font-weight: var(--font-weight-medium);
+}
+
+.evidence:hover,
+.evidence:focus-visible {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
 }
 
 /* 网格底纹 — 全站仅 Hero / Footer 两处使用 */
@@ -333,8 +447,7 @@ section[id] {
     transform: none;
   }
 
-  .link-underline::after,
-  .card-accent::before {
+  .link-underline::after {
     transition: none;
   }
 }

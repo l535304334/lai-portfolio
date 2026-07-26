@@ -1,14 +1,13 @@
 <script setup lang="ts">
 /**
- * LogoMark — 品牌符号「光斑字母 L」
+ * LogoMark — 品牌符号「L · 轨迹节点」（Dossier v4）
  *
- * 来源：Portfolio Design Review Phase 0 — logo-mark.html 候选 C
- * 规范：Portfolio Design Review Phase 8 — Brand System 全站复用
+ * 定义：墨色圆形容器 + on-ink 字母 L + 右下角一枚 Amber 节点。
+ * 节点与全站"轨迹线"母题（R1）同构 —— Logo 即轨迹上的一个点。
+ * v4 变更：删除 v4-era「光斑」概念（与反发光纪律冲突），改为实色节点。
  *
  * 触点规格：
- * - nav: 36px 圆形 + Amber 光斑 + 白色 L 字母
- * - footer: 28px 版本
- * - favicon: 16px 极简版，纯 Amber 圆点 + L 剪影
+ * - nav: 32px / footer: 28px / favicon: 16px（public/favicon.svg 同构实现）
  */
 import { computed } from 'vue'
 
@@ -22,11 +21,11 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'nav',
 })
 
-// 尺寸映射 — 容器直径 / 字母字号
-const sizeConfig: Record<LogoSize, { container: number; fontSize: number }> = {
-  nav: { container: 36, fontSize: 22 },
-  footer: { container: 28, fontSize: 16 },
-  favicon: { container: 16, fontSize: 10 },
+// 尺寸映射 — 容器直径 / 字母字号 / 节点直径
+const sizeConfig: Record<LogoSize, { container: number; fontSize: number; node: number }> = {
+  nav: { container: 32, fontSize: 18, node: 8 },
+  footer: { container: 28, fontSize: 16, node: 7 },
+  favicon: { container: 16, fontSize: 10, node: 5 },
 }
 
 const config = computed(() => sizeConfig[props.size])
@@ -39,19 +38,18 @@ const config = computed(() => sizeConfig[props.size])
     :style="{
       '--logo-size': `${config.container}px`,
       '--logo-font-size': `${config.fontSize}px`,
+      '--logo-node-size': `${config.node}px`,
     }"
     aria-label="赖睿轩"
     role="img"
   >
-    <span class="logo-mark__spot" aria-hidden="true"></span>
     <span class="logo-mark__letter">L</span>
+    <span class="logo-mark__node" aria-hidden="true"></span>
   </span>
 </template>
 
 <style scoped>
-/* 光斑字母 L — 圆形容器 + Amber 光斑 + L 字母
- * 匹配画布原型 logo-mark.html 候选 C 的实现方式
- * 深色底（foreground 反转）增强 Amber 对比度 */
+/* 墨色圆 + 轨迹节点 — 与主按钮同为 ink 语言，节点用 accent-mark */
 .logo-mark {
   position: relative;
   display: inline-flex;
@@ -60,32 +58,30 @@ const config = computed(() => sizeConfig[props.size])
   width: var(--logo-size);
   height: var(--logo-size);
   border-radius: 50%;
-  background-color: var(--color-text-primary);
+  background-color: var(--color-ink);
   flex-shrink: 0;
 }
 
-/* Amber 光斑层 — 半透明圆形背景，增强光斑浓度 */
-.logo-mark__spot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 70%;
-  height: 70%;
-  border-radius: 50%;
-  background-color: var(--color-accent-light);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-/* L 字母 — 白色（light 模式）/ 黑色（dark 模式，on-accent 反转） */
 .logo-mark__letter {
-  position: relative;
-  z-index: 1;
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: var(--logo-font-size);
   font-weight: var(--font-weight-medium);
-  color: var(--color-bg);
+  color: var(--color-on-ink);
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: 0;
+  /* 视觉居中微调：mono 大写 L 重心偏左下 */
+  transform: translateX(1px);
+}
+
+/* 轨迹节点 — 圆边右下角，带画布色描边（与背景分离） */
+.logo-mark__node {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: var(--logo-node-size);
+  height: var(--logo-node-size);
+  border-radius: 50%;
+  background-color: var(--color-accent-mark);
+  box-shadow: 0 0 0 2px var(--color-bg);
 }
 </style>

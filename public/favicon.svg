@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#d97706" />
+  <!-- Dossier v4 品牌标：墨色圆 + L + 右下 Amber 轨迹节点（与 LogoMark.vue 同构） -->
+  <circle cx="16" cy="16" r="15" fill="#0a0a0a" />
   <text
-    x="50%"
-    y="50%"
-    font-family="JetBrains Mono, Consolas, monospace"
-    font-size="18"
-    font-weight="600"
+    x="17"
+    y="16.5"
+    font-family="Geist Mono, JetBrains Mono, Consolas, monospace"
+    font-size="17"
+    font-weight="500"
     fill="#ffffff"
     text-anchor="middle"
     dominant-baseline="central"
   >L</text>
+  <circle cx="26.5" cy="26.5" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5" />
 </svg>

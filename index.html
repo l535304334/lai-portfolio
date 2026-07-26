@@ -35,8 +35,22 @@
       })()
     </script>
 
-    <!-- 字体：Geist Sans / Geist Mono 自托管 woff2（src/styles/fonts.css）
-         不加载第三方字体 CDN — 零额外请求、零字体 CLS -->
+    <!-- 字体：Geist Sans / Geist Mono 自托管 woff2（public/fonts + src/styles/fonts.css）
+         不加载第三方字体 CDN；preload 两个关键字重消除 Footer 字体 CLS（v3.5 P2-1 债务修复） -->
+    <link
+      rel="preload"
+      href="/fonts/geist-sans-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/geist-mono-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
 
     <!-- Open Graph -->
     <meta property="og:title" content="软件工程学生 · 技术成长档案" />
@@ -48,6 +62,9 @@
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:url" content="https://lai-portfolio-xi.vercel.app/" />
     <meta property="og:site_name" content="赖睿轩 · 技术成长档案" />
+    <meta property="og:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
     <!-- Twitter Card (RC7 SEO 增量) -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -56,6 +73,7 @@
       name="twitter:description"
       content="三个完整项目，从需求分析到分布式调度的工程实践记录与技术成长。"
     />
+    <meta name="twitter:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
   </head>
   <body>
     <div id="app"></div>

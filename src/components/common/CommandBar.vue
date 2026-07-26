@@ -11,6 +11,7 @@
 import { computed, onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, CornerDownLeft, ArrowUp, ArrowDown } from 'lucide-vue-next'
+import { useCommandBar } from '@/composables/useCommandBar'
 
 interface CommandItem {
   label: string
@@ -20,7 +21,8 @@ interface CommandItem {
 
 const router = useRouter()
 
-const isOpen = ref(false)
+// v4: 开合状态提升为模块级单例（NavBar 键位帽按钮共享），见 useCommandBar.ts
+const { isOpen, close: closeBar, toggle: toggleBar } = useCommandBar()
 const query = ref('')
 const selectedIndex = ref(0)
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -45,20 +47,20 @@ const filteredCommands = computed(() => {
   return commands.filter((c) => c.label.toLowerCase().includes(q) || c.path.toLowerCase().includes(q))
 })
 
-// 打开命令栏
-function open() {
-  isOpen.value = true
-  query.value = ''
-  selectedIndex.value = 0
-  nextTick(() => inputRef.value?.focus())
-}
-
 // 关闭命令栏
 function close() {
-  isOpen.value = false
+  closeBar()
+}
+
+// 开合副作用统一由状态驱动（无论键盘还是 NavBar 按钮触发）：
+// 打开 → 重置并聚焦输入框；关闭 → 重置
+watch(isOpen, (open) => {
   query.value = ''
   selectedIndex.value = 0
-}
+  if (open) {
+    nextTick(() => inputRef.value?.focus())
+  }
+})
 
 // 执行选中命令
 function execute(item: CommandItem) {
@@ -102,7 +104,7 @@ function onGlobalKeyDown(e: KeyboardEvent) {
   // ⌘K (macOS) / Ctrl+K (Windows/Linux)
   if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
     e.preventDefault()
-    isOpen.value ? close() : open()
+    toggleBar()
   }
 }
 
@@ -146,7 +148,7 @@ onUnmounted(() => {
               aria-label="搜索命令"
               @keydown="onKeyDown"
             />
-            <kbd class="cmdbar__kbd">⌘K</kbd>
+            <kbd class="kbd cmdbar__kbd">⌘K</kbd>
           </div>
 
           <!-- 结果列表 -->
@@ -287,7 +289,7 @@ onUnmounted(() => {
 
 .cmdbar__item--active {
   background-color: var(--color-accent-light);
-  border-left-color: var(--color-accent);
+  border-left-color: var(--color-accent-mark);
 }
 
 .cmdbar__item-label {

@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { Menu, X } from 'lucide-vue-next'
+import { Menu, X, Command } from 'lucide-vue-next'
 import ThemeToggle from './ThemeToggle.vue'
 import LogoMark from './LogoMark.vue'
+import { useCommandBar } from '@/composables/useCommandBar'
+
+// v4: ⌘K 可发现性入口 — 键位帽按钮唤起 CommandBar
+const { open: openCommandBar } = useCommandBar()
+const isMac =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 interface NavLink {
   label: string
@@ -85,6 +91,16 @@ onUnmounted(() => {
       </nav>
 
       <div class="nav__actions">
+        <button
+          type="button"
+          class="nav__cmdk"
+          aria-label="打开命令栏（快捷键 Ctrl K 或 ⌘K）"
+          @click="openCommandBar"
+        >
+          <Command v-if="isMac" :size="12" :stroke-width="2" aria-hidden="true" />
+          <span v-else class="nav__cmdk-text">Ctrl</span>
+          <span class="nav__cmdk-text">K</span>
+        </button>
         <ThemeToggle />
         <button
           type="button"
@@ -193,7 +209,7 @@ onUnmounted(() => {
   right: 0;
   bottom: -2px;
   height: 2px;
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
   transform: scaleX(0);
   transform-origin: left center;
   opacity: 1;
@@ -244,6 +260,41 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* ⌘K 键位帽入口 — 桌面可见，让命令栏可被发现 */
+.nav__cmdk {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  padding: 4px var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-mono);
+  color: var(--color-text-muted);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  line-height: 1.4;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.nav__cmdk:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+.nav__cmdk-text {
+  font-size: var(--text-xs);
+}
+
+@media (min-width: 768px) {
+  .nav__cmdk {
+    display: inline-flex;
+  }
 }
 
 .nav__hamburger {

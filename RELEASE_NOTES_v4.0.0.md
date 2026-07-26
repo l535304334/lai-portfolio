@@ -110,4 +110,4 @@ npm test
 - 视觉改动先读 tokens.css 头部 8 条硬规则；违反 = 门禁失败（release-gate-v4 会扫源码）
 - 新内容形态一律走"frontmatter 可选字段 + fallback"，虚拟模块契约不破坏
 - `master` 未 push —— v4 系列 commit 在本地，push 与 Vercel 上线由仓库所有者执行
-- 历史文档（Portfolio_v3.5_\*、UI_REDESIGN_\*、DEVELOPMENT_HISTORY、phase-\*.mjs、release-gate-task-005.mjs）保留供溯源，不再具有裁决权
+- 历史文档已归档至 [docs/archive/](docs/archive/)（v3.5 三件套 / 开发史 / v4 探索期审计 / 品牌原型），不再具有裁决权；v3.5 的 phase-\*.mjs 与旧门禁已从工作区删除（Git 历史可溯）

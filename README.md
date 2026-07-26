@@ -96,10 +96,11 @@ npm run og
 │   ├── fonts/                        # Geist woff2 自托管（稳定 URL 供 preload）
 │   ├── favicon.svg                   # 品牌标（墨圆 L + Amber 轨迹节点）
 │   └── og-image.png                  # 分享图（generate-og-image.mjs 生成）
-├── docs/                             # 架构确认文档 + 历史归档
+├── docs/                             # 操作手册（开发/内容/设计/部署/维护）+ assets + 历史归档
 ├── Portfolio_vNext_DESIGN_PROPOSAL.md # ★ v4 设计权威（审计 + 方案）
 ├── CHANGELOG.md                      # 版本变更记录
 ├── RELEASE_NOTES_v4.0.0.md           # v4.0.0 发布说明
+├── LICENSE / CONTRIBUTING.md         # 许可（保留所有权利）/ 协作说明
 ├── release-gate-v4.mjs               # ★ 发布门禁
 └── generate-og-image.mjs             # OG 图生成器
 ```
@@ -110,14 +111,14 @@ npm run og
 
 | 文档 | 作用 |
 |---|---|
-| [HANDOFF.md](HANDOFF.md) | 项目入口 — 概览 + 接手指南（SNAPSHOT 已更新至 v4.0.0） |
-| [Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md) | **v4 设计权威** — 审计 + Dossier 设计系统 + 页面方案 |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | 系统架构（§8 设计系统章节已同步 v4） |
-| [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
-| [RELEASE_NOTES_v4.0.0.md](RELEASE_NOTES_v4.0.0.md) | v4.0.0 发布说明与验收报告 |
-| [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) | 技术债（v3.5 的 P2 债务处置状态见文内） |
-| [AI_RULES.md](AI_RULES.md) | AI 协作约束 |
-| docs/archive/ + Portfolio_v3.5_\*.md + UI_REDESIGN_\*.md | 历史归档（v3.5 与 v4 探索期文档，仅供溯源） |
+| [HANDOFF.md](HANDOFF.md) | **接手入口** — 快照 + 十分钟上手路径 + 三条红线 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 系统架构 SSOT（内容管线 / 路由 / 状态 / 设计系统 / ADR） |
+| [Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md) | v4 设计权威 — 审计 + «Dossier» 设计系统 + 页面方案 |
+| [docs/](docs/README.md) | 操作手册族：[开发](docs/development.md) · [内容模型](docs/content-model.md) · [设计系统](docs/design-system.md) · [部署](docs/deployment.md) · [维护/FAQ](docs/maintenance.md) |
+| [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES_v4.0.0.md](RELEASE_NOTES_v4.0.0.md) | 版本记录 / 发布说明与验收 |
+| [AI_RULES.md](AI_RULES.md) · [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) · [ROADMAP.md](ROADMAP.md) | 协作约束 / 债务台账 / 规划 |
+| [LICENSE](LICENSE) · [CONTRIBUTING.md](CONTRIBUTING.md) | 保留所有权利（源可见）/ 协作说明 |
+| [docs/archive/](docs/archive/) | 历史归档：v3.5 SSOT 与 LOCKED 文档 · v4 探索期审计 · 品牌原型（仅供溯源） |
 
 ---
 

@@ -39,11 +39,18 @@
 - 项目详情页与面试卡片的破损渲染（v4-era 组件消费 7 个已删除的 CSS 变量，声明整条静默失效）
 - v3.5 P2-1（Footer 字体 CLS）与 P2-2（Amber 按钮对比度）两项遗留债务
 
+### Docs（v4.0.0 文档体系重构）
+
+- 新建手册族 `docs/`（development / content-model / design-system / deployment / maintenance）+ LICENSE + CONTRIBUTING
+- 重写 ARCHITECTURE（v4 唯一真相 + ADR 摘要）/ HANDOFF（精简接手卡）/ ROADMAP / TECHNICAL_DEBT / AI_RULES §5-§7
+- 归档 v3.5 SSOT 与 LOCKED 三件套、v4 探索期审计五篇、brand-foundation 原型至 `docs/archive/`
+- 删除 10 个编号目录 stub、12 个 v3.5 phase 验证脚本与旧门禁 release-gate-task-005.mjs（Git 历史可溯）
+
 ---
 
 ## [3.5.0] — 2026-07-18
 
-Developer Academic 风格最终版（Phase 0-7）：Hero 代码卡、成长时间线、结构化简历/技能/关于页、Git 时间戳注入、SEO 基础。详见 `DEVELOPMENT_HISTORY.md` 与 `docs/archive/v3.5-history/`。
+Developer Academic 风格最终版（Phase 0-7）：Hero 代码卡、成长时间线、结构化简历/技能/关于页、Git 时间戳注入、SEO 基础。详见 `docs/archive/v3.5-docs/DEVELOPMENT_HISTORY.md` 与 `docs/archive/v3.5-history/`。
 
 ## [3.0.0] — 2026-07-17
 

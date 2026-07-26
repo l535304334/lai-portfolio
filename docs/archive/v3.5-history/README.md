@@ -4,7 +4,9 @@
 >
 > 这些文档记录了项目从 v3.0.0 到 v3.5.0 的完整演进过程，仅供追溯历史决策、Review 记录、Phase 报告时参考。
 >
-> ⚠️ **本目录内所有文档属于历史资料，不再维护。** 当前权威文档以项目根目录的 SSOT 文档为准（HANDOFF.md / ARCHITECTURE.md / PROJECT_STATUS.md / DEVELOPMENT_HISTORY.md / ROADMAP.md / TECHNICAL_DEBT.md / AI_RULES.md）。
+> ⚠️ **本目录内所有文档属于历史资料，不再维护。** 当前权威入口见仓库根 [README.md](../../../README.md)。
+> （2026-07-26 注：本索引正文中指向根目录 PROJECT_STATUS / DEVELOPMENT_HISTORY 的相对链接已随 v4 文档重构失效，
+> 这两份文件现位于 [../v3.5-docs/](../v3.5-docs/)。索引正文保持原样不再修订。）
 
 ---
 

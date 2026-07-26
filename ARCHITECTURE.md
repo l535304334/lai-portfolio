@@ -1,812 +1,215 @@
-# Architecture（系统架构）
+# Architecture — Portfolio v4.0.0 «Dossier»
 
-> **本文件是项目系统架构的唯一权威来源（SSOT）。**
-> 涵盖：前端架构 / 数据流 / 组件关系 / 页面职责 / 设计系统 / 重要设计原则 / 关键文件说明。
+> **本文件是系统架构的唯一权威来源（SSOT），以当前代码为唯一事实。**
+> 视觉系统权威：[src/styles/tokens.css](src/styles/tokens.css)（8 条硬规则）+ [Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md)
+> 操作手册：[docs/](docs/README.md)（开发 / 内容模型 / 设计系统 / 部署 / 维护）
 >
-> 最后更新：2026-07-18
-> 当前版本：v3.5.0（已发布，维护模式）
+> 最后同步：2026-07-26（v4.0.0）
 
 ---
 
 ## 1. 架构总览
 
-### 1.1 一句话架构
-
-**纯前端 SPA（Vue 3 + TypeScript + Vite），采用 Markdown SSOT 模式**：所有内容数据以 `src/content/*.md` 为唯一数据源，构建时通过自定义 Vite 插件解析为 8 个虚拟模块，运行时 bundle 零 Markdown 解析开销。
-
-### 1.2 关键架构特征
-
-| 特征 | 实现 | 价值 |
-|---|---|---|
-| **纯前端** | Vue 3 SPA，无后端、无数据库、无 API | 部署简单（Vercel 静态托管），零服务器成本 |
-| **Markdown SSOT** | 8 个虚拟模块在构建时解析 Markdown | 内容与代码解耦，非技术人员可维护内容 |
-| **构建时处理** | markdown-it + Shiki 仅在 build 时运行 | 运行时 bundle 极小（gzip ~42 KB） |
-| **零运行时 Markdown 解析** | 虚拟模块直接导出解析后的 JS 对象 | 首屏 LCP < 1s（线上 676ms） |
-| **设计令牌系统** | CSS Custom Properties + Dark Mode | 视觉一致性 + 主题切换零 JS |
-| **组件配额制** | 全站仅 1 个抽象组件（ArchitectureDiagram） | 杜绝过度抽象 |
-
-### 1.3 系统边界
+纯前端 SPA，**构建时内容管线**是全部架构的核心：
 
 ```mermaid
-graph TB
-    subgraph "构建时（Build Time）"
-        MD[Markdown 内容<br/>src/content/*.md]
-        VP[Vite Content Plugin<br/>src/utils/content.ts]
-        VU[Virtual Modules ×8<br/>virtual:*-content]
-        SHIKI[Shiki 代码高亮]
-        MDIT[markdown-it]
-        GM[gray-matter<br/>frontmatter 解析]
+graph LR
+    subgraph BUILD["构建时（Node）"]
+        MD["Markdown SSOT<br/>src/content/**/*.md"]
+        PLUGIN["contentPlugin<br/>src/utils/content.ts"]
+        SHIKI["markdown-it + Shiki<br/>src/utils/markdown.ts"]
+        VM["9 个虚拟模块<br/>virtual:*"]
+        MD --> PLUGIN --> VM
+        PLUGIN --> SHIKI --> PLUGIN
     end
-
-    subgraph "运行时（Runtime Bundle）"
-        VUE[Vue 3 + Vue Router]
-        COMP[Components ×16]
-        PAGES[Pages ×8]
-        CSS[CSS Tokens + Dark Mode]
-        LUCIDE[Lucide Vue ×6]
+    subgraph RUNTIME["运行时（浏览器）"]
+        APP["Vue 3 SPA<br/>8 页面 · 23 组件"]
+        CSS["Design Tokens<br/>+ data-theme 双主题"]
+        VM --> APP
+        APP --> CSS
     end
-
-    subgraph "部署（Deploy）"
-        VERCEL[Vercel SPA]
-        CDN[Edge CDN]
+    subgraph DEPLOY["部署"]
+        VERCEL["Vercel CDN<br/>SPA rewrites"]
+        APP --> VERCEL
     end
-
-    MD --> VP
-    VP --> GM
-    VP --> MDIT
-    VP --> SHIKI
-    VP --> VU
-    VU --> VUE
-    VUE --> COMP
-    VUE --> PAGES
-    VUE --> CSS
-    VUE --> LUCIDE
-    VUE --> VERCEL
-    VERCEL --> CDN
-
-    style MD fill:#fef3c7
-    style VU fill:#dbeafe
-    style VERCEL fill:#dcfce7
 ```
 
----
+**核心特征**：
+
+- 无后端、无数据库、无 API、无运行时 Markdown/高亮解析
+- 运行时依赖仅 3 个：`vue` / `vue-router` / `lucide-vue-next`
+- 内容改动 = 编辑 Markdown → HMR/构建自动重新定型
 
 ## 2. 技术栈
 
-| 层级 | 选型 | 版本 | 用途 |
-|---|---|---|---|
-| 框架 | Vue 3（`<script setup lang="ts">` + Composition API） | 3.5+ | UI 框架 |
-| 语言 | TypeScript（strict: true） | 5.6.3 | 类型安全 |
-| 构建 | Vite（含构建时内容插件） | 6.4.3 | 构建 + Dev Server |
-| 路由 | Vue Router（createWebHistory） | 4.5+ | SPA 路由 |
-| CSS | CSS Custom Properties（设计令牌系统） | — | 样式 + 主题切换 |
-| 图标 | Lucide Vue Next | 0.460+ | 仅 6 个图标（Phase 3 引入） |
-| 字体 | Inter + JetBrains Mono（Google Fonts） | — | 正文 + 等宽 |
-| Markdown 解析 | markdown-it（仅构建时） | 14.3.0 | 内容渲染 |
-| Frontmatter | gray-matter（仅构建时） | 4.0.3 | 结构化元数据 |
-| 代码高亮 | Shiki（仅构建时，深色主题不随主题切换） | 4.3.1 | 代码块高亮 |
-| E2E 测试 | Playwright | 1.48+ | 163 项断言 |
-| 部署 | Vercel（SPA rewrites，master 自动部署） | — | 静态托管 + CDN |
-
-**运行时依赖（3 项）**：`vue` / `vue-router` / `lucide-vue-next`
-**开发时依赖（9 项）**：`@types/markdown-it` / `@types/node` / `@vitejs/plugin-vue` / `gray-matter` / `markdown-it` / `playwright` / `shiki` / `typescript` / `vite` / `vue-tsc`
-
-**运行时 bundle**：1666 模块，gzip 主包 ~42.26 KB
-
-> **详细的禁止事项与替代原则见 [AI_RULES.md §4](AI_RULES.md)。**
-
----
+| 层级 | 选型 | 说明 |
+|---|---|---|
+| 框架 | Vue 3.5+（`<script setup lang="ts">` + Composition API） | 无 Options API |
+| 语言 | TypeScript 5.6，`strict` 全开（含 `noUncheckedIndexedAccess`） | 禁 `as any` / `@ts-ignore` |
+| 构建 | Vite 6 + 自定义 contentPlugin | 见 §4 |
+| 路由 | Vue Router 4（`createWebHistory`），每路由 `meta.title` + `meta.description` | afterEach 同步 `<title>` 与 description |
+| 样式 | 纯 CSS Custom Properties，零 CSS 框架 | tokens.css 为视觉 SSOT |
+| 字体 | Geist Sans（400/500/600）+ Geist Mono（400/500），自托管 `public/fonts/`，index.html preload 两个关键字重 | 中文落系统字体栈 |
+| 图标 | lucide-vue-next | 唯一图标源 |
+| Markdown | markdown-it + gray-matter（仅构建时） | `html: false`（转义），linkify + typographer |
+| 代码高亮 | Shiki `github-dark`（仅构建时，单例 highlighter） | 代码块不随主题切换 |
+| 测试门禁 | Playwright（`release-gate-v4.mjs`，`npm test`） | 见 §9 |
+| 部署 | Vercel（`vercel.json` SPA rewrites，master 自动部署） | push 由所有者手动执行 |
 
 ## 3. 目录结构
 
 ```
 个人网页/
+├── index.html                    # 防主题闪烁内联脚本 / 字体 preload / SEO+OG meta
+├── vite.config.ts                # contentPlugin + __LAST_UPDATED__/__GIT_COMMIT__ 注入
+├── release-gate-v4.mjs           # 发布门禁（npm test）
+├── generate-og-image.mjs         # OG 分享图生成器（npm run og）
 ├── src/
-│   ├── assets/
-│   │   └── projects/              # 3 个项目架构图 SVG（构建时 import.meta.glob lazy 加载）
-│   │       ├── exam-system.svg
-│   │       ├── jiangnan-travel.svg
-│   │       └── love-letter.svg
+│   ├── main.ts                   # createApp + 5 个全局样式表
+│   ├── App.vue                   # DefaultLayout + CommandBar + 主题监听
+│   ├── router/index.ts           # 8 条路由 + 标题/描述同步
+│   ├── layouts/DefaultLayout.vue # skip-link / NavBar / main / Footer / BackToTop
+│   ├── pages/                    # Home · ProjectDetail · Skills · Interview · AiPractice · Resume · About · NotFound
 │   ├── components/
-│   │   ├── common/                # 全局通用组件（4 个）
-│   │   │   ├── BackToTop.vue
-│   │   │   ├── Footer.vue
-│   │   │   ├── NavBar.vue
-│   │   │   └── ThemeToggle.vue
-│   │   ├── home/                  # 首页专用组件（4 个）
-│   │   │   ├── ContactSection.vue
-│   │   │   ├── HeroSection.vue
-│   │   │   ├── ProjectCard.vue
-│   │   │   └── TimelineSection.vue
-│   │   ├── interview/             # 面试页专用组件（2 个）
-│   │   │   ├── InterviewCategory.vue
-│   │   │   └── InterviewQuestion.vue
-│   │   └── project/               # 项目详情页专用组件（6 个）
-│   │       ├── ArchitectureDiagram.vue   # ★ 全站唯一抽象组件（v3.0.0 配额）
-│   │       ├── DecisionSection.vue       # Phase 5 重构：frontmatter.decisions 驱动
-│   │       ├── MarkdownContent.vue       # Markdown 渲染容器
-│   │       ├── MetricCard.vue            # 指标卡片
-│   │       ├── ProjectHeader.vue         # RC2.1 提取
-│   │       └── ProjectNav.vue            # 项目内导航
-│   ├── composables/               # 组合式函数（2 个）
-│   │   ├── useScrollReveal.ts     # Phase 0：Scroll Reveal 动画
-│   │   └── useTheme.ts            # 主题切换（Dark Mode）
-│   ├── content/                   # ★ Markdown SSOT 数据源（14 个文件）
-│   │   ├── ai-practice/index.md   # AI 实践页内容
-│   │   ├── decisions/             # 项目决策记录（3 个，已迁移到 projects/*.md frontmatter.decisions）
-│   │   │   ├── exam-system.md
-│   │   │   ├── jiangnan-travel.md
-│   │   │   └── love-letter.md
-│   │   ├── growth/timeline.md     # Timeline SSOT（RC1 改造）
-│   │   ├── interview/             # 面试问题（4 个分类）
-│   │   │   ├── exam-system.md
-│   │   │   ├── general.md
-│   │   │   ├── jiangnan-travel.md
-│   │   │   └── love-letter.md
-│   │   ├── personal/about.md      # About 页内容（RC3 重构为人物画像）
-│   │   ├── projects/              # 项目详情（3 个）
-│   │   │   ├── exam-system.md
-│   │   │   ├── jiangnan-travel.md
-│   │   │   └── love-letter.md
-│   │   ├── resume/index.md        # Resume 内容（含 callout）
-│   │   └── skills/index.md        # Skills 内容（RC4 重构为 categories）
-│   ├── layouts/
-│   │   └── DefaultLayout.vue      # 默认布局（NavBar + RouterView + Footer）
-│   ├── pages/                     # 路由页面（8 个）
-│   │   ├── Home.vue               # /
-│   │   ├── About.vue              # /about
-│   │   ├── AiPractice.vue         # /ai-practice
-│   │   ├── Interview.vue          # /interview
-│   │   ├── NotFound.vue           # /:pathMatch(.*)*
-│   │   ├── ProjectDetail.vue      # /projects/:slug
-│   │   ├── Resume.vue             # /resume
-│   │   └── Skills.vue             # /skills
-│   ├── router/
-│   │   └── index.ts               # 路由配置（7 条路由 + 404）
-│   ├── styles/                    # 全局样式（4 个）
-│   │   ├── code-theme.css         # Shiki 代码块主题
-│   │   ├── global.css             # 全局基础样式 + .page__header / .page__subtitle 工具类
-│   │   ├── motion.css             # Phase 0：Scroll Reveal 动画系统
-│   │   └── tokens.css             # ★ 设计令牌系统（颜色/间距/字体/阴影/圆角）
-│   ├── types/                     # TypeScript 类型定义（9 个）
-│   │   ├── ai-practice.ts
-│   │   ├── contact.ts
-│   │   ├── content.ts             # 虚拟模块类型
-│   │   ├── decision.ts            # Phase 5：方案对比类型
-│   │   ├── interview.ts
-│   │   ├── personal.ts            # RC3：PersonalFact 类型
-│   │   ├── project.ts             # RC2：status / role / architecture 字段
-│   │   ├── resume.ts              # Phase 7：callout 字段
-│   │   ├── skills.ts              # RC4：SkillCategory 类型
-│   │   └── timeline.ts            # RC1：TimelineStage 类型
-│   └── utils/
-│       ├── content.ts             # ★ Vite 内容插件 + 8 个 scan 函数（核心文件）
-│       └── markdown.ts            # markdown-it + Shiki 配置
-├── public/                        # 静态资源（不经过构建）
-│   ├── favicon.svg
-│   ├── robots.txt                 # RC7：SEO 基础
-│   └── sitemap.xml                # RC7：9 条路由
-├── docs/                          # 文档（详见 §6 关键文件）
-│   ├── 架构确认文档-v1.2.md       # ★ 最高权威文档
-│   ├── archive/v3.5-history/      # 历史归档（phase/release/task/design）
-│   └── assets/                    # 架构图源文件 + 项目截图
-├── index.html                     # SEO meta + Google Fonts preconnect
-├── package.json                   # 版本号 3.5.0 + 脚本
-├── tsconfig.json                  # TypeScript strict 配置
-├── vite.config.ts                 # ★ Vite 配置 + contentPlugin + Git Last Updated/Commit 注入
-├── vercel.json                    # Vercel SPA rewrites
-├── AI_RULES.md                    # 项目特定 AI 协作约束
-├── HANDOFF.md                     # ★ 唯一入口文档
-├── PROJECT_STATUS.md              # 当前完成情况
-├── DEVELOPMENT_HISTORY.md         # 开发历史
-├── ROADMAP.md                     # 未来规划
-├── TECHNICAL_DEBT.md              # 技术债
-└── release-gate-task-005.mjs      # ★ Playwright E2E 测试（163 项断言）
+│   │   ├── common/               # NavBar · Footer · ThemeToggle · BackToTop · CommandBar · LogoMark · Skeleton · StateViews
+│   │   ├── home/                 # HeroSection · ContactSection
+│   │   ├── project/              # ProjectHeader · ProjectCover · MetricCard · MarkdownContent · ArchitectureDiagram · DecisionSection · RetrospectiveSection · ProjectNav
+│   │   ├── interview/            # InterviewCategory · InterviewQuestion
+│   │   └── ai-practice/          # WorkflowDiagram
+│   ├── composables/              # useTheme · useScrollReveal · useCommandBar
+│   ├── content/                  # ★ Markdown SSOT（见 docs/content-model.md）
+│   ├── data/                     # architecture/（架构图结构化数据）· ai-practice/workflow.ts
+│   ├── styles/                   # tokens ★视觉SSOT · global · motion · fonts · code-theme
+│   ├── types/                    # 10 个域类型文件
+│   ├── utils/                    # content.ts ★内容管线 · markdown.ts
+│   └── env.d.ts                  # 虚拟模块类型声明 + define 常量
+├── public/                       # favicon.svg · og-image.png · fonts/ · robots.txt · sitemap.xml
+└── docs/                         # 操作手册 + assets + archive（历史归档）
 ```
 
----
+## 4. 内容管线（Markdown SSOT → 虚拟模块）
 
-## 4. 数据流（Markdown SSOT 模式）
+[src/utils/content.ts](src/utils/content.ts) 是一个 Vite 插件：扫描 `src/content/`，gray-matter 解析
+frontmatter，markdown-it + Shiki 渲染 body，以 `resolveId/load` 输出虚拟模块，并 `addWatchFile`
+接入 HMR。类型声明集中在 [src/env.d.ts](src/env.d.ts)。
 
-### 4.1 核心数据流
+### 9 个虚拟模块
 
-```mermaid
-graph LR
-    subgraph "内容层（SSOT）"
-        MD1[projects/jiangnan-travel.md<br/>frontmatter: title/status/role/<br/>architecture/decisions]
-        MD2[personal/about.md<br/>frontmatter: subtitle/facts/quote]
-        MD3[growth/timeline.md<br/>frontmatter: stages]
-        MD4[resume/index.md<br/>frontmatter: subtitle/callout]
-        MD5[skills/index.md<br/>frontmatter: subtitle/categories]
-        MD6[interview/*.md<br/>4 个分类文件]
-        MD7[ai-practice/index.md<br/>frontmatter: subtitle]
-        MD8[projects/*.md<br/>Markdown body: 正文]
-    end
-
-    subgraph "构建层（vite.config.ts + content.ts）"
-        SCAN[scanProject / scanPersonal /<br/>scanTimeline / scanResume /<br/>scanSkills / scanInterview /<br/>scanAiPractice / scanContent]
-        VIRTUAL[virtual:*-content<br/>8 个虚拟模块]
-    end
-
-    subgraph "运行层（Pages）"
-        P1[ProjectDetail.vue]
-        P2[About.vue]
-        P3[Home.vue]
-        P4[Resume.vue]
-        P5[Skills.vue]
-        P6[Interview.vue]
-        P7[AiPractice.vue]
-    end
-
-    MD1 --> SCAN
-    MD2 --> SCAN
-    MD3 --> SCAN
-    MD4 --> SCAN
-    MD5 --> SCAN
-    MD6 --> SCAN
-    MD7 --> SCAN
-    MD8 --> SCAN
-    SCAN --> VIRTUAL
-    VIRTUAL --> P1
-    VIRTUAL --> P2
-    VIRTUAL --> P3
-    VIRTUAL --> P4
-    VIRTUAL --> P5
-    VIRTUAL --> P6
-    VIRTUAL --> P7
-
-    style MD1 fill:#fef3c7
-    style VIRTUAL fill:#dbeafe
-    style SCAN fill:#dcfce7
-```
-
-### 4.2 8 个虚拟模块
-
-| # | 虚拟模块名 | 数据源 | 消费者 | 引入阶段 |
-|---|---|---|---|---|
-| 1 | `virtual:content` | `src/content/projects/*.md`（Markdown body） | ProjectDetail.vue | Task 003 |
-| 2 | `virtual:project-detail` | `src/content/projects/*.md`（frontmatter） | ProjectDetail.vue | Task 003 |
-| 3 | `virtual:interview-content` | `src/content/interview/*.md` | Interview.vue | Task 004 |
-| 4 | `virtual:ai-practice-content` | `src/content/ai-practice/index.md` | AiPractice.vue | Task 004 |
-| 5 | `virtual:skills-content` | `src/content/skills/index.md` | Skills.vue | Task 005 |
-| 6 | `virtual:personal-content` | `src/content/personal/about.md` | About.vue | Task 005 |
-| 7 | `virtual:resume-content` | `src/content/resume/index.md` | Resume.vue | Task 008 |
-| 8 | `virtual:timeline-content` | `src/content/growth/timeline.md` | Home.vue | RC1 |
-
-**虚拟模块数已定型，不再新增**（硬约束）。
-
-### 4.3 Markdown SSOT 模式详解
-
-**核心思想**：所有内容数据（项目信息、时间线、技能、面试题、简历、About 等）以 `src/content/*.md` 为**唯一数据源**，Markdown 文件的 frontmatter（YAML 元数据）+ body（Markdown 正文）在构建时被解析为 JS 对象，通过虚拟模块暴露给页面组件。
-
-**关键约束**：
-- ❌ 禁止在组件中硬编码内容数据
-- ❌ 禁止创建第二个数据源（如 JSON / TS 常量）
-- ❌ 禁止运行时解析 Markdown（必须构建时处理）
-- ✅ 内容修改只需编辑 `.md` 文件，无需改代码
-
-**示例数据流（Resume callout）**：
-```
-src/content/resume/index.md (frontmatter.callout: "后端 · 分布式 · 工程")
-  ↓ scanResume() 透传
-src/utils/content.ts → ResumeContent.callout
-  ↓ virtual:resume-content 虚拟模块
-src/pages/Resume.vue (template + scoped CSS)
-```
-
----
-
-## 5. 组件关系
-
-### 5.1 组件分类
-
-```mermaid
-graph TB
-    subgraph "Layout"
-        DL[DefaultLayout.vue]
-        NB[NavBar.vue]
-        FT[Footer.vue]
-        TT[ThemeToggle.vue]
-        BT[BackToTop.vue]
-    end
-
-    subgraph "Pages"
-        H[Home.vue]
-        A[About.vue]
-        R[Resume.vue]
-        S[Skills.vue]
-        I[Interview.vue]
-        AP[AiPractice.vue]
-        PD[ProjectDetail.vue]
-        NF[NotFound.vue]
-    end
-
-    subgraph "Home Components"
-        HS[HeroSection]
-        PC[ProjectCard]
-        TS[TimelineSection]
-        CS[ContactSection]
-    end
-
-    subgraph "Project Components"
-        PH[ProjectHeader]
-        MC[MarkdownContent]
-        DS[DecisionSection]
-        AD[ArchitectureDiagram<br/>★ 唯一抽象组件]
-        MN[ProjectNav]
-        MT[MetricCard]
-    end
-
-    subgraph "Interview Components"
-        IC[InterviewCategory]
-        IQ[InterviewQuestion]
-    end
-
-    DL --> NB
-    DL --> FT
-    DL --> TT
-    DL --> BT
-    DL --> H
-    DL --> A
-    DL --> R
-    DL --> S
-    DL --> I
-    DL --> AP
-    DL --> PD
-    DL --> NF
-
-    H --> HS
-    H --> PC
-    H --> TS
-    H --> CS
-
-    PD --> PH
-    PD --> MC
-    PD --> DS
-    PD --> AD
-    PD --> MN
-    PD --> MT
-
-    I --> IC
-    I --> IQ
-
-    style AD fill:#fef3c7
-    style DL fill:#dbeafe
-```
-
-### 5.2 组件清单（16 个）
-
-| 分类 | 组件 | 职责 | 配额状态 |
+| 虚拟模块 | 数据源 | 消费者 | 说明 |
 |---|---|---|---|
-| Layout | `DefaultLayout.vue` | 全局布局（NavBar + RouterView + Footer） | — |
-| common | `NavBar.vue` | 顶部导航 + 主题切换按钮 | — |
-| common | `Footer.vue` | 底部 Footer（含 Git Last Updated + Grid Pattern） | — |
-| common | `ThemeToggle.vue` | 主题切换按钮（封装在 NavBar） | — |
-| common | `BackToTop.vue` | 返回顶部按钮 | — |
-| home | `HeroSection.vue` | 首页 Hero（Who / What / Why / Next + 工程指标 + Grid Pattern） | — |
-| home | `ProjectCard.vue` | 项目卡片（首页 3 个项目预览） | — |
-| home | `TimelineSection.vue` | 时间线（从 timeline.md SSOT 读取） | — |
-| home | `ContactSection.vue` | 联系方式（GitHub） | — |
-| project | `ProjectHeader.vue` | 项目详情页 Header（status / role 从 frontmatter） | — |
-| project | `MarkdownContent.vue` | Markdown 渲染容器 | — |
-| project | `DecisionSection.vue` | 方案对比（Phase 5 重构：frontmatter.decisions + Amber Accent Line） | — |
-| project | **`ArchitectureDiagram.vue`** | **★ 全站唯一抽象组件**（v3.0.0 配额，B1 方案） | **1/2 已用** |
-| project | `ProjectNav.vue` | 项目内导航 | — |
-| project | `MetricCard.vue` | 指标卡片 | — |
-| interview | `InterviewCategory.vue` | 面试分类容器 | — |
-| interview | `InterviewQuestion.vue` | 面试问题项 | — |
+| `virtual:content` | `content/projects/*.md`（仅 frontmatter） | Home · Skills | 项目摘要，无 HTML |
+| `virtual:project-detail` | `content/projects/*.md`（全量） | ProjectDetail | 含 HTML / decisions / retrospective / abstract |
+| `virtual:interview-content` | `content/interview/*.md` | Interview | 按 `### Qn:` 切分为问答对 |
+| `virtual:ai-practice-content` | `content/ai-practice/index.md` | AiPractice | 工具表 / 分工 / 案例 / 洞见 |
+| `virtual:skills-content` | `content/skills/index.md` | Skills | 分类（含 proof 证据链）/ 学习路线 |
+| `virtual:personal-content` | `content/personal/about.md` | About | facts / quote / values / growth / methods |
+| `virtual:resume-content` | `content/resume/index.md` | Resume | 结构化简历字段 |
+| `virtual:timeline-content` | `content/growth/timeline.md` | Home | 成长阶段（Timeline SSOT） |
+| `virtual:hero-snippet` | content.ts 内静态字符串 | HeroSection | 分布式锁片段，构建时 Shiki 预渲染 |
 
-### 5.3 组件配额制
+**契约（不可破坏）**：
 
-**硬约束**：全站新增抽象组件配额上限 **2 个**（RC2 用户指令）。
+1. 一切新数据形态 = frontmatter **可选**字段 + 解析器判空 + 组件 fallback（渐进迁移）
+2. 缺 `slug`/`title` 抛错中断构建（失败显性化）；其余字段宽松解析
+3. 禁止运行时解析 Markdown / 调用 Shiki（LCP 保护）
 
-| 配额使用 | 组件 | 引入阶段 | 状态 |
+字段级参考见 [docs/content-model.md](docs/content-model.md)。
+
+### 构建时注入常量
+
+| 常量 | 来源 | 消费者 |
+|---|---|---|
+| `__LAST_UPDATED__` | git 最后提交时间（fallback 构建时间） | Footer「最后更新」 |
+| `__GIT_COMMIT__` | git 短 hash（fallback `dev`） | Footer「commit xxxxx」 |
+
+## 5. 路由与页面
+
+| 路径 | 页面 | 数据源 | 备注 |
 |---|---|---|---|
-| 1/2 | `ArchitectureDiagram.vue` | RC2.2 | ✅ 已用 |
-| 2/2 | — | — | ⏸️ 剩余 1 个（v3.5.0 后作废） |
+| `/` | Home | content + timeline + hero-snippet | Hero → 成长轨迹（R1 轨迹线主舞台）→ Contact |
+| `/projects/:slug` | ProjectDetail | project-detail | 案卷式阅读坡度：CASE 头 → TL;DR → 指标 → fig.01 → 正文 → 架构 → 复盘 → 决策 → 前后导航；未知 slug → 404 |
+| `/skills` | Skills | skills + content | 三档卡片 + 证据链 chip + 学习路线 rail |
+| `/interview` | Interview | interview-content | sticky scroll-spy 分类导航 + 原生 `<details>` 问答 |
+| `/ai-practice` | AiPractice | ai-practice-content | U 形工作流图 + 结构化卡片 |
+| `/resume` | Resume | resume-content | 结构化卡片 + `@media print` 打印为 PDF |
+| `/about` | About | personal-content | facts / 引言 / 价值观 / 成长故事 / 方法论 |
+| `/:pathMatch(.*)*` | NotFound | — | 超大 mono 404 |
 
-**配额已耗尽**：v3.5.0 发布后进入维护模式，剩余 1 个配额**作废**，不再允许新增抽象组件。
+滚动行为：savedPosition → hash smooth → 顶部。锚点被 sticky nav 遮挡由全局 `scroll-margin-top` 解决。
 
----
+## 6. 状态管理
 
-## 6. 页面职责与路由
+**刻意不引入 Pinia/Vuex。** 全部状态：
 
-### 6.1 路由表
-
-| 路径 | 页面 | 虚拟模块 | 主要职责 |
-|---|---|---|---|
-| `/` | Home.vue | `virtual:timeline-content` | Hero + 项目卡片 + 时间线 + 联系方式 |
-| `/about` | About.vue | `virtual:personal-content` | 人物画像（subtitle + facts + 引言 + body） |
-| `/resume` | Resume.vue | `virtual:resume-content` | 简历（callout + body + PDF 打印） |
-| `/skills` | Skills.vue | `virtual:skills-content` | 技能分类卡片（6 个 categories） |
-| `/interview` | Interview.vue | `virtual:interview-content` | 面试问题（4 个分类 + 色点） |
-| `/ai-practice` | AiPractice.vue | `virtual:ai-practice-content` | AI 实践 |
-| `/projects/:slug` | ProjectDetail.vue | `virtual:project-detail` + `virtual:content` | 项目详情（Header + 决策 + 架构图 + 正文） |
-| `/:pathMatch(.*)*` | NotFound.vue | — | 404 |
-
-### 6.2 页面职责矩阵
-
-```mermaid
-graph LR
-    subgraph "首页（Home）"
-        H1[Who/What/Why/Next]
-        H2[工程指标]
-        H3[3 项目卡片]
-        H4[Timeline SSOT]
-        H5[Contact]
-    end
-
-    subgraph "项目详情（ProjectDetail）"
-        P1[Header: status/role]
-        P2[决策对比: frontmatter.decisions]
-        P3[架构图: SVG lazy]
-        P4[正文: Markdown body]
-        P5[指标卡: MetricCard]
-    end
-
-    subgraph "About（人物画像）"
-        A1[subtitle]
-        A2[4 facts]
-        A3[引言 quote]
-        A4[3 section body]
-    end
-
-    subgraph "Resume"
-        R1[subtitle]
-        R2[callout: 核心竞争力]
-        R3[正文]
-        R4[PDF 打印]
-    end
-
-    subgraph "Skills"
-        S1[6 个 categories]
-        S2[Lucide 图标]
-    end
-
-    subgraph "Interview"
-        I1[4 个分类色点]
-        I2[问题展开]
-    end
-```
-
-### 6.3 页面信息分层原则
-
-- **Hero 信息层级**：Who / What / Why / Next + Engineering Metrics（无营销文案）
-- **About = 人物画像**，不是 Resume：facts ≤4 项长期稳定信息，不放易变数据
-- **Resume = 简历**：含 callout 核心竞争力 + PDF 打印
-- **ProjectDetail = 工程叙事**：问题 → 方案对比 → 选择理由 → 实现 → 验证 → 复盘
-- **页面间不重复信息**：Hero 不放联系方式细节（在 Contact section），About 不放项目数（在 Hero 工程指标）
-
----
-
-## 7. 状态管理
-
-### 7.1 为什么不用 Pinia / Vuex
-
-**决策**：不引入任何状态管理库，使用 Vue 3 Composition API 的 `ref` / `reactive` + props / provide-inject。
-
-**理由**：
-1. **页面间无共享状态**：每个页面独立从虚拟模块读取数据，无跨页面状态
-2. **主题状态简单**：`useTheme` composable + `data-theme` HTML 属性即可
-3. **路由参数即状态**：`/projects/:slug` 的 slug 通过 `useRoute()` 获取
-4. **YAGNI 原则**：3 个运行时依赖已足够，不为想象中的需求引入 Pinia
-
-### 7.2 主题系统（Dark Mode）
-
-**实现**：CSS Custom Properties + `data-theme` HTML 属性，**零 JS 切换**（仅切换属性，样式由 CSS 处理）。
-
-```typescript
-// src/composables/useTheme.ts
-const theme = ref<'light' | 'dark'>('light')
-const toggleTheme = () => {
-  theme.value = theme.value === 'light' ? 'dark' : 'light'
-  document.documentElement.setAttribute('data-theme', theme.value)
-}
-```
-
-**Dark Mode 关键设计**：
-- Amber 强调色自动提亮：`#d97706` → `#f59e0b`
-- SVG 架构图视为"亮色卡片"，用防御性样式适配（不修改 SVG 内容）
-- 代码块始终深色（Shiki 深色主题，不随主题切换）
-
----
-
-## 8. 设计系统（v4.0.0 «Dossier · 工程档案»）
-
-> **本章为 v4.0.0 同步版。** 设计权威：[Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md)（Part B）；
-> Token 值以 [src/styles/tokens.css](src/styles/tokens.css)（含头部 8 条硬规则）为唯一 SSOT，本章不复制值。
-
-### 8.1 设计哲学与视觉宪法
-
-**Claim less, prove more.（少主张，多证据。）** 8 条硬规则见 tokens.css 头注释，要点：
-
-- 画布两极：纯白 `#fff` / 纯黑 `#000`，surface 三阶实色分层；零渐变 / 零玻璃 / 零发光 / 零噪点
-- 层级三要素：alpha 文字（100/65/40%）+ 字重（≤600）+ 字号
-- **Amber 双档**：`--color-accent`（交互文本，light `#b45309`，白底 6.3:1 AA）/ `--color-accent-mark`（非文本记号 `#d97706`）；每页装饰性 ≤2 处，每屏高亮数字 ≤1
-- **Ink 按钮**：主按钮墨色实心（`--color-ink`），Amber 永不做大面积填充
-- CJK 排版：正文 `--leading-prose: 1.75`；负字距只施加拉丁/数字显示层；指标 tabular-nums
-- 深度 = 发丝边（两档 alpha border）+ 实色层叠 + 极轻外阴影
-
-### 8.2 品牌识别物（配额制）
-
-| 识别物 | 表达 | 位置（配额） |
+| 状态 | 实现 | 位置 |
 |---|---|---|
-| R1 轨迹线 | 发丝 rail + 编号节点 + S-1 绘制动效 | Home 成长轨迹 / Skills 学习路线（2/2） |
-| R2 琥珀记号笔 | Amber 语义记号 + S-2 划线动效（Hero 金句） | 全站纪律 |
-| R3 mono 索引层 | `// 01` eyebrow / `// CASE NN` / 日期戳 / commit hash / `fig. NN` | 全站元数据层 |
-| R4 图版系统 | `.figure` 发丝框 + mono 图注 | 所有截图/图表 |
-| R5 发丝线 | 1px alpha 边是唯一分隔与容器语言 | 全站 |
-| — Amber Accent Line | 3px 左竖线 | DecisionSection / About 引言 / Resume callout（3/3 耗尽） |
-| — Grid Pattern | 网格底纹 | Hero / Footer（2/2 耗尽） |
+| 主题（light/dark/system） | 模块级单例 ref + localStorage + matchMedia 监听 + View Transitions API 切换 | [useTheme.ts](src/composables/useTheme.ts) |
+| 命令栏开合 | 模块级单例 ref（NavBar 按钮与 ⌘K 快捷键共享） | [useCommandBar.ts](src/composables/useCommandBar.ts) |
+| 滚动入场 | 每实例 IntersectionObserver + data-reveal 属性协议 | [useScrollReveal.ts](src/composables/useScrollReveal.ts) |
+| 页面局部 | 组件内 ref（Nav 滚动态 / Interview scroll-spy 等） | 各组件 |
 
-### 8.3 全局原语（global.css）
+首帧防闪烁：index.html 内联脚本在渲染前写入 `data-theme`。
 
-- 按钮：`.btn--primary`（Ink 实心）/ `.btn--ghost`（发丝描边）
-- 容器：`.card`（hover 态）/ `.surface(--elevated)`（静态）
-- 证据表达：`.figure/.figure__caption/.figure__index`（图版）/ `.metric__value/.metric__label`（tabular 指标）/ `.evidence`（证据链跳转 chip）/ `.kbd`（键位帽）
-- 页面骨架：`.page__header/.page__eyebrow/.page__title/.page__subtitle`（工具类契约，不组件化）
-- 微交互：`.link-underline`（下划线从左展开）
-- 无障碍：`.skip-link` / `.sr-only` / 全局 `:focus-visible` 焦点环
+## 7. 组件设计原则
 
-### 8.4 动效体系（motion.css + 2 个签名时刻）
+- **全局原语优先**：`.btn/.card/.tag/.surface/.figure/.metric__*/.evidence/.kbd/.page__header 族/.link-underline` 定义在 [global.css](src/styles/global.css)，页面禁止重造
+- **双模式组件**：结构化 frontmatter 渲染 + Markdown fallback（DecisionSection / Resume / AiPractice / Skills / TL;DR 均为此模式）
+- **新组件门槛**：≥2 处真实复用才允许抽象（YAGNI）
+- **无障碍基线**：语义元素 / aria-label / focus-visible 焦点环 / reduced-motion 分支是每个交互组件的必备四件套
 
-- 核心：`data-reveal` 四方向入场 + `data-stagger-group` 错峰（60/80/120ms），IntersectionObserver + 双降级
-- 签名 S-1 轨迹绘制：rail 线 `scaleY 0→1`（`--duration-draw` 600ms），Home/Skills 各一处
-- 签名 S-2 记号笔划线：Hero 金句 Amber 下划线 `scaleX 0→1`
-- 页面切换 fade 150/250ms；hover 位移 ≤2px；reduced-motion 全站降级
-- 处决名单（不得回归，release-gate-v4 源码级扫描）：glass / glow / aurora / shimmer / tilt / parallax / magnetic / spotlight / countup
+## 8. 设计系统（«Dossier»）
 
-### 8.5 使用规则
+视觉宪法 = [tokens.css](src/styles/tokens.css) 头部 **8 条硬规则**（唯一权威，本文不复制值）。要点：
 
-- ❌ 禁止硬编码颜色值（必须 `var(--color-*)`）
-- ❌ 禁止绕过 tokens.css 新增视觉方向；新增 token 需先更新 DESIGN_PROPOSAL
-- ✅ 新增抽象组件需 ≥2 处真实复用（YAGNI）；优先复用全局原语
+- 纯黑白两极画布 + surface 三阶实色；零玻璃 / 零发光 / 零渐变 / 零噪点
+- **Amber 双档**：`--color-accent`（交互文本，light `#b45309` 白底 6.3:1 AA）/ `--color-accent-mark`（非文本记号 `#d97706`）；每页装饰性 ≤2 处、每屏高亮数字 ≤1
+- **Ink 主按钮**：`--color-ink` 墨色实心；Amber 永不做大面积填充
+- CJK 排版：正文 `--leading-prose: 1.75`；负字距只施加拉丁/数字显示层；指标 `tabular-nums`
+- 品牌识别物配额：轨迹线 2 处（Home/Skills）· Amber Accent Line 3 处（Decision/About/Resume）· 网格底纹 2 处（Hero/Footer）· 图版 `fig. NN` · mono 索引层
+- 动效 = reveal/stagger 体系 + 2 个签名时刻（S-1 轨迹绘制 / S-2 记号笔划线）；处决名单（glass/glow/aurora/shimmer/tilt/parallax/magnetic/spotlight/countup）由门禁源码扫描防回归
 
----
+操作手册见 [docs/design-system.md](docs/design-system.md)。
 
-## 9. 构建与部署
+## 9. 构建、测试与部署
 
-### 9.1 Vite 配置（[vite.config.ts](vite.config.ts)）
-
-**核心功能**：
-1. `contentPlugin()` — 自定义 Vite 插件，构建时解析 Markdown 为 8 个虚拟模块
-2. `define` 注入全局常量：
-   - `__LAST_UPDATED__` — Git 最后提交时间（ISO 8601），Vercel 环境无 git 时 fallback 到 build time
-   - `__GIT_COMMIT__` — Git 短 hash（7 位），Vercel 环境无 git 时 fallback 到 `'dev'`
-3. `resolve.alias` — `@` 指向 `./src`
-
-### 9.2 部署架构（Vercel）
-
-```mermaid
-graph LR
-    GIT[Git Push origin/master] --> VERCEL[Vercel Auto Build]
-    VERCEL --> CONTENT[contentPlugin<br/>解析 8 个虚拟模块]
-    VERCEL --> BUILD[Vite Build<br/>1666 模块]
-    BUILD --> STATIC[静态资源]
-    STATIC --> CDN[Vercel Edge CDN]
-    CDN --> USER[用户访问<br/>https://lai-portfolio-xi.vercel.app]
-
-    style VERCEL fill:#dcfce7
-    style CDN fill:#dbeafe
-```
-
-**配置文件**：[vercel.json](vercel.json) — SPA rewrites（所有路由指向 index.html）
-
-**线上性能基线**（2026-07-18 实测）：
-- LCP: 676ms ✅
-- FCP: < 1500ms ✅
-- CLS: 0.3756 ❌（baseline 问题，详见 [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)）
-- 控制台错误: 0 ✅
-- 7 路由 HTTP 200: ✅
-
----
-
-## 10. 测试架构
-
-### 10.1 E2E 测试（Playwright）
-
-**SSOT 文件**：[release-gate-task-005.mjs](release-gate-task-005.mjs)
-
-- **断言数**：163 项（全部通过）
-- **覆盖范围**：
-  - 7 个路由可访问性
-  - 关键元素存在性（Hero / ProjectCard / Timeline / Contact 等）
-  - 主题切换
-  - 键盘导航
-  - Dark Mode
-  - Phase 7 专项断言（18 项，Test 19）
-- **运行命令**：`npm test`
-
-### 10.2 验证脚本（.mjs 文件）
-
-| 脚本 | 用途 | 阶段 |
-|---|---|---|
-| `release-gate-task-005.mjs` | 主测试套件（163 项断言） | 持续维护 |
-| `phase7-consistency-verify.mjs` | 全站一致性验证（26 项） | Phase 7 |
-| `phase7-perf-verify.mjs` | 性能验证（17 项） | Phase 7 |
-| `phase7-prod-verify.mjs` | 线上性能验证 | Phase 7 |
-| `phase5-special-verify.mjs` | Phase 5 专项验证 | Phase 5 |
-| `phase5-cls-baseline.mjs` | CLS 基线验证 | Phase 5 |
-| `phase6-a11y-verify.mjs` | Phase 6 a11y 验证 | Phase 6 |
-
----
-
-## 11. 重要设计原则（Architecture Decisions）
-
-### 11.1 为什么用当前架构
-
-| 决策 | 理由 | 替代方案（已拒绝） |
-|---|---|---|
-| **Vue 3 + TypeScript strict** | 类型安全 + 组合式 API + 生态成熟 | React（用户更熟悉 Vue）/ Svelte（生态小） |
-| **Vite 构建时内容插件** | 运行时零解析开销，bundle 极小 | 运行时 markdown-it（首屏慢）/ CMS（过度工程） |
-| **Markdown SSOT** | 内容与代码解耦，非技术人员可维护 | JSON / TS 常量（无 Markdown 表达力）/ 数据库（无后端） |
-| **纯前端 SPA** | 部署简单，零服务器成本 | SSR/SSG（过度工程）/ 后端服务（无需求） |
-| **CSS Custom Properties** | 主题切换零 JS，浏览器原生支持 | Tailwind（运行时大）/ CSS-in-JS（运行时开销） |
-| **组件配额制** | 强制权衡抽象与冗余 | 无限制（导致过度抽象） |
-
-### 11.2 为什么不用某些方案
-
-| 方案 | 拒绝理由 |
+| 命令 | 作用 |
 |---|---|
-| **Element Plus / Naive UI** | 第三方 UI 库与 Developer Academic 风格冲突，且增加 bundle |
-| **Tailwind CSS** | utility-first 与设计令牌系统冲突 |
-| **Pinia / Vuex** | 无跨页面共享状态，YAGNI |
-| **Nuxt / Next.js** | SSR/SSG 过度工程，纯 SPA 足够 |
-| **GSAP / 动画库** | CSS transition + `useScrollReveal` composable 足够 |
-| **运行时 Markdown 解析** | 首屏性能差，构建时处理更优 |
-| **数据库 / 后端 API** | 内容静态，无需动态查询 |
+| `npm run dev` | Vite dev（内容 HMR） |
+| `npm run typecheck` | `vue-tsc --noEmit`（0 错误门槛） |
+| `npm run build` | typecheck + vite build |
+| `npm run preview` | 预览 dist（门禁内部使用 4173 端口） |
+| `npm run og` | 生成 `public/og-image.png`（1200×630 品牌图） |
+| `npm test` | **发布门禁** `release-gate-v4.mjs` |
 
-### 11.3 SSOT（Single Source of Truth）文件清单
+**门禁覆盖**（详见 [docs/deployment.md](docs/deployment.md)）：源码禁用模式扫描（glass/glow 族禁词）→
+生产构建 → preview → 8 路由 × 375/1280 双宽断言（HTTP/h1/meta description/横向溢出/TL;DR/指标卡/404）→
+零控制台错误 → ⌘K 开合 / skip-link / 证据链 / 字体 preload / og meta。
 
-| 数据 / 信息 | SSOT 文件 | 修改风险 |
-|---|---|---|
-| 项目详情内容 | `src/content/projects/*.md` | 低（仅内容修改） |
-| 时间线数据 | `src/content/growth/timeline.md` | 低（仅内容修改） |
-| About 页内容 | `src/content/personal/about.md` | 低（仅内容修改） |
-| Resume 内容 | `src/content/resume/index.md` | 低（仅内容修改） |
-| Skills 内容 | `src/content/skills/index.md` | 低（仅内容修改） |
-| Interview 内容 | `src/content/interview/*.md` | 低（仅内容修改） |
-| AI Practice 内容 | `src/content/ai-practice/index.md` | 低（仅内容修改） |
-| 设计令牌 | `src/styles/tokens.css` | **高**（影响全站视觉） |
-| 全局样式 | `src/styles/global.css` | **高**（影响全站布局） |
-| 动画系统 | `src/styles/motion.css` | 中（影响 Scroll Reveal） |
-| 虚拟模块定义 | `src/utils/content.ts` | **极高**（核心文件，影响所有内容加载） |
-| Markdown 渲染配置 | `src/utils/markdown.ts` | 中（影响代码高亮） |
-| 路由配置 | `src/router/index.ts` | 中（影响导航） |
-| 架构权威 | `docs/架构确认文档-v1.2.md` | **极高**（最高权威，冲突仲裁依据） |
-| v3.5 设计规范 | `Portfolio_v3.5_CREATIVE_DIRECTION.md` | **极高**（LOCKED，不得修改） |
-| v3.5 实施计划 | `Portfolio_v3.5_IMPLEMENTATION_PLAN.md` | **极高**（LOCKED，不得修改） |
-| v3.5 验收标准 | `Portfolio_v3.5_IMPLEMENTATION_READINESS.md` | **极高**（LOCKED，不得修改） |
+**部署**：push `master` → Vercel 自动构建（`vercel.json` 全路径 rewrite 到 index.html）。master 受保护，push 由所有者手动执行。
 
-### 11.4 冻结清单（v3.5.0 Baseline Frozen）
+## 10. 关键架构决策（ADR 摘要）
 
-**v3.0.0 Baseline**（RC1~RC8）：✅ 冻结
-**v3.5.0 Baseline**（Phase 0~7）：✅ 冻结
-
-**冻结意味着**：不再修改，除非发现 P0/P1 缺陷或安全问题。
-
-**冻结内容**：
-- 所有源码（src/）
-- 所有 Markdown 内容（src/content/）
-- 所有设计令牌（tokens.css）
-- 所有全局样式（global.css / motion.css）
-- 所有组件（components/）
-- 所有页面（pages/）
-- 所有类型定义（types/）
-- 所有虚拟模块（utils/content.ts）
-- package.json（版本号 + 依赖）
-- 所有 LOCKED 文档（CREATIVE_DIRECTION / IMPLEMENTATION_PLAN / READINESS）
-- 架构确认文档 v1.2
-
-### 11.5 核心模块与公共组件
-
-**核心模块**（修改风险极高）：
-- `src/utils/content.ts` — Vite 内容插件 + 8 个 scan 函数
-- `src/router/index.ts` — 路由配置
-- `src/styles/tokens.css` — 设计令牌
-- `src/styles/global.css` — 全局样式 + 工具类
-- `src/styles/motion.css` — 动画系统
-- `vite.config.ts` — 构建配置
-- `src/utils/markdown.ts` — Markdown 渲染配置
-
-**公共组件**（4 个，全局复用）：
-- `src/layouts/DefaultLayout.vue` — 全局布局
-- `src/components/common/NavBar.vue` — 顶部导航
-- `src/components/common/Footer.vue` — 底部 Footer
-- `src/components/common/ThemeToggle.vue` — 主题切换
-- `src/components/common/BackToTop.vue` — 返回顶部
-
-**抽象组件**（1 个，配额制）：
-- `src/components/project/ArchitectureDiagram.vue` — 全站唯一抽象组件
-
-### 11.6 模块耦合度分析
-
-| 模块 | 耦合度 | 说明 |
-|---|---|---|
-| `content.ts` ↔ 虚拟模块 ↔ Pages | **高** | 核心数据流，任何修改影响全站 |
-| `tokens.css` ↔ 所有组件 | **高** | 设计令牌影响全站视觉 |
-| `DefaultLayout.vue` ↔ NavBar + Footer + RouterView | 中 | 布局层耦合 |
-| `ProjectDetail.vue` ↔ 6 个 project 组件 | 中 | 页面与专用组件耦合 |
-| `Home.vue` ↔ 4 个 home 组件 | 中 | 页面与专用组件耦合 |
-| `useScrollReveal` ↔ 8 个页面 | 中 | 动画 composable 全站应用 |
-| `useTheme` ↔ NavBar + ThemeToggle | 低 | 主题切换 |
-| Markdown 内容 ↔ 类型定义 | 低 | frontmatter 字段与 types/*.ts 对应 |
-
----
-
-## 12. 关键文件说明（Key Files）
-
-### 12.1 新人必读文件（按顺序）
-
-| # | 文件 | 作用 | 修改风险 | 核心 |
-|---|---|---|---|---|
-| 1 | [HANDOFF.md](HANDOFF.md) | **唯一入口文档**，项目概览 + 接手指南 + AI 接手说明 | 低（文档） | ✅ |
-| 2 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | 当前完成情况（✅/⚠/❌） | 低（文档） | ✅ |
-| 3 | [AI_RULES.md](AI_RULES.md) | 项目特定 AI 协作约束 + 技术栈 + 禁止事项 | 中（约束） | ✅ |
-| 4 | [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) | 开发历史（Task / RC / Phase 演进） | 低（文档） | ✅ |
-| 5 | [docs/架构确认文档-v1.2.md](docs/架构确认文档-v1.2.md) | **架构锁定版，最高权威**，冲突仲裁依据 | **极高** | ✅ |
-| 6 | [ARCHITECTURE.md](ARCHITECTURE.md) | 系统架构（本文件） | 低（文档） | ✅ |
-
-### 12.2 核心配置文件
-
-| 文件 | 作用 | 修改风险 |
-|---|---|---|
-| [package.json](package.json) | 版本号 `3.5.0` + 脚本（dev / build / typecheck / test） | 中（影响构建） |
-| [tsconfig.json](tsconfig.json) | TypeScript strict 配置 | 高（影响类型检查） |
-| [vite.config.ts](vite.config.ts) | Vite 配置 + contentPlugin + Git 注入 | **极高** |
-| [vercel.json](vercel.json) | Vercel SPA rewrites | 中（影响部署） |
-| [index.html](index.html) | SEO meta + Google Fonts preconnect | 中 |
-| [.gitattributes](.gitattributes) | `* text=auto eol=lf`（统一行尾） | 低 |
-| [.gitignore](.gitignore) | Git 忽略规则 | 低 |
-
-### 12.3 核心源码文件
-
-| 文件 | 作用 | 修改风险 | 核心 |
+| # | 决策 | 理由 | 状态 |
 |---|---|---|---|
-| [src/utils/content.ts](src/utils/content.ts) | **Vite 内容插件 + 8 个 scan 函数** | **极高** | ✅ |
-| [src/utils/markdown.ts](src/utils/markdown.ts) | markdown-it + Shiki 配置 | 中 | ✅ |
-| [src/router/index.ts](src/router/index.ts) | 路由配置（7 条路由 + 404） | 中 | ✅ |
-| [src/styles/tokens.css](src/styles/tokens.css) | **设计令牌系统** | **极高** | ✅ |
-| [src/styles/global.css](src/styles/global.css) | 全局样式 + `.page__header` 工具类 | 高 | ✅ |
-| [src/styles/motion.css](src/styles/motion.css) | Scroll Reveal 动画系统 | 中 | ✅ |
-| [src/composables/useScrollReveal.ts](src/composables/useScrollReveal.ts) | Scroll Reveal composable | 中 | ✅ |
-| [src/composables/useTheme.ts](src/composables/useTheme.ts) | 主题切换 composable | 低 | ✅ |
+| A1 | 构建时内容管线（自定义 Vite 插件），拒绝运行时解析 | LCP 保护 + 零运行时依赖 | ✅ 稳定 |
+| A2 | 拒绝 Pinia/UI 库/CSS 框架/动画库 | 3 依赖上限；作品集本身是工程克制的证据 | ✅ 稳定 |
+| A3 | 渐进迁移契约（可选 frontmatter + fallback） | 内容与代码可独立演进，永不破坏构建 | ✅ 稳定 |
+| A4 | Amber 双档拆分 + Ink 按钮（v4） | WCAG AA 与品牌明度不可兼得 → 语义分层 | ✅ v4 |
+| A5 | 字体入 public/ + preload（v4） | 稳定 URL 才能 preload，根治 Footer CLS | ✅ v4 |
+| A6 | 门禁含源码禁词扫描（v4） | 设计宪法机器可执行，防止 glow/glass 回归 | ✅ v4 |
+| A7 | ProjectDetail 三项目同 chunk | gzip ~16KB 可接受；按 slug 拆分留待有据再做 | 🟡 观察 |
 
-### 12.4 LOCKED 权威文档（不得修改）
+历史决策全文：`docs/archive/v3.5-docs/架构确认文档-v1.2.md` 及同目录 LOCKED 三件套。
 
-| 文件 | 作用 | 修改风险 |
+## 11. 文档地图
+
+| 层 | 文件 | 角色 |
 |---|---|---|
-| [docs/架构确认文档-v1.2.md](docs/架构确认文档-v1.2.md) | 架构锁定版，**最高权威** | **极高** |
-| [Portfolio_v3.5_CREATIVE_DIRECTION.md](Portfolio_v3.5_CREATIVE_DIRECTION.md) | v3.5 创意方向规范 | **极高** |
-| [Portfolio_v3.5_IMPLEMENTATION_PLAN.md](Portfolio_v3.5_IMPLEMENTATION_PLAN.md) | v3.5 实施计划 | **极高** |
-| [Portfolio_v3.5_IMPLEMENTATION_READINESS.md](Portfolio_v3.5_IMPLEMENTATION_READINESS.md) | v3.5 验收标准 | **极高** |
-
-### 12.5 测试与验证文件
-
-| 文件 | 作用 | 修改风险 |
-|---|---|---|
-| [release-gate-task-005.mjs](release-gate-task-005.mjs) | **Playwright E2E 测试（163 项断言）** | 中 |
-| [phase7-consistency-verify.mjs](phase7-consistency-verify.mjs) | 全站一致性验证（26 项） | 低 |
-| [phase7-perf-verify.mjs](phase7-perf-verify.mjs) | 性能验证（17 项） | 低 |
-| [phase7-prod-verify.mjs](phase7-prod-verify.mjs) | 线上性能验证 | 低 |
-
-### 12.6 维护期文档
-
-| 文件 | 作用 |
-|---|---|
-| [ROADMAP.md](ROADMAP.md) | 未来规划（v3.5.1 Backlog + 未来方向） |
-| [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) | 技术债（3 项 P2 baseline） |
-
----
-
-## 13. 相关文档索引
-
-| 文档 | 内容 | 关系 |
-|---|---|---|
-| [HANDOFF.md](HANDOFF.md) | 项目概览 + 接手指南 + AI 接手 | 本文件的入口 |
-| [PROJECT_STATUS.md](PROJECT_STATUS.md) | 当前完成情况 | 本文件 §11.4 冻结清单的具体状态 |
-| [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) | 开发历史 | 本文件架构决策的历史溯源 |
-| [ROADMAP.md](ROADMAP.md) | 未来规划 | 本文件 §11.4 冻结清单的解冻条件 |
-| [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) | 技术债 | 本文件 §9.2 性能基线的问题详情 |
-| [AI_RULES.md](AI_RULES.md) | AI 协作约束 | 本文件 §11 设计原则的执行规范 |
-| [docs/架构确认文档-v1.2.md](docs/架构确认文档-v1.2.md) | 架构锁定版 | 本文件 §11.3 SSOT
+| 入口 | [README.md](README.md) | 介绍 / 亮点 / 快速启动 / 导航 |
+| 架构 | 本文件 | 系统架构 SSOT |
+| 设计 | [Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md) + tokens.css | 设计权威（审计 + 方案 + 宪法） |
+| 接手 | [HANDOFF.md](HANDOFF.md) | 新人 / AI 接手快照 |
+| 手册 | [docs/](docs/README.md) | 开发 / 内容模型 / 设计系统 / 部署 / 维护 |
+| 发布 | [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES_v4.0.0.md](RELEASE_NOTES_v4.0.0.md) | 版本记录 / 验收 |
+| 治理 | [AI_RULES.md](AI_RULES.md) · [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) · [ROADMAP.md](ROADMAP.md) | 协作约束 / 债务 / 规划 |
+| 历史 | [docs/archive/](docs/archive/) | v3.5 与 v4 探索期全部归档 |

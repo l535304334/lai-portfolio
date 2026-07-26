@@ -18,12 +18,6 @@
 >
 > 最后更新：2026-07-26
 > 当前版本：v4.0.0 «Dossier»
->
-> **v4 重要变更**：§5 的 Developer Academic 配色/字体描述与 §6 的 v3.5 维护模式约束已被
-> 2026-07-26 用户授权的 v4.0.0 重构取代 —— 现行视觉权威为
-> [Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md) 与
-> [src/styles/tokens.css](src/styles/tokens.css)（8 条硬规则）。§1-§4 与 §7-§8 继续有效
-> （§7 权威文档优先级中，vNext PROPOSAL 取代 CREATIVE_DIRECTION 三件套的视觉裁决权）。
 
 ---
 
@@ -68,11 +62,11 @@
 | 路由 | Vue Router（createWebHistory） | 4.5+ |
 | CSS | CSS Custom Properties（设计令牌系统） | — |
 | 图标 | Lucide Vue Next | 0.460+ |
-| 字体 | Inter + JetBrains Mono（Google Fonts） | — |
+| 字体 | Geist Sans + Geist Mono（自托管 public/fonts + preload） | — |
 | Markdown 解析 | markdown-it（仅构建时） | 14.3.0 |
 | Frontmatter | gray-matter（仅构建时） | 4.0.3 |
 | 代码高亮 | Shiki（仅构建时，深色主题不随主题切换） | 4.3.1 |
-| E2E 测试 | Playwright | 1.48+ |
+| E2E 门禁 | Playwright（release-gate-v4.mjs） | 1.48+ |
 | 部署 | Vercel（SPA rewrites，master 自动部署） | — |
 
 **运行时 bundle**：仅含 Vue 3 + Vue Router + Lucide Vue + CSS（gzip 主包约 42.26 KB）。
@@ -119,90 +113,37 @@
 
 ---
 
-## 5. 页面设计原则 — Developer Academic
+## 5. 设计原则 — «Dossier · 工程档案»（v4）
 
-### 5.1 风格定位
+**视觉唯一权威**：[src/styles/tokens.css](src/styles/tokens.css) 头部 8 条硬规则；
+决策依据：[Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md)；
+操作手册：[docs/design-system.md](docs/design-system.md)。本节只放 AI 必须内化的最小集：
 
-**克制、专业、有细节。** 不追暗黑炫酷，不走纯学术白底，不追花哨动画。
-
-### 5.2 核心原则
-
-1. **内容优先**：排版服务于阅读，不抢内容
-2. **克制配色**：大面积中性色 + 小面积强调色
-3. **呼吸感**：大量留白，段落间距充裕
-4. **代码感点缀**：等宽字体标注技术术语
-5. **微交互提质感**：hover 状态、平滑过渡，但不喧宾夺主
-
-### 5.3 配色方案
-
-**亮色模式（默认）**：
-- 主色：Slate 系（`#f8f9fa` bg / `#ffffff` surface / `#e2e8f0` border）
-- 文字：`#1a202c` primary / `#4a5568` secondary / `#a0aec0` muted
-- 强调：Amber（`#d97706` accent / `#fef3c7` light / `#b45309` strong / `#ffffff` on-accent）
-
-**暗色模式**：
-- bg `#0f172a` / surface `#1e293b` / border `#334155`
-- text `#f1f5f9` / `#94a3b8` / `#64748b`
-- accent `#f59e0b` / on-accent `#ffffff`
-
-**色彩使用规则**：
-- 大面积只用 `bg` 和 `surface`
-- 强调色只用于：链接、按钮、技术标签、关键数字
-- 一页最多 3 处强调色
-- 代码块独立配色（不随主题切换，始终深色）
-
-### 5.4 字体
-
-- 正文：`'Inter', 'Noto Sans SC', -apple-system, sans-serif`
-- 等宽：`'JetBrains Mono', 'Fira Code', 'Consolas', monospace`
-- 加载策略：Google Fonts + `preconnect` + `font-display: swap`，只加载必要字重
-
-### 5.5 间距与圆角
-
-- 间距阶梯：4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48 / 64 / 80px
-- 圆角：4px（标签）/ 8px（卡片按钮）/ 12px（大卡片）
-- 阴影：单层投影，不累加
-
-### 5.6 反模板政策
-
-禁止：
-- 默认卡片网格（无层次的均匀间距）
-- 通用 hero section（居中标题 + 渐变 blob + 通用 CTA）
-- 库默认样式冒充完成设计
-- 每处统一圆角、间距、阴影
-- 灰色 + 装饰色安全配色
-
-> **注**：详细设计质量标准见 [.trae/rules/design-quality.md](.trae/rules/design-quality.md)。
+1. **Claim less, prove more** —— 层级靠字号/字重/alpha，强调靠 Amber 记号笔（双档：文本 `--color-accent` / 记号 `--color-accent-mark`）
+2. **禁**：玻璃 / 发光 / 渐变 / 噪点 / 装饰动效（门禁源码扫描强制）；**主按钮 = Ink 墨色**，Amber 永不做填充
+3. **配额**：每页装饰性 Amber ≤2；轨迹线 2/2、Accent Line 3/3、网格底纹 2/2 均已耗尽——新增配额型元素先改 Proposal
+4. **CJK 排版**：正文 `--leading-prose`；负字距只给拉丁显示层；指标 tabular-nums
+5. **反模板**：细则见 [.trae/rules/design-quality.md](.trae/rules/design-quality.md)
 
 ---
 
-## 6. v3.5.0 维护模式约束
+## 6. 当前阶段约束（v4.0.0）
 
-项目当前处于 **v3.5.0 已发布，维护模式**：
-
-- ✅ 允许：修复 P0/P1 缺陷、安全问题
-- ❌ 禁止：新增功能 / 新增组件 / 新增依赖 / 新增 Design Token / 新增颜色 / 新增字体
-- ❌ 禁止：在 v3.5.0 之上增量堆叠未规划功能
-- ⚠️ 如需新功能或大重构，需用户重新批准新 Roadmap
-
-**v3.5.1 Maintenance Backlog**：3 项 P2（Footer CLS / Amber 对比度 / FCP 线上复测），详见 [ROADMAP.md §3](ROADMAP.md) + [TECHNICAL_DEBT.md §1](TECHNICAL_DEBT.md)。
-
-**Signature 配额状态**（v3.5 已耗尽）：
-- S3 Amber Accent Line：3/3 完成（DecisionSection / About 引言 / Resume callout）
-- S4 Grid Pattern Underlay：2/2 完成（Hero / Footer）
-- 后续不得新增第 4 处 Amber Accent Line 或第 3 处 Grid Pattern
+- 允许：内容更新（`src/content/`）、缺陷修复、文档同步、ROADMAP 已列事项
+- 新功能 / 新依赖 / 新配额型视觉元素：先提案，经所有者批准
+- 发布收尾事项与待验证项：见 [ROADMAP.md](ROADMAP.md) §1 与 [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) §1
 
 ---
 
 ## 7. 权威文档优先级
 
-如遇冲突，按以下优先级判断：
+如遇冲突，按以下优先级判断（**代码永远高于文档**）：
 
-1. [docs/架构确认文档-v1.2.md](docs/架构确认文档-v1.2.md)（架构锁定版，最高权威）
-2. [Portfolio_v3.5_CREATIVE_DIRECTION.md](Portfolio_v3.5_CREATIVE_DIRECTION.md) / IMPLEMENTATION_PLAN / READINESS（v3.5 LOCKED）
-3. [HANDOFF.md](HANDOFF.md)（交接文档）
-4. 本文件 AI_RULES.md（项目特定约束）
-5. [ARCHITECTURE.md](ARCHITECTURE.md) + [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md)（历史决策参考）
+1. 当前代码实现（`src/` + 配置文件）
+2. [src/styles/tokens.css](src/styles/tokens.css)（视觉宪法）+ [Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md)（设计裁决）
+3. [ARCHITECTURE.md](ARCHITECTURE.md)（架构 SSOT）
+4. 本文件 AI_RULES.md + [docs/](docs/README.md) 手册族
+5. [docs/archive/](docs/archive/)（含 v3.5 LOCKED 三件套与架构确认文档 v1.2 —— 仅历史参考，无裁决权）
 
 > **注**：通用编码规则的优先级见 [.trae/rules/00-core.md](.trae/rules/00-core.md)。
 
@@ -212,7 +153,7 @@
 
 当发现以下冲突时，**暂停并报告，不自行融合**（详见 [.trae/rules/02-engineering.md §18](.trae/rules/02-engineering.md)）：
 
-- AI_RULES.md 与架构确认文档冲突
+- AI_RULES.md 与 ARCHITECTURE.md / 设计提案冲突
 - 不同文档版本冲突（如 v1.0 / v1.1 / v1.2 内容不一致）
 - 现有代码与新规则冲突
 - 两个 AI Agent 同时修改同一文件

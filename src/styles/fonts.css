@@ -6,9 +6,12 @@
  *
  * 性能策略（符合 performance.md）：
  * - 最多 2 个字体家族（Geist Sans + Geist Mono）
- * - font-display: swap（避免 FOIT）
+ * - font-display: optional（v4.0.1：生产实测 swap 在慢网络下 Latin/数字迟到重排
+ *   造成 CLS 0.34-0.69（归因 footer 累积位移）；optional = 迟到即不换、零偏移，
+ *   配合 index.html preload 三关键字重，正常网络首访仍命中 Geist；
+ *   CJK 正文本就走系统字体栈，不受影响。TECHNICAL_DEBT V-1 既定备选方案）
  * - 仅 woff2 格式（现代浏览器覆盖率高，体积最小）
- * - 自托管（不依赖 Google Fonts CDN，避免 CLS + 第三方请求）
+ * - 自托管（不依赖 Google Fonts CDN，避免第三方请求）
  *
  * 字重选择：
  * - Geist Sans: 400（regular）/ 500（medium）/ 600（semibold）— 覆盖全站需求
@@ -22,7 +25,7 @@
   src: url('/fonts/geist-sans-400.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
     U+2215, U+FEFF, U+FFFD;
@@ -33,7 +36,7 @@
   src: url('/fonts/geist-sans-500.woff2') format('woff2');
   font-weight: 500;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
     U+2215, U+FEFF, U+FFFD;
@@ -44,7 +47,7 @@
   src: url('/fonts/geist-sans-600.woff2') format('woff2');
   font-weight: 600;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
     U+2215, U+FEFF, U+FFFD;
@@ -56,7 +59,7 @@
   src: url('/fonts/geist-mono-400.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
     U+2215, U+FEFF, U+FFFD;
@@ -67,7 +70,7 @@
   src: url('/fonts/geist-mono-500.woff2') format('woff2');
   font-weight: 500;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
     U+2215, U+FEFF, U+FFFD;

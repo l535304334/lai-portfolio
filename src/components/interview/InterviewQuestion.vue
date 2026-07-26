@@ -10,14 +10,23 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
 
 defineProps<{
   qa: InterviewQAPair
+  /** v4.1: 每题锚点 id（`{分类slug}-q{n}`），供直达链接与 hash 深链定位 */
+  anchorId?: string
 }>()
 </script>
 
 <template>
-  <details class="qa">
+  <details :id="anchorId" class="qa">
     <summary class="qa__summary">
       <ChevronRight class="qa__chevron" :size="18" :stroke-width="2" />
       <span class="qa__question">{{ qa.question }}</span>
+      <a
+        v-if="anchorId"
+        :href="`#${anchorId}`"
+        class="qa__anchor mono"
+        aria-label="本题直达链接"
+        @click.stop
+      >#</a>
     </summary>
     <div class="qa__body">
       <MarkdownContent :html="qa.html" />
@@ -31,6 +40,8 @@ defineProps<{
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
+  /* hash 深链定位时避开 sticky 主导航 + 分类导航 */
+  scroll-margin-top: calc(var(--nav-height) + var(--space-16));
   transition:
     transform var(--transition-fast) var(--ease-out),
     border-color var(--transition-fast),
@@ -81,6 +92,26 @@ defineProps<{
   color: var(--color-text-primary);
   line-height: var(--leading-normal);
   letter-spacing: var(--tracking-body);
+  flex: 1;
+}
+
+/* 直达锚点 — 常显低存在感（移动端无 hover），hover/focus 提升 */
+.qa__anchor {
+  flex-shrink: 0;
+  align-self: baseline;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  opacity: 0.45;
+  padding: 0 var(--space-1);
+  transition:
+    opacity var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.qa__anchor:hover,
+.qa__anchor:focus-visible {
+  opacity: 1;
+  color: var(--color-accent);
 }
 
 .qa__body {

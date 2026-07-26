@@ -32,9 +32,10 @@ defineProps<{
     </header>
     <div class="category__list">
       <InterviewQuestion
-        v-for="qa in category.questions"
+        v-for="(qa, i) in category.questions"
         :key="qa.question"
         :qa="qa"
+        :anchor-id="`${category.slug}-q${i + 1}`"
       />
     </div>
   </section>

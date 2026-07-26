@@ -32,6 +32,20 @@ const navItems = interviewCategories.map((cat) => ({
 const activeSlug = ref(interviewCategories[0]?.slug ?? '')
 let observer: IntersectionObserver | null = null
 
+/**
+ * v4.1 每题锚点深链：hash 指向某题（{slug}-q{n}）时自动展开并定位。
+ * 覆盖两个入口：初次进入（onMounted）与页内点击直达链接（hashchange）。
+ */
+function openQuestionFromHash() {
+  const id = decodeURIComponent(window.location.hash.slice(1))
+  if (!id) return
+  const el = document.getElementById(id)
+  if (el instanceof HTMLDetailsElement) {
+    el.open = true
+    el.scrollIntoView({ block: 'start' })
+  }
+}
+
 onMounted(() => {
   observer = new IntersectionObserver(
     (entries) => {
@@ -47,9 +61,15 @@ onMounted(() => {
     const el = document.getElementById(cat.slug)
     if (el) observer?.observe(el)
   }
+
+  openQuestionFromHash()
+  window.addEventListener('hashchange', openQuestionFromHash)
 })
 
-onUnmounted(() => observer?.disconnect())
+onUnmounted(() => {
+  observer?.disconnect()
+  window.removeEventListener('hashchange', openQuestionFromHash)
+})
 </script>
 
 <template>

@@ -35,9 +35,10 @@ const commands: CommandItem[] = [
   { label: '项目详情 · 两地书 Love', path: '/projects/love-letter' },
   { label: '项目详情 · 医学刷题系统', path: '/projects/exam-system' },
   { label: '关于', path: '/about' },
-  { label: 'Skills', path: '/skills' },
+  { label: '能力矩阵', path: '/skills' },
   { label: '简历', path: '/resume' },
   { label: '面试准备', path: '/interview' },
+  { label: 'AI 实践', path: '/ai-practice' },
 ]
 
 // Fuzzy match — 简单包含匹配

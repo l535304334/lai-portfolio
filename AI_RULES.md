@@ -16,8 +16,14 @@
 >
 > **本文件不重复 .trae/rules/ 的内容。** 如本文件与 .trae/rules/ 冲突，以 .trae/rules/ 为准。
 >
-> 最后更新：2026-07-18
-> 当前版本：v3.5.0（已发布，维护模式）
+> 最后更新：2026-07-26
+> 当前版本：v4.0.0 «Dossier»
+>
+> **v4 重要变更**：§5 的 Developer Academic 配色/字体描述与 §6 的 v3.5 维护模式约束已被
+> 2026-07-26 用户授权的 v4.0.0 重构取代 —— 现行视觉权威为
+> [Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md) 与
+> [src/styles/tokens.css](src/styles/tokens.css)（8 条硬规则）。§1-§4 与 §7-§8 继续有效
+> （§7 权威文档优先级中，vNext PROPOSAL 取代 CREATIVE_DIRECTION 三件套的视觉裁决权）。
 
 ---
 

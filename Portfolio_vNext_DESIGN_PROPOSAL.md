@@ -1,6 +1,7 @@
 # Portfolio vNext Design Proposal — «Dossier · 工程档案»
 
-> 状态：**待批准**（批准前不改任何源码）
+> 状态：**已批准并实施（v4.0.0，2026-07-26）** — 用户全权授权后按 B13 计划执行完毕；
+> 实施偏差与验收数据见 RELEASE_NOTES_v4.0.0.md §偏差记录
 > 作者角色：Creative Director / Principal Product Designer / Staff Frontend Engineer / Design System Architect
 > 日期：2026-07-26
 > 审计基线：**当前工作区实态**（v3.5.0 冻结提交 + 未提交的 v5 "Editorial Engineering" 半成品），非文档描述的 v3.5.0

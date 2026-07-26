@@ -1,15 +1,16 @@
 {
   "name": "lai-portfolio",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
-  "description": "软件工程学生 · 技术成长档案 — Vue 3 + TypeScript 静态作品集网站",
+  "description": "赖睿轩 · 软件工程学生技术成长档案 — «Dossier · 工程档案» 设计语言，Vue 3 + TypeScript 静态作品集",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "preview": "vite preview",
-    "test": "node release-gate-task-005.mjs"
+    "test": "node release-gate-v4.mjs",
+    "og": "node generate-og-image.mjs"
   },
   "dependencies": {
     "lucide-vue-next": "^0.460.0",

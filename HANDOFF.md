@@ -6,35 +6,31 @@
 >
 > 本文件不重复其他文档内容，仅提供**项目概览 + 接手指南 + AI 接手说明 + 文档导航**。详细内容见相关文档。
 >
-> 最后更新：2026-07-18
-> 当前版本：v3.5.0（已发布，维护模式）
+> 最后更新：2026-07-26
+> 当前版本：v4.0.0 «Dossier · 工程档案»
 
 ---
 
-## 0. 快速恢复上下文（SNAPSHOT）
+## 0. 快速恢复上下文（SNAPSHOT · v4.0.0）
 
 > 新会话开始时，**只需阅读本节即可快速恢复上下文**。
 
 | 项 | 值 |
 |---|---|
-| **项目名称** | 软件工程学生技术作品集（Portfolio v3.5.0） |
-| **当前阶段** | **v3.5.0 已发布，维护模式**（仅修复 P0/P1 + 安全问题） |
-| **项目版本** | `3.5.0`（见 [package.json](package.json)） |
-| **最新 Commit** | `5883faf` release: Portfolio v3.5.0 |
-| **最新 Tag** | `v3.5.0`（已推送 origin） |
-| **本地 vs 远程** | ✅ **完全同步**（origin/master = `5883faf`） |
-| **当前分支** | `master`（受保护，禁止直接 push 历史） |
-| **测试基线** | Playwright **163/163** 通过 |
-| **构建基线** | 1666 模块，2.61s（gzip 主包 ~42.26 KB） |
-| **线上地址** | https://lai-portfolio-xi.vercel.app（v3.5.0 已上线） |
-| **线上性能** | LCP 676ms ✅ / FCP < 1500ms ✅ / CLS 0.3756 ❌（baseline） |
-| **技术栈** | Vue 3.5+ / TypeScript 5.6.3 strict / Vite 6.4.3 / Vue Router 4.5+ |
-| **风格定位** | Developer Academic（Slate + Amber，Inter + JetBrains Mono） |
-| **v3.0.0 Baseline** | ✅ 冻结 |
-| **v3.5.0 Baseline** | ✅ 冻结 |
-| **组件配额** | 已用 1（ArchitectureDiagram.vue）/ 剩余 1（v3.5.0 后作废） |
-| **虚拟模块数** | 8 个（已定型，不再新增） |
-| **下一步动作** | **无** — 维护模式，仅修复 P0/P1 + 安全问题。如需新功能/重构需用户重新批准新 Roadmap |
+| **项目名称** | 软件工程学生技术成长档案（Portfolio v4.0.0 «Dossier»） |
+| **当前阶段** | **v4.0.0 全站重构完成**（本地 commit，未 push；push 由所有者执行） |
+| **项目版本** | `4.0.0`（见 [package.json](package.json)） |
+| **设计权威** | [Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md)（审计 + Dossier 系统） |
+| **视觉 SSOT** | [src/styles/tokens.css](src/styles/tokens.css) 头部 8 条硬规则 |
+| **当前分支** | `master`（受保护；v4 系列 commit 在 v3.5.0-post `e736dda` 之上） |
+| **测试门禁** | `npm test` → release-gate-v4.mjs（源码扫描 + 8 路由 × 双宽断言） |
+| **线上地址** | https://lai-portfolio-xi.vercel.app（push 后 Vercel 自动部署 v4） |
+| **技术栈** | Vue 3.5+ / TypeScript 5.6 strict / Vite 6 / Vue Router 4.5+（未变） |
+| **风格定位** | «Dossier · 工程档案» — 纯黑白两极 + Amber 记号笔双档 + Geist 自托管 + 发丝线/图版/mono 索引层 |
+| **内容架构** | Markdown SSOT + 9 虚拟模块（未变，新增可选字段 abstract/proof） |
+| **运行时依赖** | 3（vue / vue-router / lucide-vue-next，未变） |
+| **发布报告** | [RELEASE_NOTES_v4.0.0.md](RELEASE_NOTES_v4.0.0.md)（验收数据以此为准） |
+| **历史版本详情** | 本文件以下章节描述 v3.5.0 时代（保留供溯源，工程架构部分仍有效；视觉/流程描述以 v4 文档为准） |
 
 ---
 

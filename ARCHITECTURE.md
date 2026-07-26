@@ -511,92 +511,56 @@ const toggleTheme = () => {
 
 ---
 
-## 8. 设计系统
+## 8. 设计系统（v4.0.0 «Dossier · 工程档案»）
 
-### 8.1 Design Token 系统
+> **本章为 v4.0.0 同步版。** 设计权威：[Portfolio_vNext_DESIGN_PROPOSAL.md](Portfolio_vNext_DESIGN_PROPOSAL.md)（Part B）；
+> Token 值以 [src/styles/tokens.css](src/styles/tokens.css)（含头部 8 条硬规则）为唯一 SSOT，本章不复制值。
 
-**SSOT 文件**：[src/styles/tokens.css](src/styles/tokens.css)
+### 8.1 设计哲学与视觉宪法
 
-```css
-:root {
-  /* 颜色 - 亮色模式（默认） */
-  --color-bg: #f8f9fa;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-text-primary: #1a202c;
-  --color-text-secondary: #4a5568;
-  --color-text-muted: #a0aec0;
-  --color-accent: #d97706;          /* Amber */
-  --color-accent-light: #fef3c7;
-  --color-accent-strong: #b45309;
-  --color-on-accent: #ffffff;
+**Claim less, prove more.（少主张，多证据。）** 8 条硬规则见 tokens.css 头注释，要点：
 
-  /* 间距阶梯 */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
-  --space-20: 80px;
+- 画布两极：纯白 `#fff` / 纯黑 `#000`，surface 三阶实色分层；零渐变 / 零玻璃 / 零发光 / 零噪点
+- 层级三要素：alpha 文字（100/65/40%）+ 字重（≤600）+ 字号
+- **Amber 双档**：`--color-accent`（交互文本，light `#b45309`，白底 6.3:1 AA）/ `--color-accent-mark`（非文本记号 `#d97706`）；每页装饰性 ≤2 处，每屏高亮数字 ≤1
+- **Ink 按钮**：主按钮墨色实心（`--color-ink`），Amber 永不做大面积填充
+- CJK 排版：正文 `--leading-prose: 1.75`；负字距只施加拉丁/数字显示层；指标 tabular-nums
+- 深度 = 发丝边（两档 alpha border）+ 实色层叠 + 极轻外阴影
 
-  /* 字体 */
-  --font-sans: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+### 8.2 品牌识别物（配额制）
 
-  /* 圆角 */
-  --radius-sm: 4px;   /* 标签 */
-  --radius-md: 8px;   /* 卡片 / 按钮 */
-  --radius-lg: 12px;  /* 大卡片 */
+| 识别物 | 表达 | 位置（配额） |
+|---|---|---|
+| R1 轨迹线 | 发丝 rail + 编号节点 + S-1 绘制动效 | Home 成长轨迹 / Skills 学习路线（2/2） |
+| R2 琥珀记号笔 | Amber 语义记号 + S-2 划线动效（Hero 金句） | 全站纪律 |
+| R3 mono 索引层 | `// 01` eyebrow / `// CASE NN` / 日期戳 / commit hash / `fig. NN` | 全站元数据层 |
+| R4 图版系统 | `.figure` 发丝框 + mono 图注 | 所有截图/图表 |
+| R5 发丝线 | 1px alpha 边是唯一分隔与容器语言 | 全站 |
+| — Amber Accent Line | 3px 左竖线 | DecisionSection / About 引言 / Resume callout（3/3 耗尽） |
+| — Grid Pattern | 网格底纹 | Hero / Footer（2/2 耗尽） |
 
-  /* 阴影 */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
+### 8.3 全局原语（global.css）
 
-[data-theme="dark"] {
-  --color-bg: #0f172a;
-  --color-surface: #1e293b;
-  --color-border: #334155;
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-  --color-accent: #f59e0b;          /* Amber 提亮 */
-}
-```
+- 按钮：`.btn--primary`（Ink 实心）/ `.btn--ghost`（发丝描边）
+- 容器：`.card`（hover 态）/ `.surface(--elevated)`（静态）
+- 证据表达：`.figure/.figure__caption/.figure__index`（图版）/ `.metric__value/.metric__label`（tabular 指标）/ `.evidence`（证据链跳转 chip）/ `.kbd`（键位帽）
+- 页面骨架：`.page__header/.page__eyebrow/.page__title/.page__subtitle`（工具类契约，不组件化）
+- 微交互：`.link-underline`（下划线从左展开）
+- 无障碍：`.skip-link` / `.sr-only` / 全局 `:focus-visible` 焦点环
 
-**使用规则**：
-- ❌ 禁止硬编码颜色值（必须用 `var(--color-xxx)`）
-- ❌ 禁止新增 Design Token（v3.5.0 冻结）
-- ✅ 强调色只用于：链接、按钮、技术标签、关键数字、Accent Line
-- ✅ 一页最多 3 处强调色
+### 8.4 动效体系（motion.css + 2 个签名时刻）
 
-### 8.2 Signature Visual 6 元素（v3.5.0 已全部完成）
+- 核心：`data-reveal` 四方向入场 + `data-stagger-group` 错峰（60/80/120ms），IntersectionObserver + 双降级
+- 签名 S-1 轨迹绘制：rail 线 `scaleY 0→1`（`--duration-draw` 600ms），Home/Skills 各一处
+- 签名 S-2 记号笔划线：Hero 金句 Amber 下划线 `scaleX 0→1`
+- 页面切换 fade 150/250ms；hover 位移 ≤2px；reduced-motion 全站降级
+- 处决名单（不得回归，release-gate-v4 源码级扫描）：glass / glow / aurora / shimmer / tilt / parallax / magnetic / spotlight / countup
 
-| Signature | 描述 | 应用位置 | 配额 | 状态 |
-|---|---|---|---|---|
-| S1 | Number Prefix（`//` eyebrow） | 全站 section header | — | ✅ |
-| S2 | Mono Eyebrow（`.mono` class） | 6 个页面 eyebrow | — | ✅ |
-| S3 | Amber Accent Line | DecisionSection / About / Resume | **3/3 耗尽** | ✅ |
-| S4 | Grid Pattern Underlay | Hero / Footer | **2/2 耗尽** | ✅ |
-| S5 | Code Comment Style（`//` 注释） | 全站代码注释 | — | ✅ |
-| S9 | Underline Reveal（Footer link hover） | Footer link `::after` | — | ✅ |
+### 8.5 使用规则
 
-**硬约束**：S3 和 S4 配额已耗尽，**后续不得新增第 4 处 Amber Accent Line 或第 3 处 Grid Pattern**。
-
-### 8.3 全局工具类（CSS utility，非组件）
-
-**SSOT 文件**：[src/styles/global.css](src/styles/global.css)
-
-- `.page__header` — 统一页面 Header 模式（RC4 引入）
-- `.page__subtitle` — 统一页面副标题
-- `.mono` — 等宽字体类（S2 Mono Eyebrow）
-
-**设计意图**：用 CSS utility 而非新组件提供统一模式，避免消耗组件配额。
+- ❌ 禁止硬编码颜色值（必须 `var(--color-*)`）
+- ❌ 禁止绕过 tokens.css 新增视觉方向；新增 token 需先更新 DESIGN_PROPOSAL
+- ✅ 新增抽象组件需 ≥2 处真实复用（YAGNI）；优先复用全局原语
 
 ---
 

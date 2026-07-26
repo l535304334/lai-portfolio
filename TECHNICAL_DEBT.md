@@ -3,8 +3,32 @@
 > **本文件是项目所有已知技术债的唯一权威来源（SSOT）。**
 > 涵盖：已知 Bug / 已知限制 / 待重构模块 / 性能问题 / 安全问题 / TODO / FIXME + 建议解决方案。
 >
-> 最后更新：2026-07-18
-> 当前版本：v3.5.0（已发布，维护模式）
+> 最后更新：2026-07-26
+> 当前版本：v4.0.0 «Dossier»
+
+---
+
+## v4.0.0 债务处置摘要（2026-07-26）
+
+| 债务 | v3.5 状态 | v4.0.0 处置 |
+|---|---|---|
+| P2-1 Footer 字体 CLS 0.3756 | 未处理 | ✅ **已修复** — Geist 迁移 `public/fonts/` + index.html preload 关键字重（上线后需 Vercel 实测复核 CLS < 0.1） |
+| P2-2 Amber 按钮对比度 3.19:1 | 未处理 | ✅ **已根治** — 主按钮改 Ink 墨色实心；文本级 Amber 换 `#b45309`（白底 6.3:1，AA） |
+| P2-3 FCP 线上复测 | 已自愈 | 维持无需处理 |
+| og:image 缺失（P3） | 未处理 | ✅ **已修复** — `npm run og` 生成 1200×630 品牌图 + meta 标签 |
+| v4-era 破损渲染（10 组件消费未定义 glass/glow 变量） | v3.5 后引入 | ✅ **已消灭** — Dossier 重设计 + release-gate-v4 源码级扫描防回归 |
+| 6 个死 composables + .card-accent 死类 | v3.5 后引入 | ✅ **已删除** |
+| 文档与代码脱节（"文档即谎言"） | v3.5 后引入 | ✅ **已同步** — README/HANDOFF/ARCHITECTURE §8/CHANGELOG/RELEASE_NOTES |
+
+**v4.0.0 新增已知事项**：
+- `content/decisions/love-letter.md`、`exam-system.md`、`jiangnan-travel.md` 为 fallback 死内容（frontmatter.decisions 优先），按内容保全原则保留不删
+- `release-gate-task-005.mjs` 及 phase-*.mjs 验证脚本为 v3.5 历史产物，保留仅供溯源；现行门禁为 `release-gate-v4.mjs`
+- 无 ESLint/Prettier/CI（沿袭 v3.5，建议未来引入，非阻塞）
+- CLS 修复效果需上线后 Vercel Production 实测确认（本地无法测真实字体网络时序）
+
+---
+
+# 以下为 v3.5.0 时代原文（历史基线，供溯源）
 
 ---
 

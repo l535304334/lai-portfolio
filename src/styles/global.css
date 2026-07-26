@@ -289,31 +289,6 @@ section[id] {
   transform: scaleX(1);
 }
 
-/* 卡片 hover 左侧 accent 线从上展开 — 唯一的"强调型"hover，仅 ProjectCard 使用 */
-.card-accent {
-  position: relative;
-}
-
-.card-accent::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background-color: var(--color-accent);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform var(--transition-normal) var(--ease-out);
-  border-radius: var(--radius-sm);
-  pointer-events: none;
-}
-
-.card-accent:hover::before,
-.card-accent:focus-within::before {
-  transform: scaleY(1);
-}
-
 /* ===== View Transitions API — 主题切换平滑过渡 ===== */
 ::view-transition-old(root),
 ::view-transition-new(root) {

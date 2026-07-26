@@ -36,7 +36,16 @@
     </script>
 
     <!-- 字体：Geist Sans / Geist Mono 自托管 woff2（public/fonts + src/styles/fonts.css）
-         不加载第三方字体 CDN；preload 两个关键字重消除 Footer 字体 CLS（v3.5 P2-1 债务修复） -->
+         不加载第三方字体 CDN；preload 首屏实际使用的三个关键字重：
+         sans-600（Hero/标题——生产实测 CLS 0.34-0.69 的根因，600 晚到触发全局标题重排）
+         + sans-400（正文）+ mono-400（eyebrow/代码） -->
+    <link
+      rel="preload"
+      href="/fonts/geist-sans-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link
       rel="preload"
       href="/fonts/geist-sans-400.woff2"

@@ -46,7 +46,7 @@ function roleColorTier(role: string): 'amber' | 'slate-blue' {
 
       <!-- ===== 结构化卡片布局 ===== -->
       <template v-if="hasStructured">
-        <!-- 核心原则 callout — Accent Line + 玻璃拟态（对齐 Resume.vue resume__callout） -->
+        <!-- 核心原则 callout — Accent Line 发丝卡（对齐 Resume.vue resume__callout） -->
         <div
           v-if="aiPractice.principle"
           ref="principleCallout"
@@ -57,7 +57,7 @@ function roleColorTier(role: string): 'amber' | 'slate-blue' {
           <p class="ai-practice__callout-text">{{ aiPractice.principle }}</p>
         </div>
 
-        <!-- AI 工具使用情况 — 玻璃拟态表格 -->
+        <!-- AI 工具使用情况 — surface 发丝表格 -->
         <section
           v-if="aiPractice.tools?.length"
           ref="toolsSection"
@@ -203,7 +203,7 @@ function roleColorTier(role: string): 'amber' | 'slate-blue' {
   display: block;
   width: 3px;
   height: 24px;
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
   border-radius: var(--radius-xs);
   flex-shrink: 0;
 }
@@ -364,7 +364,7 @@ function roleColorTier(role: string): 'amber' | 'slate-blue' {
 
 /* Amber 色阶 — 人做决策 / 人审查 */
 .ai-practice__role--amber .ai-practice__role-accent {
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
 }
 
 .ai-practice__role--amber .ai-practice__role-title {
@@ -372,7 +372,7 @@ function roleColorTier(role: string): 'amber' | 'slate-blue' {
 }
 
 .ai-practice__role--amber:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-mark);
   box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }

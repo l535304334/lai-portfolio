@@ -156,8 +156,8 @@ onUnmounted(() => observer?.disconnect())
 }
 
 .interview__cat-btn.is-active {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 1px var(--color-accent);
+  border-color: var(--color-accent-mark);
+  box-shadow: 0 0 0 1px var(--color-accent-mark);
   color: var(--color-accent);
 }
 

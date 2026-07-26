@@ -142,9 +142,36 @@ const { target: statsGrid } = useScrollReveal()
   max-width: 36rem;
 }
 
-/* 金句高亮 — 全页唯一的强调色装饰使用 */
+/* 金句高亮 — 全页唯一的强调色装饰使用
+ * S-2 记号笔划线（签名动效 ②）：入场后 Amber 下划线从左绘出 */
 .hero__title-highlight {
+  position: relative;
   color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.hero__title-highlight::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.04em;
+  height: 0.09em;
+  background-color: var(--color-accent-mark);
+  opacity: 0.35;
+  border-radius: var(--radius-xs);
+  transform-origin: left;
+  animation: hero-marker var(--duration-draw) var(--ease-out) 900ms backwards;
+  pointer-events: none;
+}
+
+@keyframes hero-marker {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .hero__subtitle {

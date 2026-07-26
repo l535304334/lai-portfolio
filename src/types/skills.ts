@@ -30,6 +30,8 @@ export interface SkillCategory {
   priority?: SkillCategoryPriority
   /** 分类色映射：amber=核心方向 / slate-blue=辅助方向 / slate=去强调 */
   colorTier?: SkillColorTier
+  /** v4: 证据链 — 证明该能力的项目 slug 列表（渲染为跳转 chip），可选 */
+  proof?: string[]
 }
 
 /** 学习路线阶段（画布 skills-viz.html 结构化对齐） */

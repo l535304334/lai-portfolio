@@ -194,7 +194,7 @@ const { target: aboutPhilosophy } = useScrollReveal()
   display: block;
   width: 3px;
   height: 24px;
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
   border-radius: var(--radius-xs);
   flex-shrink: 0;
   margin-top: 0.375em;

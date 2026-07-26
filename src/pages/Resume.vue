@@ -36,7 +36,7 @@ function downloadPdf() {
         <p v-if="resume.subtitle" class="page__subtitle">{{ resume.subtitle }}</p>
         <button
           type="button"
-          class="resume__download-btn"
+          class="btn btn--primary resume__download-btn"
           @click="downloadPdf"
         >
           <Printer :size="16" :stroke-width="1.75" aria-hidden="true" />
@@ -204,33 +204,9 @@ function downloadPdf() {
  * 画布 resume-redesign.html 对齐：结构化卡片布局
  * Surface + Border + Inset Bevel 建立深度层次 */
 
-/* ===== 下载按钮 ===== */
+/* ===== 下载按钮 — 全局 .btn--primary（Ink），此处仅补页内间距 ===== */
 .resume__download-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   margin-top: var(--space-6);
-  padding: var(--space-3) var(--space-5);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-on-accent);
-  background-color: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast) var(--ease-in-out),
-    border-color var(--transition-fast) var(--ease-in-out);
-}
-
-.resume__download-btn:hover {
-  background-color: var(--color-accent-strong);
-  border-color: var(--color-accent-strong);
-}
-
-.resume__download-btn:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 /* ===== 核心竞争力 callout — accent 左边线 + surface（本页唯一强调位） ===== */
@@ -250,7 +226,7 @@ function downloadPdf() {
   display: block;
   width: 3px;
   height: 24px;
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
   border-radius: var(--radius-xs);
   flex-shrink: 0;
 }
@@ -317,7 +293,7 @@ function downloadPdf() {
 
 /* Featured card — 实习经历用 Amber 左边框强调 */
 .resume__card--featured {
-  border-left: 3px solid var(--color-accent);
+  border-left: 3px solid var(--color-accent-mark);
 }
 
 /* ===== 教育背景 ===== */

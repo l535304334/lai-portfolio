@@ -211,7 +211,7 @@ const { target: diagramRef } = useScrollReveal()
   top: var(--space-3);
   bottom: var(--space-3);
   width: 2px;
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
   border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
   opacity: 0.7;
   transition: opacity var(--transition-fast) var(--ease-in-out);
@@ -274,7 +274,7 @@ const { target: diagramRef } = useScrollReveal()
   --node-color: var(--color-accent);
 }
 .wf-node--amber::before {
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
 }
 .wf-node--amber .wf-node__badge {
   color: var(--color-accent);
@@ -359,7 +359,7 @@ const { target: diagramRef } = useScrollReveal()
 }
 
 .wf-legend__dot--amber {
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
 }
 
 .wf-legend__dot--blue {

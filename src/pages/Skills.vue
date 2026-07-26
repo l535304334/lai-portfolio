@@ -2,9 +2,19 @@
 import { computed, type Component } from 'vue'
 import { Server, Layout, Smartphone, Terminal, Sparkle, Workflow } from 'lucide-vue-next'
 import { skills } from 'virtual:skills-content'
+import { projectSummaries } from 'virtual:content'
 import { useScrollReveal } from '@/composables/useScrollReveal'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
 import type { SkillCategory } from '@/types/skills'
+
+// v4 证据链：slug → 项目标题映射（能力主张跳转到项目证据）
+const projectTitleMap = new Map(projectSummaries.map((p) => [p.slug, p.title]))
+
+function proofChips(category: SkillCategory): Array<{ slug: string; title: string }> {
+  return (category.proof ?? [])
+    .map((slug) => ({ slug, title: projectTitleMap.get(slug) ?? slug }))
+    .filter((c) => c.title)
+}
 
 const iconMap: Record<string, Component> = {
   server: Server,
@@ -113,6 +123,15 @@ const { target: skillsCurrentFocus } = useScrollReveal()
                 {{ chip }}
               </li>
             </ul>
+            <div v-if="proofChips(category).length" class="skills__proof">
+              <span class="skills__proof-label mono">证据</span>
+              <RouterLink
+                v-for="p in proofChips(category)"
+                :key="p.slug"
+                :to="`/projects/${p.slug}`"
+                class="evidence"
+              >{{ p.title }}</RouterLink>
+            </div>
           </article>
         </div>
 
@@ -143,6 +162,15 @@ const { target: skillsCurrentFocus } = useScrollReveal()
                 {{ chip }}
               </li>
             </ul>
+            <div v-if="proofChips(category).length" class="skills__proof">
+              <span class="skills__proof-label mono">证据</span>
+              <RouterLink
+                v-for="p in proofChips(category)"
+                :key="p.slug"
+                :to="`/projects/${p.slug}`"
+                class="evidence"
+              >{{ p.title }}</RouterLink>
+            </div>
           </article>
         </div>
 
@@ -173,6 +201,15 @@ const { target: skillsCurrentFocus } = useScrollReveal()
                 {{ chip }}
               </li>
             </ul>
+            <div v-if="proofChips(category).length" class="skills__proof">
+              <span class="skills__proof-label mono">证据</span>
+              <RouterLink
+                v-for="p in proofChips(category)"
+                :key="p.slug"
+                :to="`/projects/${p.slug}`"
+                class="evidence"
+              >{{ p.title }}</RouterLink>
+            </div>
           </article>
         </div>
       </section>
@@ -303,7 +340,7 @@ const { target: skillsCurrentFocus } = useScrollReveal()
 }
 
 .skills__legend-dot--high {
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
 }
 
 .skills__legend-dot--medium {
@@ -486,6 +523,24 @@ const { target: skillsCurrentFocus } = useScrollReveal()
   color: var(--color-text-primary);
 }
 
+/* v4 证据链 — 能力主张 → 项目证据跳转（发丝上边线收尾行） */
+.skills__proof {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.skills__proof-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+}
+
 /* ===== Learning Path — 垂直时间线 ===== */
 .skills__growth {
   margin-bottom: var(--space-12);
@@ -503,6 +558,18 @@ const { target: skillsCurrentFocus } = useScrollReveal()
   left: 5px;
   width: 1px;
   background-color: var(--color-border);
+  transform-origin: top;
+}
+
+/* S-1 轨迹绘制（签名动效 ① 第二处/最后一处配额）：
+ * rail 前置于 ol，无前向兄弟选择器 → 用 :has() 从父容器判定 reveal 状态 */
+.skills__path:has(> [data-reveal='ready']) .skills__path-rail {
+  transform: scaleY(0);
+}
+
+.skills__path:has(> [data-reveal='visible']) .skills__path-rail {
+  transform: scaleY(1);
+  transition: transform var(--duration-draw) var(--ease-out);
 }
 
 .skills__path-stages {
@@ -545,8 +612,8 @@ const { target: skillsCurrentFocus } = useScrollReveal()
 
 /* 当前阶段节点 — amber 实心（语义"现在"） */
 .skills__stage-node--current {
-  border-color: var(--color-accent);
-  background-color: var(--color-accent);
+  border-color: var(--color-accent-mark);
+  background-color: var(--color-accent-mark);
 }
 
 .skills__stage-card {
@@ -570,7 +637,7 @@ const { target: skillsCurrentFocus } = useScrollReveal()
 
 /* 当前阶段卡片 — accent 描边（本区唯一强调位） */
 .skills__stage--current .skills__stage-card {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-mark);
 }
 
 .skills__stage--current .skills__stage-card:hover {

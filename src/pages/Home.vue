@@ -276,7 +276,7 @@ const { target: growthFooter } = useScrollReveal()
   display: block;
   width: 24px;
   height: 2px;
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
   margin-top: var(--space-4);
   border-radius: var(--radius-xs);
 }
@@ -327,7 +327,7 @@ const { target: growthFooter } = useScrollReveal()
 }
 
 .growth__intro-dot--active {
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-mark);
 }
 
 .growth__intro-label {
@@ -348,6 +348,18 @@ const { target: growthFooter } = useScrollReveal()
   left: 20px;
   width: 1px;
   background-color: var(--color-border);
+  transform-origin: top;
+}
+
+/* S-1 轨迹绘制（签名动效 ①）：rail 线随区块入场自上而下绘出
+ * reduced-motion 下 composable 不设置 data-reveal → rail 保持静态可见 */
+.growth__timeline[data-reveal='ready'] .growth__rail {
+  transform: scaleY(0);
+}
+
+.growth__timeline[data-reveal='visible'] .growth__rail {
+  transform: scaleY(1);
+  transition: transform var(--duration-draw) var(--ease-out);
 }
 
 @media (min-width: 768px) {
@@ -426,7 +438,7 @@ const { target: growthFooter } = useScrollReveal()
 }
 
 .growth__stage-node--featured {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-mark);
   color: var(--color-accent);
 }
 
@@ -468,7 +480,7 @@ const { target: growthFooter } = useScrollReveal()
 
 /* Stage 03 — 品牌高潮：accent 描边（全区块唯一强调，克制表达） */
 .growth__stage--featured .growth__card {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-mark);
 }
 
 .growth__stage--featured .growth__card:hover {

@@ -38,12 +38,12 @@ Phase 4 共修改 **6 个文件**，无新增文件（临时验证脚本 `phase4
 
 | # | 文件 | 类型 | 改动范围 | 说明 |
 |---|---|---|---|---|
-| 1 | [src/types/timeline.ts](file:///c:/Users/lai/Desktop/个人网页/src/types/timeline.ts) | 修改 | 类型扩展 | `TimelineStage` 新增可选字段 `isMainProject?: boolean` |
-| 2 | [src/content/growth/timeline.md](file:///c:/Users/lai/Desktop/个人网页/src/content/growth/timeline.md) | 修改 | 1 行 frontmatter | 江南出行 stage 添加 `isMainProject: true` |
-| 3 | [src/utils/content.ts](file:///c:/Users/lai/Desktop/个人网页/src/utils/content.ts) | 修改 | scanTimeline 函数 | 解析 `isMainProject` 字段，向后兼容 |
-| 4 | [src/components/home/ProjectCard.vue](file:///c:/Users/lai/Desktop/个人网页/src/components/home/ProjectCard.vue) | 修改 | Script + Template + CSS | normal 卡片从 inline 恢复为 2 列 metrics grid，≤320px 退化为 1 列 |
-| 5 | [src/components/home/TimelineSection.vue](file:///c:/Users/lai/Desktop/个人网页/src/components/home/TimelineSection.vue) | 修改 | Template + CSS | 主项目放大 + highlights chip 化 + stage hover dot 放大 + amber glow |
-| 6 | [release-gate-task-005.mjs](file:///c:/Users/lai/Desktop/个人网页/release-gate-task-005.mjs) | 修改 | Test 1 + Test 13.5 新增断言 | 9 项 Phase 4 断言（8 项桌面 + 1 项 320px 响应式） |
+| 1 | [src/types/timeline.ts](../../../../src/types/timeline.ts) | 修改 | 类型扩展 | `TimelineStage` 新增可选字段 `isMainProject?: boolean` |
+| 2 | [src/content/growth/timeline.md](../../../../src/content/growth/timeline.md) | 修改 | 1 行 frontmatter | 江南出行 stage 添加 `isMainProject: true` |
+| 3 | [src/utils/content.ts](../../../../src/utils/content.ts) | 修改 | scanTimeline 函数 | 解析 `isMainProject` 字段，向后兼容 |
+| 4 | [src/components/home/ProjectCard.vue](../../../../src/components/home/ProjectCard.vue) | 修改 | Script + Template + CSS | normal 卡片从 inline 恢复为 2 列 metrics grid，≤320px 退化为 1 列 |
+| 5 | [src/components/home/TimelineSection.vue](../../../../src/components/home/TimelineSection.vue) | 修改 | Template + CSS | 主项目放大 + highlights chip 化 + stage hover dot 放大 + amber glow |
+| 6 | [release-gate-task-005.mjs](../../../../release-gate-task-005.mjs) | 修改 | Test 1 + Test 13.5 新增断言 | 9 项 Phase 4 断言（8 项桌面 + 1 项 320px 响应式） |
 
 **未触碰文件**（Phase 4 范围外）：
 - `HANDOFF.md` — 未修改（遵循约束）
@@ -363,7 +363,7 @@ Phase 4 专项验证 Test 1-4 + Test 12 + Test 13（共 13 项响应式断言，
 - 主项目 content 在移动端不溢出视口（max-width: 48rem 通过 padding 自适应）
 - highlights chip 在移动端 flex-wrap 生效，不溢出
 
-**截图证据**（位于 `C:\Users\lai\AppData\Local\Temp\trae-phase4-screenshots\`）：
+**截图证据**（位于 `%TEMP%\trae-phase4-screenshots\`）：
 - `01-home-desktop-1440.png`
 - `02-home-tablet-768.png`
 - `03-home-mobile-375.png`
@@ -468,7 +468,7 @@ Phase 4 专项验证 Test 11（3 项对比度断言，全部通过）：
      13. 平板/桌面端主项目 stage-title 进一步放大
 ```
 
-JSON 报告：`C:\Users\lai\AppData\Local\Temp\trae-phase4-screenshots\phase4-special-report.json`
+JSON 报告：`%TEMP%\trae-phase4-screenshots\phase4-special-report.json`
 
 ---
 
@@ -653,18 +653,18 @@ Phase 4 改动集中在 Home chunk（ProjectCard.vue + TimelineSection.vue），
 
 ### 12.1 代码交付物（6 个文件）
 
-1. [src/types/timeline.ts](file:///c:/Users/lai/Desktop/个人网页/src/types/timeline.ts) — isMainProject 字段
-2. [src/content/growth/timeline.md](file:///c:/Users/lai/Desktop/个人网页/src/content/growth/timeline.md) — isMainProject: true
-3. [src/utils/content.ts](file:///c:/Users/lai/Desktop/个人网页/src/utils/content.ts) — scanTimeline 解析
-4. [src/components/home/ProjectCard.vue](file:///c:/Users/lai/Desktop/个人网页/src/components/home/ProjectCard.vue) — normal 2 列 metrics grid
-5. [src/components/home/TimelineSection.vue](file:///c:/Users/lai/Desktop/个人网页/src/components/home/TimelineSection.vue) — 主项目放大 + chip + hover
-6. [release-gate-task-005.mjs](file:///c:/Users/lai/Desktop/个人网页/release-gate-task-005.mjs) — Phase 4 断言
+1. [src/types/timeline.ts](../../../../src/types/timeline.ts) — isMainProject 字段
+2. [src/content/growth/timeline.md](../../../../src/content/growth/timeline.md) — isMainProject: true
+3. [src/utils/content.ts](../../../../src/utils/content.ts) — scanTimeline 解析
+4. [src/components/home/ProjectCard.vue](../../../../src/components/home/ProjectCard.vue) — normal 2 列 metrics grid
+5. [src/components/home/TimelineSection.vue](../../../../src/components/home/TimelineSection.vue) — 主项目放大 + chip + hover
+6. [release-gate-task-005.mjs](../../../../release-gate-task-005.mjs) — Phase 4 断言
 
 ### 12.2 验证交付物
 
-- [Phase4_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase4_REVIEW_REPORT.md) — 本报告
+- [Phase4_REVIEW_REPORT.md](../../../../Phase4_REVIEW_REPORT.md) — 本报告
 - `phase4-special-verify.mjs` — Phase 4 专项验证脚本（临时，不计入交付物）
-- `C:\Users\lai\AppData\Local\Temp\trae-phase4-screenshots\` — 7 张截图 + JSON 报告
+- `%TEMP%\trae-phase4-screenshots\` — 7 张截图 + JSON 报告
 
 ### 12.3 未触碰文件（遵循约束）
 

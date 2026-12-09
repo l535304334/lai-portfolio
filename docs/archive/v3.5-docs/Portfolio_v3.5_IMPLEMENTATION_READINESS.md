@@ -69,7 +69,7 @@
 
 #### 1.3.1 Shiki 集成现状（关键发现）
 
-审计 [src/utils/markdown.ts](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/src/utils/markdown.ts) 发现：
+审计 [src/utils/markdown.ts](../../../src/utils/markdown.ts) 发现：
 
 - Shiki 作为 **devDependency**（`shiki: ^4.3.1`），不影响运行时 bundle
 - 使用**单例 highlighter**，异步初始化：`await getHighlighter()` 后才能调用 `codeToHtml`
@@ -82,13 +82,13 @@
 - 因此代码片段卡片**必须**走构建时预渲染路径，**禁止**运行时调用 Shiki
 
 **缓解方案**：
-- 在 [vite.config.ts](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/vite.config.ts) 的 `contentPlugin` 内，或新增 `heroSnippetPlugin`，构建时调用 `codeToHtml` 输出静态 HTML
+- 在 [vite.config.ts](../../../vite.config.ts) 的 `contentPlugin` 内，或新增 `heroSnippetPlugin`，构建时调用 `codeToHtml` 输出静态 HTML
 - 将 HTML 作为虚拟模块或 `src/content/hero/snippet.ts` 静态导出
 - HeroSection 直接 import 预渲染 HTML，零运行时 Shiki 调用
 
 #### 1.3.2 Hero 网格空间冲突（关键发现）
 
-审计 [HeroSection.vue](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/src/components/home/HeroSection.vue) 发现：
+审计 [HeroSection.vue](../../../src/components/home/HeroSection.vue) 发现：
 
 当前 Hero 桌面端布局：
 ```
@@ -172,7 +172,7 @@ async function acquireLock(
 
 **缓解**：
 - 限制 10-12 行，必要时拆分多卡片
-- 确认 [src/content/projects/jiangnan-travel.md](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/src/content/projects/jiangnan-travel.md) 已公开此实现（项目页已有架构图，代码片段为补充）
+- 确认 [src/content/projects/jiangnan-travel.md](../../../src/content/projects/jiangnan-travel.md) 已公开此实现（项目页已有架构图，代码片段为补充）
 
 **结论**：✅ 通过，但需控制行数
 
@@ -255,7 +255,7 @@ CREATIVE_DIRECTION.md §5.7 定义：
 
 #### 1.6.2 frontmatter 扩展风险
 
-当前 [src/types/skills.ts](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/src/types/skills.ts) 需扩展字段：
+当前 [src/types/skills.ts](../../../src/types/skills.ts) 需扩展字段：
 - `icon: string`（Lucide 图标名）
 - `priority: 'high' | 'medium' | 'low'`（决定卡片大小）
 - `colorTier: 'amber' | 'slate-blue' | 'slate'`（分类色映射）
@@ -279,7 +279,7 @@ CREATIVE_DIRECTION.md §5.7 定义：
 | 与现有资产冲突 | ✅ 无 | 与 About 人物画像定位一致 |
 
 **实现位置**：
-- 推荐：[src/content/about/index.md](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/src/content/about/index.md) frontmatter 新增 `quote` 字段
+- 推荐：[src/content/about/index.md](../../../src/content/about/index.md) frontmatter 新增 `quote` 字段
 - About.vue 读取 frontmatter.quote，渲染为 `<blockquote>` + Accent Line
 
 **结论**：✅ 通过
@@ -299,7 +299,7 @@ CREATIVE_DIRECTION.md §5.7 定义：
 #### 1.8.1 git 时间戳注入方案
 
 **方案 A：vite-plugin 注入**（推荐）
-- 在 [vite.config.ts](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/vite.config.ts) 新增 `gitTimestampPlugin`，`execSync('git log -1 --format=%cI')` 获取最近 commit ISO 日期
+- 在 [vite.config.ts](../../../vite.config.ts) 新增 `gitTimestampPlugin`，`execSync('git log -1 --format=%cI')` 获取最近 commit ISO 日期
 - 通过 `define` 或虚拟模块注入 `__GIT_TIMESTAMP__`
 - Footer.vue 读取 `import.meta.env.GIT_TIMESTAMP` 或虚拟模块
 
@@ -910,7 +910,7 @@ Phase 7 (Final Release)
 **冲突描述**：
 - Shiki 设计为运行时单例（异步初始化）
 - Hero 代码片段需要构建时预渲染（避免 LCP 退化）
-- 现有 [src/utils/markdown.ts](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/src/utils/markdown.ts) 的 `renderMarkdown` 是异步函数，仅在 vite content plugin 中调用
+- 现有 [src/utils/markdown.ts](../../../src/utils/markdown.ts) 的 `renderMarkdown` 是异步函数，仅在 vite content plugin 中调用
 
 **缓解方案**：
 - 在 vite.config.ts 新增 `heroSnippetPlugin`，构建时调用 `codeToHtml`
@@ -927,7 +927,7 @@ Phase 7 (Final Release)
 
 **冲突描述**：
 - IMPLEMENTATION_PLAN §3.4 定义 `--duration-fast: 150ms`
-- 现有 [tokens.css](file:///c:/Users/lai/Desktop/%E4%B8%AA%E4%BA%BA%E7%BD%91%E9%A1%B5/src/styles/tokens.css) 已有 `--transition-fast: 150ms`
+- 现有 [tokens.css](../../../src/styles/tokens.css) 已有 `--transition-fast: 150ms`
 - 两者语义相同，命名不同，易混淆
 
 **缓解方案**：

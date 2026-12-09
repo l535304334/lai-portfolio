@@ -87,7 +87,7 @@ staggerRevealUp to: { transform: none }        ← Animations 层级（fill-mode
 
 ### 2.1 修改内容
 
-**文件**：[src/styles/motion.css](file:///c:/Users/lai/Desktop/个人网页/src/styles/motion.css#L98-L126)
+**文件**：[src/styles/motion.css](../../../../src/styles/motion.css#L98-L126)
 
 **修改前**：
 ```css
@@ -323,7 +323,7 @@ ProjectCard.vue L248-252 显式在 reduced-motion 媒体查询中禁用 hover tr
 
 | # | 文件 | 类型 | 改动范围 | 说明 |
 |---|---|---|---|---|
-| 1 | [src/styles/motion.css](file:///c:/Users/lai/Desktop/个人网页/src/styles/motion.css#L98-L126) | 修改 | L98-126 | `fill-mode: both` → `backwards` + 显式 `opacity: 1` + 25 行注释 |
+| 1 | [src/styles/motion.css](../../../../src/styles/motion.css#L98-L126) | 修改 | L98-126 | `fill-mode: both` → `backwards` + 显式 `opacity: 1` + 25 行注释 |
 
 **临时验证文件**（不计入交付物）：
 - `phase4-hotfix-verify.mjs` — Hotfix 专项验证脚本（25 项断言）

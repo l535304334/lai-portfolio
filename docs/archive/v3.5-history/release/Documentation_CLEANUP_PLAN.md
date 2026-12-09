@@ -58,87 +58,87 @@
 
 | 文件 | 大小 | 当前作用 | 引用来源 | 维护价值 | 标签 |
 |---|---|---|---|---|---|
-| [HANDOFF.md](file:///c:/Users/lai/Desktop/个人网页/HANDOFF.md) | 105.9 KB | 最终交接文档，新会话仅读此文件即可恢复全部上下文 | Phase3/4/5/7 + IMPLEMENTATION_PLAN + READINESS + PROJECT_MEMORY + RELEASE_REVIEW_REPORT | **最高** | **KEEP** |
-| [RELEASE_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/RELEASE_REVIEW_REPORT.md) | 156.9 KB | RC1-RC8 + Phase 7 完整 Release Audit 汇总（§1-§26） | Phase3/4/5/7 + HANDOFF + PROJECT_MEMORY | **高**（§26 是 Phase 7 Final Review） | **KEEP** |
+| [HANDOFF.md](../../../../HANDOFF.md) | 105.9 KB | 最终交接文档，新会话仅读此文件即可恢复全部上下文 | Phase3/4/5/7 + IMPLEMENTATION_PLAN + READINESS + PROJECT_MEMORY + RELEASE_REVIEW_REPORT | **最高** | **KEEP** |
+| [RELEASE_REVIEW_REPORT.md](../../../../RELEASE_REVIEW_REPORT.md) | 156.9 KB | RC1-RC8 + Phase 7 完整 Release Audit 汇总（§1-§26） | Phase3/4/5/7 + HANDOFF + PROJECT_MEMORY | **高**（§26 是 Phase 7 Final Review） | **KEEP** |
 
 ### 2.2 v3.5 Roadmap 设计规范（LOCKED v1.0）
 
 | 文件 | 大小 | 当前作用 | 引用来源 | 维护价值 | 标签 |
 |---|---|---|---|---|---|
-| [Portfolio_v3.5_CREATIVE_DIRECTION.md](file:///c:/Users/lai/Desktop/个人网页/Portfolio_v3.5_CREATIVE_DIRECTION.md) | 45.6 KB | 创意方向规范（Signature 6 元素 / 色彩 / 排版 / Motion），LOCKED v1.0 | Phase1-7 Reports + READINESS + RELEASE_REVIEW_REPORT | **高**（v3.5 设计权威） | **KEEP** |
-| [Portfolio_v3.5_IMPLEMENTATION_PLAN.md](file:///c:/Users/lai/Desktop/个人网页/Portfolio_v3.5_IMPLEMENTATION_PLAN.md) | 38.2 KB | 实施计划（Phase 0-7 任务分解），LOCKED | Phase1-7 Reports + READINESS + RELEASE_REVIEW_REPORT | **高**（v3.5 实施计划） | **KEEP** |
-| [Portfolio_v3.5_IMPLEMENTATION_READINESS.md](file:///c:/Users/lai/Desktop/个人网页/Portfolio_v3.5_IMPLEMENTATION_READINESS.md) | 42.6 KB | 就绪标准与验收门槛（Review Gates），LOCKED | Phase1-7 Reports + RELEASE_REVIEW_REPORT | **高**（v3.5 验收标准） | **KEEP** |
+| [Portfolio_v3.5_CREATIVE_DIRECTION.md](../../../../Portfolio_v3.5_CREATIVE_DIRECTION.md) | 45.6 KB | 创意方向规范（Signature 6 元素 / 色彩 / 排版 / Motion），LOCKED v1.0 | Phase1-7 Reports + READINESS + RELEASE_REVIEW_REPORT | **高**（v3.5 设计权威） | **KEEP** |
+| [Portfolio_v3.5_IMPLEMENTATION_PLAN.md](../../../../Portfolio_v3.5_IMPLEMENTATION_PLAN.md) | 38.2 KB | 实施计划（Phase 0-7 任务分解），LOCKED | Phase1-7 Reports + READINESS + RELEASE_REVIEW_REPORT | **高**（v3.5 实施计划） | **KEEP** |
+| [Portfolio_v3.5_IMPLEMENTATION_READINESS.md](../../../../Portfolio_v3.5_IMPLEMENTATION_READINESS.md) | 42.6 KB | 就绪标准与验收门槛（Review Gates），LOCKED | Phase1-7 Reports + RELEASE_REVIEW_REPORT | **高**（v3.5 验收标准） | **KEEP** |
 
 ### 2.3 项目上下文文档（过时）
 
 | 文件 | 大小 | 当前作用 | 引用来源 | 维护价值 | 标签 |
 |---|---|---|---|---|---|
-| [PROJECT_CONTEXT.md](file:///c:/Users/lai/Desktop/个人网页/PROJECT_CONTEXT.md) | 12.3 KB | 项目上下文索引 | HANDOFF + PROJECT_MEMORY | **过时**（当前阶段：Task 008，实际 v3.5.0）；与 HANDOFF.md §一 + AI_RULES.md §1-§2 大量重复 | **MERGE** |
-| [PROJECT_MEMORY.md](file:///c:/Users/lai/Desktop/个人网页/PROJECT_MEMORY.md) | 96.1 KB | 项目记忆档案（Task 执行过程、设计决策、问题） | AI_RULES + HANDOFF + PROJECT_CONTEXT + RELEASE_REVIEW_REPORT | **过时**（当前阶段：Task 010 RC1，实际 v3.5.0）；与 HANDOFF.md §二 + RELEASE_REVIEW_REPORT 章节重叠 | **UPDATE** |
-| [AI_RULES.md](file:///c:/Users/lai/Desktop/个人网页/AI_RULES.md) | 12.7 KB | AI 协作规范 | HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY + RELEASE_REVIEW_REPORT | **部分过时**（§7 Task 进度停留在 Task 010，§13 已知问题多数已解决）；§6/§9/§10/§11 与 .trae/rules/ 重复 | **UPDATE** |
+| [PROJECT_CONTEXT.md](../../../../PROJECT_CONTEXT.md) | 12.3 KB | 项目上下文索引 | HANDOFF + PROJECT_MEMORY | **过时**（当前阶段：Task 008，实际 v3.5.0）；与 HANDOFF.md §一 + AI_RULES.md §1-§2 大量重复 | **MERGE** |
+| [PROJECT_MEMORY.md](../../../../PROJECT_MEMORY.md) | 96.1 KB | 项目记忆档案（Task 执行过程、设计决策、问题） | AI_RULES + HANDOFF + PROJECT_CONTEXT + RELEASE_REVIEW_REPORT | **过时**（当前阶段：Task 010 RC1，实际 v3.5.0）；与 HANDOFF.md §二 + RELEASE_REVIEW_REPORT 章节重叠 | **UPDATE** |
+| [AI_RULES.md](../../../../AI_RULES.md) | 12.7 KB | AI 协作规范 | HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY + RELEASE_REVIEW_REPORT | **部分过时**（§7 Task 进度停留在 Task 010，§13 已知问题多数已解决）；§6/§9/§10/§11 与 .trae/rules/ 重复 | **UPDATE** |
 
 ### 2.4 Phase Reports（v3.5 开发历史）
 
 | 文件 | 大小 | 当前作用 | 引用来源 | 维护价值 | 标签 |
 |---|---|---|---|---|---|
-| [Phase1_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase1_REVIEW_REPORT.md) | 20.5 KB | Phase 1 Scroll Reveal 验收报告 | **无**（孤立） | **历史性**（包含独有技术决策：基础设施修复、16 个文件修改、Scroll Reveal 覆盖范围） | **ARCHIVE** |
-| [Phase2_PRE_FLIGHT_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase2_PRE_FLIGHT_REPORT.md) | 21.3 KB | Phase 2 预检报告 | Phase2_REVIEW_REPORT | **历史性**（Phase 2 已完成） | **ARCHIVE** |
-| [Phase2_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase2_REVIEW_REPORT.md) | 24.6 KB | Phase 2 Hero 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
-| [Phase3_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase3_REVIEW_REPORT.md) | 23.3 KB | Phase 3 Skills 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
-| [Phase4_HOTFIX_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase4_HOTFIX_REPORT.md) | 14.0 KB | Phase 4 CSS Cascade 热修复报告 | **无**（孤立） | **历史性**（热修复已完成） | **ARCHIVE** |
-| [Phase4_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase4_REVIEW_REPORT.md) | 29.0 KB | Phase 4 ProjectCard + Timeline 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
-| [Phase5_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase5_REVIEW_REPORT.md) | 12.2 KB | Phase 5 DecisionSection 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
-| [Phase6_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase6_REVIEW_REPORT.md) | 17.0 KB | Phase 6 色彩 + 纹理 + Footer 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
-| [Phase7_FINAL_REVIEW_REPORT.md](file:///c:/Users/lai/Desktop/个人网页/Phase7_FINAL_REVIEW_REPORT.md) | 19.0 KB | Phase 7 Final Review（v3.5.0 最终验收） | HANDOFF + RELEASE_REVIEW_REPORT §26 | **高**（最新最终验收报告） | **KEEP** |
+| [Phase1_REVIEW_REPORT.md](../../../../Phase1_REVIEW_REPORT.md) | 20.5 KB | Phase 1 Scroll Reveal 验收报告 | **无**（孤立） | **历史性**（包含独有技术决策：基础设施修复、16 个文件修改、Scroll Reveal 覆盖范围） | **ARCHIVE** |
+| [Phase2_PRE_FLIGHT_REPORT.md](../../../../Phase2_PRE_FLIGHT_REPORT.md) | 21.3 KB | Phase 2 预检报告 | Phase2_REVIEW_REPORT | **历史性**（Phase 2 已完成） | **ARCHIVE** |
+| [Phase2_REVIEW_REPORT.md](../../../../Phase2_REVIEW_REPORT.md) | 24.6 KB | Phase 2 Hero 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
+| [Phase3_REVIEW_REPORT.md](../../../../Phase3_REVIEW_REPORT.md) | 23.3 KB | Phase 3 Skills 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
+| [Phase4_HOTFIX_REPORT.md](../../../../Phase4_HOTFIX_REPORT.md) | 14.0 KB | Phase 4 CSS Cascade 热修复报告 | **无**（孤立） | **历史性**（热修复已完成） | **ARCHIVE** |
+| [Phase4_REVIEW_REPORT.md](../../../../Phase4_REVIEW_REPORT.md) | 29.0 KB | Phase 4 ProjectCard + Timeline 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
+| [Phase5_REVIEW_REPORT.md](../../../../Phase5_REVIEW_REPORT.md) | 12.2 KB | Phase 5 DecisionSection 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
+| [Phase6_REVIEW_REPORT.md](../../../../Phase6_REVIEW_REPORT.md) | 17.0 KB | Phase 6 色彩 + 纹理 + Footer 验收报告 | **无**（孤立） | **历史性** | **ARCHIVE** |
+| [Phase7_FINAL_REVIEW_REPORT.md](../../../../Phase7_FINAL_REVIEW_REPORT.md) | 19.0 KB | Phase 7 Final Review（v3.5.0 最终验收） | HANDOFF + RELEASE_REVIEW_REPORT §26 | **高**（最新最终验收报告） | **KEEP** |
 
 ### 2.5 维护期 Backlog
 
 | 文件 | 大小 | 当前作用 | 引用来源 | 维护价值 | 标签 |
 |---|---|---|---|---|---|
-| [MAINTENANCE_BACKLOG_v3.5.1.md](file:///c:/Users/lai/Desktop/个人网页/MAINTENANCE_BACKLOG_v3.5.1.md) | 5.3 KB | v3.5.1 维护期 Backlog（3 项 P2） | HANDOFF | **高**（维护期决策依据） | **KEEP** |
+| [MAINTENANCE_BACKLOG_v3.5.1.md](../../../../MAINTENANCE_BACKLOG_v3.5.1.md) | 5.3 KB | v3.5.1 维护期 Backlog（3 项 P2） | HANDOFF | **高**（维护期决策依据） | **KEEP** |
 
 ### 2.6 工程规范文档（docs/）
 
 | 文件 | 大小 | 当前作用 | 引用来源 | 维护价值 | 标签 |
 |---|---|---|---|---|---|
-| [docs/架构确认文档-v1.2.md](file:///c:/Users/lai/Desktop/个人网页/docs/架构确认文档-v1.2.md) | 22.1 KB | 架构锁定版，最高权威 | AI_RULES + HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY + RELEASE_REVIEW_REPORT | **高**（冲突仲裁依据） | **KEEP** |
-| [docs/开发设计规范-v1.0.md](file:///c:/Users/lai/Desktop/个人网页/docs/开发设计规范-v1.0.md) | 46.5 KB | 开发设计规范（文件名 v1.0，内容 v1.1） | AI_RULES + HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY（作为"参考用"） | **部分过时**（设计规范已被 Portfolio_v3.5_CREATIVE_DIRECTION.md 取代；版本号不一致已知问题） | **ARCHIVE** |
-| [docs/个人能力分析与网站规划报告.md](file:///c:/Users/lai/Desktop/个人网页/docs/个人能力分析与网站规划报告.md) | 27.1 KB | v1.0 规划报告，背景资料 | AI_RULES + HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY（作为"背景资料"） | **历史性**（已完成使命） | **ARCHIVE** |
-| [docs/task000-completion-report.md](file:///c:/Users/lai/Desktop/个人网页/docs/task000-completion-report.md) | 2.6 KB | Task 000 完成报告 | HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY | **历史性**（Task 000 已于 2026-07-08 完成） | **ARCHIVE** |
-| [docs/assets/screenshot-spec.md](file:///c:/Users/lai/Desktop/个人网页/docs/assets/screenshot-spec.md) | 3.5 KB | 截图规范 | PROJECT_CONTEXT + PROJECT_MEMORY | **已完成使命**（Task 006 已完成截图入库） | **ARCHIVE** |
+| [docs/架构确认文档-v1.2.md](../../../../docs/架构确认文档-v1.2.md) | 22.1 KB | 架构锁定版，最高权威 | AI_RULES + HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY + RELEASE_REVIEW_REPORT | **高**（冲突仲裁依据） | **KEEP** |
+| [docs/开发设计规范-v1.0.md](../../../../docs/开发设计规范-v1.0.md) | 46.5 KB | 开发设计规范（文件名 v1.0，内容 v1.1） | AI_RULES + HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY（作为"参考用"） | **部分过时**（设计规范已被 Portfolio_v3.5_CREATIVE_DIRECTION.md 取代；版本号不一致已知问题） | **ARCHIVE** |
+| [docs/个人能力分析与网站规划报告.md](../../../../docs/个人能力分析与网站规划报告.md) | 27.1 KB | v1.0 规划报告，背景资料 | AI_RULES + HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY（作为"背景资料"） | **历史性**（已完成使命） | **ARCHIVE** |
+| [docs/task000-completion-report.md](../../../../docs/task000-completion-report.md) | 2.6 KB | Task 000 完成报告 | HANDOFF + PROJECT_CONTEXT + PROJECT_MEMORY | **历史性**（Task 000 已于 2026-07-08 完成） | **ARCHIVE** |
+| [docs/assets/screenshot-spec.md](../../../../docs/assets/screenshot-spec.md) | 3.5 KB | 截图规范 | PROJECT_CONTEXT + PROJECT_MEMORY | **已完成使命**（Task 006 已完成截图入库） | **ARCHIVE** |
 
 ### 2.7 验证脚本（.mjs）
 
 | 文件 | 大小 | 当前作用 | 引用来源 | 维护价值 | 标签 |
 |---|---|---|---|---|---|
-| [release-gate-task-005.mjs](file:///c:/Users/lai/Desktop/个人网页/release-gate-task-005.mjs) | 54.7 KB | 主 E2E 测试（163/163，含 Phase 7 专项断言） | HANDOFF §0 SNAPSHOT | **高**（当前维护核心测试） | **KEEP** |
-| [phase7-prod-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase7-prod-verify.mjs) | 9.4 KB | 线上 Vercel 性能验证 | 无（未提交） | **中**（维护期线上验证工具） | **KEEP** |
-| [phase7-consistency-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase7-consistency-verify.mjs) | 22.3 KB | Phase 7 全站一致性验证（26 项断言） | Phase7_FINAL_REVIEW_REPORT | **中**（维护期回归测试） | **KEEP** |
-| [phase7-perf-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase7-perf-verify.mjs) | 10.0 KB | Phase 7 性能验证（17 项断言） | Phase7_FINAL_REVIEW_REPORT | **中**（维护期回归测试） | **KEEP** |
-| [phase2-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase2-verify.mjs) | 4.9 KB | Phase 2 验证 | 无 | **历史性**（Phase 2 已完成） | **ARCHIVE** |
-| [phase3-special-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase3-special-verify.mjs) | 17.9 KB | Phase 3 Skills 专项验证 | 无 | **历史性** | **ARCHIVE** |
-| [phase4-hotfix-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase4-hotfix-verify.mjs) | 14.4 KB | Phase 4 Hotfix 验证 | 无 | **历史性** | **ARCHIVE** |
-| [phase4-special-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase4-special-verify.mjs) | 30.2 KB | Phase 4 专项验证 | 无 | **历史性** | **ARCHIVE** |
-| [phase5-cls-baseline.mjs](file:///c:/Users/lai/Desktop/个人网页/phase5-cls-baseline.mjs) | 4.0 KB | Phase 5 CLS 基线测量 | 无 | **历史性** | **ARCHIVE** |
-| [phase5-special-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase5-special-verify.mjs) | 18.7 KB | Phase 5 专项验证 | 无 | **历史性** | **ARCHIVE** |
-| [phase6-a11y-verify.mjs](file:///c:/Users/lai/Desktop/个人网页/phase6-a11y-verify.mjs) | 8.0 KB | Phase 6 a11y 验证 | 无 | **历史性** | **ARCHIVE** |
-| [release-gate-test.mjs](file:///c:/Users/lai/Desktop/个人网页/release-gate-test.mjs) | 18.8 KB | 早期测试脚本，已被 release-gate-task-005.mjs 替代 | 无（已在 .gitignore 排除） | **无**（已废弃） | **DELETE** |
+| [release-gate-task-005.mjs](../../../../release-gate-task-005.mjs) | 54.7 KB | 主 E2E 测试（163/163，含 Phase 7 专项断言） | HANDOFF §0 SNAPSHOT | **高**（当前维护核心测试） | **KEEP** |
+| [phase7-prod-verify.mjs](../../../../phase7-prod-verify.mjs) | 9.4 KB | 线上 Vercel 性能验证 | 无（未提交） | **中**（维护期线上验证工具） | **KEEP** |
+| [phase7-consistency-verify.mjs](../../../../phase7-consistency-verify.mjs) | 22.3 KB | Phase 7 全站一致性验证（26 项断言） | Phase7_FINAL_REVIEW_REPORT | **中**（维护期回归测试） | **KEEP** |
+| [phase7-perf-verify.mjs](../../../../phase7-perf-verify.mjs) | 10.0 KB | Phase 7 性能验证（17 项断言） | Phase7_FINAL_REVIEW_REPORT | **中**（维护期回归测试） | **KEEP** |
+| [phase2-verify.mjs](../../../../phase2-verify.mjs) | 4.9 KB | Phase 2 验证 | 无 | **历史性**（Phase 2 已完成） | **ARCHIVE** |
+| [phase3-special-verify.mjs](../../../../phase3-special-verify.mjs) | 17.9 KB | Phase 3 Skills 专项验证 | 无 | **历史性** | **ARCHIVE** |
+| [phase4-hotfix-verify.mjs](../../../../phase4-hotfix-verify.mjs) | 14.4 KB | Phase 4 Hotfix 验证 | 无 | **历史性** | **ARCHIVE** |
+| [phase4-special-verify.mjs](../../../../phase4-special-verify.mjs) | 30.2 KB | Phase 4 专项验证 | 无 | **历史性** | **ARCHIVE** |
+| [phase5-cls-baseline.mjs](../../../../phase5-cls-baseline.mjs) | 4.0 KB | Phase 5 CLS 基线测量 | 无 | **历史性** | **ARCHIVE** |
+| [phase5-special-verify.mjs](../../../../phase5-special-verify.mjs) | 18.7 KB | Phase 5 专项验证 | 无 | **历史性** | **ARCHIVE** |
+| [phase6-a11y-verify.mjs](../../../../phase6-a11y-verify.mjs) | 8.0 KB | Phase 6 a11y 验证 | 无 | **历史性** | **ARCHIVE** |
+| [release-gate-test.mjs](../../../../release-gate-test.mjs) | 18.8 KB | 早期测试脚本，已被 release-gate-task-005.mjs 替代 | 无（已在 .gitignore 排除） | **无**（已废弃） | **DELETE** |
 
 ### 2.8 Bundle 基线记录
 
 | 文件 | 大小 | 当前作用 | 引用来源 | 维护价值 | 标签 |
 |---|---|---|---|---|---|
-| [phase7-bundle-baseline.txt](file:///c:/Users/lai/Desktop/个人网页/phase7-bundle-baseline.txt) | 3.2 KB | Phase 7 Bundle 基线 + v3.5 累积增量汇总 | Phase7_FINAL_REVIEW_REPORT | **中**（v3.5 Bundle 基线对比依据） | **KEEP** |
-| [phase6-bundle-baseline.txt](file:///c:/Users/lai/Desktop/个人网页/phase6-bundle-baseline.txt) | 1.8 KB | Phase 6 Bundle 基线 | 无 | **历史性**（已被 phase7 汇总） | **ARCHIVE** |
+| [phase7-bundle-baseline.txt](../../../../phase7-bundle-baseline.txt) | 3.2 KB | Phase 7 Bundle 基线 + v3.5 累积增量汇总 | Phase7_FINAL_REVIEW_REPORT | **中**（v3.5 Bundle 基线对比依据） | **KEEP** |
+| [phase6-bundle-baseline.txt](../../../../phase6-bundle-baseline.txt) | 1.8 KB | Phase 6 Bundle 基线 | 无 | **历史性**（已被 phase7 汇总） | **ARCHIVE** |
 
 ### 2.9 项目配置（.json）
 
 | 文件 | 大小 | 当前作用 | 维护价值 | 标签 |
 |---|---|---|---|---|
-| [package.json](file:///c:/Users/lai/Desktop/个人网页/package.json) | 0.8 KB | 项目元数据（version: 3.5.0） | **高** | **KEEP** |
-| [tsconfig.json](file:///c:/Users/lai/Desktop/个人网页/tsconfig.json) | 0.7 KB | TypeScript 配置 | **高** | **KEEP** |
-| [tsconfig.node.json](file:///c:/Users/lai/Desktop/个人网页/tsconfig.node.json) | 0.3 KB | Node 环境 TS 配置 | **高** | **KEEP** |
-| [vercel.json](file:///c:/Users/lai/Desktop/个人网页/vercel.json) | 0.1 KB | Vercel 部署配置（SPA rewrites） | **高** | **KEEP** |
+| [package.json](../../../../package.json) | 0.8 KB | 项目元数据（version: 3.5.0） | **高** | **KEEP** |
+| [tsconfig.json](../../../../tsconfig.json) | 0.7 KB | TypeScript 配置 | **高** | **KEEP** |
+| [tsconfig.node.json](../../../../tsconfig.node.json) | 0.3 KB | Node 环境 TS 配置 | **高** | **KEEP** |
+| [vercel.json](../../../../vercel.json) | 0.1 KB | Vercel 部署配置（SPA rewrites） | **高** | **KEEP** |
 
 ---
 
@@ -374,7 +374,7 @@ MAINTENANCE_BACKLOG_v3.5.1.md → 无引用（但被 HANDOFF.md 引用）
 
 **删除原因汇总**：
 - 该文件是项目早期的测试脚本，已被 `release-gate-task-005.mjs`（54.7 KB，163/163 通过）完全替代
-- 已在 [.gitignore](file:///c:/Users/lai/Desktop/个人网页/.gitignore) 第 23 行排除：`release-gate-test.mjs`
+- 已在 [.gitignore](../../../../.gitignore) 第 23 行排除：`release-gate-test.mjs`
 - 未被任何文档引用
 - 保留会造成混淆（两个类似名称的测试脚本）
 - **风险**：极低（已废弃，未提交到 Git）

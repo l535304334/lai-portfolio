@@ -21,10 +21,10 @@
 
 | # | 文件 | 修改类型 | 行数变化 | 说明 |
 |---|------|----------|----------|------|
-| 1 | [src/utils/markdown.ts](file:///c:/Users/lai/Desktop/个人网页/src/utils/markdown.ts) | 修改 | +24 | 新增 `renderCode()` export 函数，封装 Shiki `codeToHtml` |
-| 2 | [src/utils/content.ts](file:///c:/Users/lai/Desktop/个人网页/src/utils/content.ts) | 修改 | +47 | 新增 `virtual:hero-snippet` 虚拟模块 + `HERO_SNIPPET_CODE` 静态字符串 |
-| 3 | [src/env.d.ts](file:///c:/Users/lai/Desktop/个人网页/src/env.d.ts) | 修改 | +7 | 新增 `virtual:hero-snippet` ambient module 类型声明 |
-| 4 | [src/components/home/HeroSection.vue](file:///c:/Users/lai/Desktop/个人网页/src/components/home/HeroSection.vue) | 修改 | +120 | 新增 Code Snippet Card DOM + CSS + 1024px 响应式断点 |
+| 1 | [src/utils/markdown.ts](../../../../src/utils/markdown.ts) | 修改 | +24 | 新增 `renderCode()` export 函数，封装 Shiki `codeToHtml` |
+| 2 | [src/utils/content.ts](../../../../src/utils/content.ts) | 修改 | +47 | 新增 `virtual:hero-snippet` 虚拟模块 + `HERO_SNIPPET_CODE` 静态字符串 |
+| 3 | [src/env.d.ts](../../../../src/env.d.ts) | 修改 | +7 | 新增 `virtual:hero-snippet` ambient module 类型声明 |
+| 4 | [src/components/home/HeroSection.vue](../../../../src/components/home/HeroSection.vue) | 修改 | +120 | 新增 Code Snippet Card DOM + CSS + 1024px 响应式断点 |
 
 **总计**: 4 文件修改，+198 行，0 新增组件，0 新增依赖。
 
@@ -229,7 +229,7 @@ Phase 1 的 `<aside class="hero__stats">` 被包裹进新的 `<aside class="hero
 
 ### 4.2 关键实现
 
-**[src/utils/markdown.ts](file:///c:/Users/lai/Desktop/个人网页/src/utils/markdown.ts)** — 新增 `renderCode()`：
+**[src/utils/markdown.ts](../../../../src/utils/markdown.ts)** — 新增 `renderCode()`：
 
 ```typescript
 export async function renderCode(code: string, lang: string): Promise<string> {
@@ -246,7 +246,7 @@ export async function renderCode(code: string, lang: string): Promise<string> {
 
 复用已有 `getHighlighter()` 单例，零额外初始化成本。带有 fallback HTML 转义。
 
-**[src/utils/content.ts](file:///c:/Users/lai/Desktop/个人网页/src/utils/content.ts)** — 新增虚拟模块：
+**[src/utils/content.ts](../../../../src/utils/content.ts)** — 新增虚拟模块：
 
 ```typescript
 const VIRTUAL_HERO_SNIPPET_ID = 'virtual:hero-snippet'
@@ -331,8 +331,8 @@ Home-Bsmlw9SR.js 中找到:
 
 ### 5.4 截图
 
-- Desktop: `C:\Users\lai\AppData\Local\Temp\phase2-desktop.png`
-- Mobile: `C:\Users\lai\AppData\Local\Temp\phase2-mobile.png`
+- Desktop: `%TEMP%\phase2-desktop.png`
+- Mobile: `%TEMP%\phase2-mobile.png`
 
 ---
 

@@ -279,7 +279,7 @@ CREATIVE_DIRECTION.md §5.7 定义：
 | 与现有资产冲突 | ✅ 无 | 与 About 人物画像定位一致 |
 
 **实现位置**：
-- 推荐：[src/content/about/index.md](../../../src/content/about/index.md) frontmatter 新增 `quote` 字段
+- 推荐：src/content/about/index.md（原文件未随仓库归档） frontmatter 新增 `quote` 字段
 - About.vue 读取 frontmatter.quote，渲染为 `<blockquote>` + Accent Line
 
 **结论**：✅ 通过

@@ -41,9 +41,9 @@ Phase 4 共修改 **6 个文件**，无新增文件（临时验证脚本 `phase4
 | 1 | [src/types/timeline.ts](../../../../src/types/timeline.ts) | 修改 | 类型扩展 | `TimelineStage` 新增可选字段 `isMainProject?: boolean` |
 | 2 | [src/content/growth/timeline.md](../../../../src/content/growth/timeline.md) | 修改 | 1 行 frontmatter | 江南出行 stage 添加 `isMainProject: true` |
 | 3 | [src/utils/content.ts](../../../../src/utils/content.ts) | 修改 | scanTimeline 函数 | 解析 `isMainProject` 字段，向后兼容 |
-| 4 | [src/components/home/ProjectCard.vue](../../../../src/components/home/ProjectCard.vue) | 修改 | Script + Template + CSS | normal 卡片从 inline 恢复为 2 列 metrics grid，≤320px 退化为 1 列 |
-| 5 | [src/components/home/TimelineSection.vue](../../../../src/components/home/TimelineSection.vue) | 修改 | Template + CSS | 主项目放大 + highlights chip 化 + stage hover dot 放大 + amber glow |
-| 6 | [release-gate-task-005.mjs](../../../../release-gate-task-005.mjs) | 修改 | Test 1 + Test 13.5 新增断言 | 9 项 Phase 4 断言（8 项桌面 + 1 项 320px 响应式） |
+| 4 | src/components/home/ProjectCard.vue（原文件未随仓库归档） | 修改 | Script + Template + CSS | normal 卡片从 inline 恢复为 2 列 metrics grid，≤320px 退化为 1 列 |
+| 5 | src/components/home/TimelineSection.vue（原文件未随仓库归档） | 修改 | Template + CSS | 主项目放大 + highlights chip 化 + stage hover dot 放大 + amber glow |
+| 6 | release-gate-task-005.mjs（原文件未随仓库归档） | 修改 | Test 1 + Test 13.5 新增断言 | 9 项 Phase 4 断言（8 项桌面 + 1 项 320px 响应式） |
 
 **未触碰文件**（Phase 4 范围外）：
 - `HANDOFF.md` — 未修改（遵循约束）
@@ -656,13 +656,13 @@ Phase 4 改动集中在 Home chunk（ProjectCard.vue + TimelineSection.vue），
 1. [src/types/timeline.ts](../../../../src/types/timeline.ts) — isMainProject 字段
 2. [src/content/growth/timeline.md](../../../../src/content/growth/timeline.md) — isMainProject: true
 3. [src/utils/content.ts](../../../../src/utils/content.ts) — scanTimeline 解析
-4. [src/components/home/ProjectCard.vue](../../../../src/components/home/ProjectCard.vue) — normal 2 列 metrics grid
-5. [src/components/home/TimelineSection.vue](../../../../src/components/home/TimelineSection.vue) — 主项目放大 + chip + hover
-6. [release-gate-task-005.mjs](../../../../release-gate-task-005.mjs) — Phase 4 断言
+4. src/components/home/ProjectCard.vue（原文件未随仓库归档） — normal 2 列 metrics grid
+5. src/components/home/TimelineSection.vue（原文件未随仓库归档） — 主项目放大 + chip + hover
+6. release-gate-task-005.mjs（原文件未随仓库归档） — Phase 4 断言
 
 ### 12.2 验证交付物
 
-- [Phase4_REVIEW_REPORT.md](../../../../Phase4_REVIEW_REPORT.md) — 本报告
+- [Phase4_REVIEW_REPORT.md](Phase4_REVIEW_REPORT.md) — 本报告
 - `phase4-special-verify.mjs` — Phase 4 专项验证脚本（临时，不计入交付物）
 - `%TEMP%\trae-phase4-screenshots\` — 7 张截图 + JSON 报告
 

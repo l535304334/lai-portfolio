@@ -42,7 +42,7 @@ Phase 3 共修改 **6 个文件**，无新增文件（临时验证脚本 `phase3
 | 3 | [src/content/skills/index.md](../../../../src/content/skills/index.md) | 修改 | frontmatter | 6 个 categories 新增 `icon` / `priority` / `colorTier` 字段 |
 | 4 | [src/utils/content.ts](../../../../src/utils/content.ts) | 修改 | scanSkills 函数 | 解析新增的 `icon` / `priority` / `colorTier` 字段，向后兼容 |
 | 5 | [src/pages/Skills.vue](../../../../src/pages/Skills.vue) | 完整重写 | 326 行 | Bento 大小卡布局（大卡 2 列 + 小卡 3 列 + 横长卡 1 列） |
-| 6 | [release-gate-task-005.mjs](../../../../release-gate-task-005.mjs) | 修改 | Test 6 新增 8 项断言 | Phase 3 Bento 布局 / 图标 / chip / 分类色映射验证 |
+| 6 | release-gate-task-005.mjs（原文件未随仓库归档） | 修改 | Test 6 新增 8 项断言 | Phase 3 Bento 布局 / 图标 / chip / 分类色映射验证 |
 
 **未触碰文件**（Phase 3 范围外）：
 - `HANDOFF.md` — 未修改（遵循约束）

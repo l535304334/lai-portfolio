@@ -25,7 +25,7 @@
 
 ### 2.1 Phase 1 后的 LCP 元素确认
 
-审查 [HeroSection.vue](file:///c:/Users/lai/Desktop/个人网页/src/components/home/HeroSection.vue) 第 17-19 行：
+审查 [HeroSection.vue](../../../../src/components/home/HeroSection.vue) 第 17-19 行：
 
 ```typescript
 // Phase 1: 仅 stats grid 应用 Scroll Reveal（stagger group）
@@ -321,7 +321,7 @@ grid-template-columns: 6fr 4fr;
 
 ### 8.2 现有 Shiki 基建审计
 
-审查 [src/utils/markdown.ts](file:///c:/Users/lai/Desktop/个人网页/src/utils/markdown.ts)：
+审查 [src/utils/markdown.ts](../../../../src/utils/markdown.ts)：
 
 ```typescript
 // 已有 Shiki highlighter 单例
@@ -343,7 +343,7 @@ async function getHighlighter(): Promise<Highlighter> {
 - ✅ `typescript` 语言已加载
 - ✅ `github-dark` 主题已加载
 - ✅ `codeToHtml` 已封装在 `highlight()` 函数内
-- ✅ [code-theme.css](file:///c:/Users/lai/Desktop/个人网页/src/styles/code-theme.css) 已定义 `.shiki` 样式（背景、行号、字体）
+- ✅ [code-theme.css](../../../../src/styles/code-theme.css) 已定义 `.shiki` 样式（背景、行号、字体）
 
 ### 8.3 推荐预渲染实现路径
 

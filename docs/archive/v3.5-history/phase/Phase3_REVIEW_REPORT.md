@@ -37,12 +37,12 @@ Phase 3 共修改 **6 个文件**，无新增文件（临时验证脚本 `phase3
 
 | # | 文件 | 类型 | 改动范围 | 说明 |
 |---|---|---|---|---|
-| 1 | [src/styles/tokens.css](file:///c:/Users/lai/Desktop/个人网页/src/styles/tokens.css) | 修改 | Light + Dark 各 1 处 | 新增 `--color-accent-secondary` Token（Slate Blue） |
-| 2 | [src/types/skills.ts](file:///c:/Users/lai/Desktop/个人网页/src/types/skills.ts) | 修改 | 类型扩展 | 新增 `SkillCategoryPriority` / `SkillColorTier` 类型；`SkillCategory` 增加可选 `icon` / `priority` / `colorTier` 字段 |
-| 3 | [src/content/skills/index.md](file:///c:/Users/lai/Desktop/个人网页/src/content/skills/index.md) | 修改 | frontmatter | 6 个 categories 新增 `icon` / `priority` / `colorTier` 字段 |
-| 4 | [src/utils/content.ts](file:///c:/Users/lai/Desktop/个人网页/src/utils/content.ts) | 修改 | scanSkills 函数 | 解析新增的 `icon` / `priority` / `colorTier` 字段，向后兼容 |
-| 5 | [src/pages/Skills.vue](file:///c:/Users/lai/Desktop/个人网页/src/pages/Skills.vue) | 完整重写 | 326 行 | Bento 大小卡布局（大卡 2 列 + 小卡 3 列 + 横长卡 1 列） |
-| 6 | [release-gate-task-005.mjs](file:///c:/Users/lai/Desktop/个人网页/release-gate-task-005.mjs) | 修改 | Test 6 新增 8 项断言 | Phase 3 Bento 布局 / 图标 / chip / 分类色映射验证 |
+| 1 | [src/styles/tokens.css](../../../../src/styles/tokens.css) | 修改 | Light + Dark 各 1 处 | 新增 `--color-accent-secondary` Token（Slate Blue） |
+| 2 | [src/types/skills.ts](../../../../src/types/skills.ts) | 修改 | 类型扩展 | 新增 `SkillCategoryPriority` / `SkillColorTier` 类型；`SkillCategory` 增加可选 `icon` / `priority` / `colorTier` 字段 |
+| 3 | [src/content/skills/index.md](../../../../src/content/skills/index.md) | 修改 | frontmatter | 6 个 categories 新增 `icon` / `priority` / `colorTier` 字段 |
+| 4 | [src/utils/content.ts](../../../../src/utils/content.ts) | 修改 | scanSkills 函数 | 解析新增的 `icon` / `priority` / `colorTier` 字段，向后兼容 |
+| 5 | [src/pages/Skills.vue](../../../../src/pages/Skills.vue) | 完整重写 | 326 行 | Bento 大小卡布局（大卡 2 列 + 小卡 3 列 + 横长卡 1 列） |
+| 6 | release-gate-task-005.mjs（原文件未随仓库归档） | 修改 | Test 6 新增 8 项断言 | Phase 3 Bento 布局 / 图标 / chip / 分类色映射验证 |
 
 **未触碰文件**（Phase 3 范围外）：
 - `HANDOFF.md` — 未修改（遵循约束）
@@ -580,8 +580,8 @@ Phase 3 实施过程中未发现 READINESS §3.5 未覆盖的新风险。
 | 文件 | 用途 | 建议 |
 |---|---|---|
 | `phase3-special-verify.mjs` | Phase 3 专项验证脚本 | 保留（供后续 Phase 复用）或删除 |
-| `C:\Users\lai\AppData\Local\Temp\trae-phase3-screenshots\*.png` | 4 张截图（桌面/平板/移动/dark） | 保留供 Review 或删除 |
-| `C:\Users\lai\AppData\Local\Temp\trae-phase3-screenshots\phase3-special-report.json` | 专项验证 JSON 报告 | 保留供 Review 或删除 |
+| `%TEMP%\trae-phase3-screenshots\*.png` | 4 张截图（桌面/平板/移动/dark） | 保留供 Review 或删除 |
+| `%TEMP%\trae-phase3-screenshots\phase3-special-report.json` | 专项验证 JSON 报告 | 保留供 Review 或删除 |
 
 ---
 
@@ -597,5 +597,5 @@ Phase 3 Skills 重设计（Bento 大小卡）**代码实现完成**，所有功�
 
 > **Review 请关注**：
 > 1. §8.4 Bundle 增量冲突的决策
-> 2. 截图目录 `C:\Users\lai\AppData\Local\Temp\trae-phase3-screenshots\` 中的 4 张视觉验证截图
+> 2. 截图目录 `%TEMP%\trae-phase3-screenshots\` 中的 4 张视觉验证截图
 > 3. Dev server 仍在 `http://127.0.0.1:4180` 运行（如需交互验证）

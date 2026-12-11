@@ -41,7 +41,7 @@
     "[html-quality] signature-motion.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
     "[html-quality] signature-motion.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states."
   ],
-  "designDir": "c:\\Users\\lai\\Desktop\\个人网页\\brand-foundation",
+  "designDir": "../../../docs/archive/brand-foundation",
   "expectedPages": 15,
   "requireInteractions": null,
   "checkedAt": "2026-07-20T23:20:19.328Z"

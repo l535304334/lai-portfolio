@@ -6,6 +6,8 @@
  * 不对应任何真实 commit；真实提交记录见各项目仓库。
  */
 
+import type { DemoKind } from '@/types/demo'
+
 export interface AboutCommit {
   /** 6 位演示短哈希 */
   hash: string
@@ -17,6 +19,8 @@ export interface AboutCommit {
   project: string
   /** 详情页 slug */
   slug: string
+  /** 首页演练台入口，与项目机制一一对应 */
+  demo: DemoKind
   /** 仓库地址 */
   repo: string
   /** 当时卡住的地方 */
@@ -32,6 +36,7 @@ export const ABOUT_TIMELINE: AboutCommit[] = [
     period: '2026.11 – 2026.12',
     project: '自适应刷题系统',
     slug: 'adaptive-quiz-system',
+    demo: 'linucb',
     repo: 'https://github.com/l535304334/adaptive-quiz-system',
     bottleneck:
       '推荐模型若拆成独立 Python 服务，作答落库、进度更新与能力矩阵会跨事务撕裂；72 万次离线仿真还暴露出默认 LinUCB 的章节覆盖收缩问题。',
@@ -44,6 +49,7 @@ export const ABOUT_TIMELINE: AboutCommit[] = [
     period: '2026.09 – 2026.10',
     project: '两地 Love 微信小程序',
     slug: 'love-letter',
+    demo: 'fallback',
     repo: 'https://github.com/l535304334/Love',
     bottleneck:
       '小程序长到 20 个页面后，页面直接调云接口让鉴权、异常与状态处理越来越散；9 个 AI 云函数各自直连模型，密钥、限流、审核与 Prompt 拼接都难以统一收口。',
@@ -56,6 +62,7 @@ export const ABOUT_TIMELINE: AboutCommit[] = [
     period: '2026.07 – 2026.08',
     project: '江南出行智慧服务平台',
     slug: 'jiangnan-travel',
+    demo: 'lock',
     repo: 'https://github.com/l535304334/jiangnan-travel',
     bottleneck:
       '多司机并发抢单/派单时，加锁顺序不一致会死锁；事务回滚还会让前端已经收到“已接单”的虚假推送。班线推荐与预订之间也同时存在超卖和外部模型超时风险。',
@@ -68,6 +75,7 @@ export const ABOUT_TIMELINE: AboutCommit[] = [
     period: '2026.05',
     project: '通用离线刷题系统',
     slug: 'interactive-quiz-system',
+    demo: 'sandbox',
     repo: 'https://github.com/l535304334/interactive-quiz-system',
     bottleneck:
       '5,909 道题的单文件 HTML 无法跨端复用，万题级的 localStorage 读写也顶不住；六种格式的本地导入还带来路径穿越、压缩炸弹与 XXE 风险。',
@@ -104,6 +112,27 @@ export const ABOUT_VALUES_FALLBACK: AboutValue[] = [
     num: '03',
     title: '证据先于形容词',
     description:
-      '每个结论都对应可复现的测试、仿真或源码路径；没验证的部分诚实标为边界，不用“极致”“赋能”这类形容词替代证据。',
+      '每个结论都对应可复现的测试、仿真或源码路径；没验证的部分诚实标为边界，不用空泛形容词替代证据。',
   },
 ]
+
+/** 信条的“真实出处”微链接：信条 01 → 江南 3s 降级，02 → 进程内求解，03 → 仿真与边界 */
+export interface AboutValueLink {
+  to: string
+  label: string
+}
+
+export const ABOUT_VALUE_LINKS: Record<string, AboutValueLink> = {
+  '01': {
+    to: '/projects/jiangnan-travel#challenge-3',
+    label: '江南出行 · 3s 降级',
+  },
+  '02': {
+    to: '/projects/adaptive-quiz-system#challenge-1',
+    label: '自适应刷题 · 进程内 Cholesky 求解',
+  },
+  '03': {
+    to: '/projects/adaptive-quiz-system#challenge-3',
+    label: '自适应刷题 · 72 万次仿真与边界',
+  },
+}

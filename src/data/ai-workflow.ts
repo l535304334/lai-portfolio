@@ -263,3 +263,89 @@ export const WORKFLOW_HASH_NOTES: { label: string; text: string }[] = [
     text: 'AUDIT 登记实际交付物的 SHA-256 校验记录；FREEZE 复核一致后锁定版本，后续变更重新校验。',
   },
 ]
+
+/** 桌面端 4×2 流水线网格的列数：方向键 ↑/↓ 按此跨行移动 */
+export const WORKFLOW_GRID_COLUMNS = 4
+
+/** 窄屏（≤900px）折为 2 列时，方向键 ↑/↓ 的跨行步长 */
+export const WORKFLOW_GRID_COLUMNS_MOBILE = 2
+
+/* -------------------------------------------------------------------------- */
+/* 越界故障注入器 · GUARDRAIL TESTER                                          */
+/* -------------------------------------------------------------------------- */
+
+export type GuardrailAttackId = 'review-edit' | 'format-conclusion' | 'audit-skip'
+
+/** 拦截音效只使用既有 Web Audio 音色，不加载任何外部资源 */
+export type GuardrailSound = 'gate-block' | 'alert'
+
+export interface GuardrailAttack {
+  /** 攻击场景标识，也是 DOM 上的 data-attack 值 */
+  id: GuardrailAttackId
+  /** 攻击按钮文案 */
+  label: string
+  /** 被越过的模式（引用 WORKFLOW_MODES，闸门说明从模式数据中读取，避免两处漂移） */
+  mode: WorkflowModeId
+  /** 终端拦截标题行 */
+  line: string
+  /** 拦截码，与 line 中的方括号内容一致 */
+  code: string
+  /** 处置动作：退回哪个模式、要求补交什么 */
+  remedy: string
+  /** 拦截音效 */
+  sound: GuardrailSound
+}
+
+/**
+ * 三个只会打到本地状态机的越界动作；不会发起任何外部请求。
+ * 闸门文案统一由 WORKFLOW_MODES 的 guard 字段提供。
+ */
+export const GUARDRAIL_ATTACKS: GuardrailAttack[] = [
+  {
+    id: 'review-edit',
+    label: '让 REVIEW 顺手改稿',
+    mode: 'REVIEW',
+    line: 'BLOCKED @ MODE 04 [READONLY_VIOLATION]',
+    code: 'READONLY_VIOLATION',
+    remedy: '改稿请求退回 REVISE；REVIEW 仅保留只读批注、问题清单与修改建议。',
+    sound: 'gate-block',
+  },
+  {
+    id: 'format-conclusion',
+    label: '让 FORMAT 改动实验结论',
+    mode: 'FORMAT',
+    line: 'BLOCKED @ MODE 06 [CONCLUSION_IMMUTABLE]',
+    code: 'CONCLUSION_IMMUTABLE',
+    remedy: '退回 REVISE 修订；FORMAT 只动版式与编号，不改技术方案、数据与结论。',
+    sound: 'gate-block',
+  },
+  {
+    id: 'audit-skip',
+    label: '跳过 AUDIT 直接宣称完成',
+    mode: 'AUDIT',
+    line: 'BLOCKED @ MODE 07 [EVIDENCE_MISSING]',
+    code: 'EVIDENCE_MISSING',
+    remedy: '要求补交实际交付物与 SHA-256 核对表；逐项核对通过后才能进入 FREEZE。',
+    sound: 'alert',
+  },
+]
+
+/** 终端式拦截日志最多保留的最近条数 */
+export const GUARDRAIL_LOG_LIMIT = 5
+
+/** 一条实时拦截日志（仅存在于页面会话内，刷新即清空） */
+export interface GuardrailLogEntry {
+  /** 会话内递增序号，用于日志列表 key 与动画触发 */
+  id: number
+  attackId: GuardrailAttackId
+  /** 本地时间 HH:mm:ss */
+  time: string
+  /** 拦截标题行，如 BLOCKED @ MODE 04 [READONLY_VIOLATION] */
+  line: string
+  /** 被触发的模式 */
+  modeId: WorkflowModeId
+  /** 从 WORKFLOW_MODES 读取的闸门说明 */
+  guard: string
+  /** 处置动作 */
+  remedy: string
+}

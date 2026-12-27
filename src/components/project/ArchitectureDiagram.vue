@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { architectureDiagrams, type ArchNodeCategory } from '@/data/architecture'
+import {
+  architectureDiagrams,
+  type ArchFaultRole,
+  type ArchNodeCategory,
+} from '@/data/architecture'
 import SlidingPill from '@/components/common/SlidingPill.vue'
 
 const props = defineProps<{
@@ -34,6 +38,7 @@ const activeFilter = computed<string>({
   get: () => activeCategory.value ?? 'all',
   set: (value: string) => {
     stopFlow()
+    faultActive.value = false
     activeCategory.value = value === 'all' ? null : (value as ArchNodeCategory)
   },
 })
@@ -129,6 +134,7 @@ function startFlow() {
   if (!flowSteps.value.length) return
   clearFlowTimer()
   // 演示与类别筛选互斥：启动时回到「全部」
+  faultActive.value = false
   activeCategory.value = null
   flowIndex.value = 0
   flowPlaying.value = flowSteps.value.length > 1
@@ -148,11 +154,41 @@ function replayFlow() {
   startFlow()
 }
 
+/* ===== 故障注入视角：高亮一条故障路径与守卫节点 ===== */
+const faultActive = ref(false)
+const fault = computed(() => data.value?.faultInjection)
+
+const faultRoleByNode = computed(() => {
+  const map = new Map<string, ArchFaultRole>()
+  for (const step of fault.value?.steps ?? []) map.set(step.node, step.role)
+  return map
+})
+
+const faultRoleLabels: Record<ArchFaultRole, string> = {
+  origin: '故障起点',
+  guard: '事务守卫',
+  blocked: '拦住',
+  fallback: '降级接管',
+  bypass: '未触达',
+}
+
+function faultRoleFor(node: string): ArchFaultRole | undefined {
+  return faultActive.value ? faultRoleByNode.value.get(node) : undefined
+}
+
+function toggleFault() {
+  if (!fault.value) return
+  stopFlow()
+  activeCategory.value = null
+  faultActive.value = !faultActive.value
+}
+
 watch(
   () => props.architecture,
   () => {
     stopFlow()
     activeCategory.value = null
+    faultActive.value = false
   },
 )
 
@@ -173,15 +209,27 @@ onBeforeUnmount(() => {
         <h2 class="section-title arch__title">系统分层</h2>
         <p v-if="data.subtitle" class="arch__sub mono">{{ data.subtitle }}</p>
       </div>
-      <button
-        v-if="flow"
-        type="button"
-        class="arch__demo no-print"
-        :class="{ 'is-playing': flowPlaying }"
-        @click="startFlow"
-      >
-        {{ flow.buttonLabel }}
-      </button>
+      <div v-if="flow || fault" class="arch__modes no-print">
+        <button
+          v-if="flow"
+          type="button"
+          class="arch__demo arch__mode-btn"
+          :class="{ 'is-playing': flowPlaying }"
+          @click="startFlow"
+        >
+          {{ flow.buttonLabel }}
+        </button>
+        <button
+          v-if="fault"
+          type="button"
+          class="arch__mode-btn arch__fault-toggle"
+          :class="{ 'is-playing': faultActive }"
+          :aria-pressed="faultActive ? 'true' : 'false'"
+          @click="toggleFault"
+        >
+          故障注入视角
+        </button>
+      </div>
     </div>
 
     <div v-if="legendItems.length" class="arch__filter no-print">
@@ -190,12 +238,49 @@ onBeforeUnmount(() => {
         :items="filterItems"
         aria-label="按模块类别筛选"
         size="sm"
+        role="group"
       />
     </div>
 
     <p class="sr-only" aria-live="polite">
-      {{ activeCategory ? `已筛选「${activeLabel}」，高亮 ${matchedCount} 个节点` : `显示全部 ${matchedCount} 个节点` }}
+      {{
+        faultActive && fault
+          ? `故障注入：${fault.title}，${fault.verdict}`
+          : activeCategory
+            ? `已筛选「${activeLabel}」，高亮 ${matchedCount} 个节点`
+            : `显示全部 ${matchedCount} 个节点`
+      }}
     </p>
+
+    <div v-if="faultActive && fault" class="arch__fault no-print" aria-live="polite">
+      <div class="arch__fault-head">
+        <span class="arch__fault-tag mono">FAULT INJECTION</span>
+        <h3 class="arch__fault-title">{{ fault.title }}</h3>
+        <span class="arch__fault-verdict mono">{{ fault.verdict }}</span>
+      </div>
+      <p class="arch__fault-desc">{{ fault.description }}</p>
+      <ol class="arch__fault-steps">
+        <li
+          v-for="(step, stepIndex) in fault.steps"
+          :key="`${step.node}-${stepIndex}`"
+          class="arch__fault-step"
+          :class="`is-${step.role}`"
+        >
+          <span class="arch__fault-num mono">{{ String(stepIndex + 1).padStart(2, '0') }}</span>
+          <div class="arch__fault-step-body">
+            <div class="arch__fault-step-head">
+              <span class="arch__fault-node">{{ step.node }}</span>
+              <span class="arch__fault-role mono">{{ faultRoleLabels[step.role] }}</span>
+            </div>
+            <p v-if="step.caption" class="arch__fault-caption">{{ step.caption }}</p>
+          </div>
+        </li>
+      </ol>
+      <p class="arch__fault-result">
+        <span class="arch__fault-result-label mono">结果</span>
+        <span>{{ fault.result }}</span>
+      </p>
+    </div>
 
     <div class="arch__layers">
       <div v-for="(layer, i) in data.layers" :key="layer.id" class="arch__layer">
@@ -216,6 +301,12 @@ onBeforeUnmount(() => {
               'arch__node--dim': activeCategory !== null && node.category !== activeCategory,
               'arch__node--flow-active': flowIndex !== null && node.label === flowActiveNode,
               'arch__node--flow-done': flowIndex !== null && flowDoneNodes.has(node.label),
+              'arch__node--fault-origin': faultRoleFor(node.label) === 'origin',
+              'arch__node--fault-guard': faultRoleFor(node.label) === 'guard',
+              'arch__node--fault-blocked': faultRoleFor(node.label) === 'blocked',
+              'arch__node--fault-fallback': faultRoleFor(node.label) === 'fallback',
+              'arch__node--fault-bypass': faultRoleFor(node.label) === 'bypass',
+              'arch__node--fault-dim': faultActive && !faultRoleByNode.has(node.label),
             }"
           >
             <span class="arch__node-name">{{ node.label }}</span>
@@ -306,7 +397,14 @@ onBeforeUnmount(() => {
   overflow-wrap: break-word;
 }
 
-.arch__demo {
+.arch__modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.arch__mode-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -333,17 +431,17 @@ onBeforeUnmount(() => {
     color var(--transition-fast);
 }
 
-.arch__demo:hover {
+.arch__mode-btn:hover {
   border-color: var(--color-accent);
   background-color: var(--color-accent-border);
 }
 
-.arch__demo:focus-visible {
+.arch__mode-btn:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-.arch__demo.is-playing {
+.arch__mode-btn.is-playing {
   border-color: var(--color-accent);
 }
 
@@ -477,7 +575,62 @@ onBeforeUnmount(() => {
   opacity: 0.9;
 }
 
+/* 故障注入：起点 / 守卫 / 拦截 / 降级 / 未触达 */
+.arch__node--fault-origin {
+  border-color: var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+}
+
+.arch__node--fault-guard {
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
+}
+
+.arch__node--fault-blocked {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-bg);
+  animation: archFaultPulse 1.15s ease-in-out infinite;
+}
+
+.arch__node--fault-fallback {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+  animation: archFallbackPulse 1.15s ease-in-out infinite;
+}
+
+.arch__node--fault-bypass {
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+  opacity: 0.78;
+}
+
+.arch__node--fault-dim {
+  opacity: 0.3;
+}
+
 @keyframes archFlowPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--color-accent-subtle);
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px var(--color-accent-subtle);
+  }
+}
+
+@keyframes archFaultPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--color-danger-bg);
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px var(--color-danger-bg);
+  }
+}
+
+@keyframes archFallbackPulse {
   0%,
   100% {
     box-shadow: 0 0 0 2px var(--color-accent-subtle);
@@ -499,6 +652,159 @@ onBeforeUnmount(() => {
   font-size: 11px;
   color: var(--color-text-secondary);
   overflow-wrap: break-word;
+}
+
+/* 故障注入说明面板 */
+.arch__fault {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-danger-border);
+  border-left: 3px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-card);
+  min-width: 0;
+}
+
+.arch__fault-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.arch__fault-tag {
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.1em;
+  color: var(--color-danger);
+  flex-shrink: 0;
+}
+
+.arch__fault-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0;
+  min-width: 0;
+}
+
+.arch__fault-verdict {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: 10.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.arch__fault-desc {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.arch__fault-steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.arch__fault-step {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.arch__fault-num {
+  flex-shrink: 0;
+  padding-top: 2px;
+  font-size: 10px;
+  color: var(--color-text-muted);
+}
+
+.arch__fault-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.arch__fault-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.arch__fault-node {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.arch__fault-role {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.arch__fault-step.is-blocked .arch__fault-role {
+  border-color: var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.arch__fault-step.is-origin .arch__fault-role {
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+
+.arch__fault-step.is-guard .arch__fault-role,
+.arch__fault-step.is-fallback .arch__fault-role {
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+
+.arch__fault-caption {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.arch__fault-result {
+  display: flex;
+  gap: 8px;
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.arch__fault-result-label {
+  flex-shrink: 0;
+  padding-top: 2px;
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  color: var(--color-danger);
 }
 
 /* 底部流程条 */
@@ -671,7 +977,7 @@ onBeforeUnmount(() => {
     gap: var(--space-2);
   }
 
-  .arch__demo {
+  .arch__mode-btn {
     height: 1.875rem;
     padding: 0 10px;
   }
@@ -683,23 +989,35 @@ onBeforeUnmount(() => {
   .arch__flow-controls {
     width: 100%;
   }
+
+  .arch__fault {
+    padding: var(--space-3);
+  }
+
+  .arch__fault-verdict {
+    margin-left: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arch__demo,
+  .arch__mode-btn,
   .arch__node,
   .arch__flow-btn {
     transition: none;
   }
 
-  .arch__node--flow-active {
+  .arch__node--flow-active,
+  .arch__node--fault-blocked,
+  .arch__node--fault-fallback {
     animation: none;
   }
 }
 
 @media print {
   .arch__filter,
-  .arch__demo,
+  .arch__mode-btn,
+  .arch__modes,
+  .arch__fault,
   .arch__flow-bar {
     display: none !important;
   }
@@ -712,7 +1030,12 @@ onBeforeUnmount(() => {
   }
 
   .arch__node--flow-active,
-  .arch__node--flow-done {
+  .arch__node--flow-done,
+  .arch__node--fault-origin,
+  .arch__node--fault-guard,
+  .arch__node--fault-blocked,
+  .arch__node--fault-fallback,
+  .arch__node--fault-bypass {
     background-color: #ffffff !important;
     border-color: #999999 !important;
     animation: none !important;
@@ -723,7 +1046,8 @@ onBeforeUnmount(() => {
     background-color: #555555 !important;
   }
 
-  .arch__node--dim {
+  .arch__node--dim,
+  .arch__node--fault-dim {
     opacity: 1 !important;
   }
 

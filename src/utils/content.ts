@@ -21,6 +21,9 @@ import type {
   Retrospective,
   ProjectAbstractItem,
   ProjectGalleryItem,
+  ProjectConstraint,
+  CodeBlueprint,
+  InterviewQa,
 } from '../types/project'
 import type { DecisionContent, DecisionItem, DecisionOption } from '../types/decision'
 import type {
@@ -38,6 +41,7 @@ import type {
   ResumeProjectEntry,
   ResumeSkillEntry,
 } from '../types/resume'
+import { renderCode } from './code-blueprint'
 import { renderMarkdown } from './markdown'
 
 const VIRTUAL_CONTENT_ID = 'virtual:content'
@@ -96,6 +100,8 @@ function parseProjectSummaryFields(data: Record<string, unknown>, filePath: stri
     github: data.github ? String(data.github) : undefined,
     demo: data.demo ? String(data.demo) : undefined,
     cover: data.cover ? String(data.cover) : undefined,
+    caseCode: data.caseCode ? String(data.caseCode) : undefined,
+    demoKey: data.demoKey ? String(data.demoKey) : undefined,
   }
 }
 
@@ -117,7 +123,7 @@ function scanProjectSummaries(root: string): ProjectSummary[] {
 function parseGallery(raw: unknown): ProjectGalleryItem[] | undefined {
   if (!Array.isArray(raw)) return undefined
   const items = raw
-    .map((entry: unknown) => {
+    .map((entry: unknown): ProjectGalleryItem | null => {
       if (!entry || typeof entry !== 'object') return null
       const r = entry as Record<string, unknown>
       const src = String(r.src ?? '')
@@ -126,6 +132,75 @@ function parseGallery(raw: unknown): ProjectGalleryItem[] | undefined {
       return { src, caption }
     })
     .filter((item): item is ProjectGalleryItem => item !== null)
+  return items.length > 0 ? items : undefined
+}
+
+function parseConstraints(raw: unknown): ProjectConstraint[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const items = raw
+    .map((entry: unknown): ProjectConstraint | null => {
+      if (!entry || typeof entry !== 'object') return null
+      const r = entry as Record<string, unknown>
+      const label = String(r.label ?? '')
+      const text = String(r.text ?? '')
+      if (!label || !text) return null
+      return { label, text }
+    })
+    .filter((item): item is ProjectConstraint => item !== null)
+  return items.length > 0 ? items : undefined
+}
+
+type RawCodeBlueprint = Omit<CodeBlueprint, 'html'>
+
+function parseCodeBlueprints(raw: unknown): RawCodeBlueprint[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const items = raw
+    .map((entry: unknown): RawCodeBlueprint | null => {
+      if (!entry || typeof entry !== 'object') return null
+      const r = entry as Record<string, unknown>
+      const title = String(r.title ?? '')
+      const code = String(r.code ?? '')
+      if (!title || !code) return null
+      return {
+        title,
+        language: String(r.language ?? 'text') || 'text',
+        filename: String(r.filename ?? ''),
+        code,
+        caption: r.caption ? String(r.caption) : undefined,
+      }
+    })
+    .filter((item): item is RawCodeBlueprint => item !== null)
+  return items.length > 0 ? items : undefined
+}
+
+async function renderCodeBlueprints(raw: unknown): Promise<CodeBlueprint[] | undefined> {
+  const blueprints = parseCodeBlueprints(raw)
+  if (!blueprints) return undefined
+  return Promise.all(
+    blueprints.map(async (blueprint) => ({
+      ...blueprint,
+      html: await renderCode(blueprint.code, blueprint.language),
+    })),
+  )
+}
+
+function parseInterviewQas(raw: unknown): InterviewQa[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const items = raw
+    .map((entry: unknown): InterviewQa | null => {
+      if (!entry || typeof entry !== 'object') return null
+      const r = entry as Record<string, unknown>
+      const question = String(r.question ?? '')
+      const answer = String(r.answer ?? '')
+      if (!question || !answer) return null
+      return {
+        question,
+        answer,
+        boundary: r.boundary ? String(r.boundary) : undefined,
+        followUp: r.followUp ? String(r.followUp) : undefined,
+      }
+    })
+    .filter((item): item is InterviewQa => item !== null)
   return items.length > 0 ? items : undefined
 }
 
@@ -431,6 +506,7 @@ async function scanProjectDetails(root: string): Promise<ProjectContent[]> {
         content,
         parseStringArray(record.challengeBadges),
       )
+      const codeBlueprints = await renderCodeBlueprints(record.codeBlueprints)
 
       const detail: ProjectContent = {
         ...base,
@@ -441,6 +517,9 @@ async function scanProjectDetails(root: string): Promise<ProjectContent[]> {
         abstract: parseAbstract(record),
         gallery: parseGallery(record.gallery),
         boundaries: parseStringArray(record.boundaries),
+        constraints: parseConstraints(record.constraints),
+        codeBlueprints,
+        interviewQas: parseInterviewQas(record.interviewQas),
         html,
         introHtml,
         outroHtml,

@@ -1,23 +1,32 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onUnmounted, ref, watch } from 'vue'
 import { resume } from 'virtual:resume-content'
-import SlidingPill from '@/components/common/SlidingPill.vue'
+import { projectSummaries } from 'virtual:content'
+import SlidingPill, { type PillItem } from '@/components/common/SlidingPill.vue'
+import { ROLE_LENS_OPTIONS, useRoleLens, type RoleLens } from '@/composables/useRoleLens'
 import { useSound } from '@/composables/useSound'
+import { isDemoKind, type DemoKind } from '@/types/demo'
 import type { ResumeProjectEntry } from '@/types/resume'
 
-type Lens = 'full' | 'backend' | 'ai'
+/**
+ * 视角状态来自全站唯一的 useRoleLens（顶栏 / CommandBar / 简历共用），
+ * 地址栏 ?lens= 与 localStorage 的读写由 composable 负责，这里不再另起状态。
+ * 标签直接取全站唯一的 ROLE_LENS_OPTIONS，与顶栏 / CommandBar 始终同文案；
+ * value 与全站一致（all/backend/ai）。
+ */
+const LENS_ITEMS: PillItem[] = ROLE_LENS_OPTIONS.map((option) => ({
+  value: option.value,
+  label: option.label,
+}))
 
-const LENS_ITEMS: { value: Lens; label: string }[] = [
-  { value: 'full', label: '完整视图' },
-  { value: 'backend', label: 'Java 后端' },
-  { value: 'ai', label: '全栈 · AI' },
-]
+const LENS_LABELS = Object.fromEntries(
+  ROLE_LENS_OPTIONS.map((option) => [option.value, option.label]),
+) as Record<RoleLens, string>
 
-const LENS_HINTS: Record<Lens, string> = {
-  full: '完整视图：全部经历平铺展示，不做强调或淡化。',
-  backend: 'Java 后端：强调并发锁序、事务、幂等与 Redis 限流；淡化小程序与跨端经历。',
-  ai: '全栈 · AI：强调 Vue / Taro / TypeScript、DeepSeek Agent 与开源 Skill；淡化纯后端并发段。',
+const LENS_FOCUS: Record<RoleLens, string> = {
+  all: '',
+  backend: '并发锁序、事务、幂等与 Redis 限流',
+  ai: 'Vue / Taro / TypeScript、DeepSeek Agent 与开源 Skill',
 }
 
 /**
@@ -97,6 +106,9 @@ const AI_PATTERNS: string[] = [
 /** AI 视角下需要淡化的“纯后端并发段”：只按关键机制识别，避免误伤含 AI 内容的段落 */
 const AI_FADED_BULLET_RE = /SKIP LOCKED|生成列唯一索引/
 
+/** Java 后端视角下整项收暗的跨端项目：按项目自身技术栈判断，而不是写死 slug */
+const BACKEND_PROJECT_SIGNAL = /\bJava\b|Spring|MySQL|Redis|MyBatis|JDBC|PostgreSQL|\bSQL\b/i
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -122,6 +134,12 @@ function buildMatcher(patterns: string[]): RegExp | null {
 const BACKEND_MATCHER = buildMatcher(BACKEND_PATTERNS)
 const AI_MATCHER = buildMatcher(AI_PATTERNS)
 
+const { lens, setLens } = useRoleLens()
+const { playSound } = useSound()
+
+/** 旧门禁读取 data-lens="full|backend|ai"；全站值为 all，这里只做展示层映射 */
+const dataLens = computed(() => (lens.value === 'all' ? 'full' : lens.value))
+
 function plainText(value: string): string {
   return escapeHtml(value)
 }
@@ -139,16 +157,6 @@ function highlight(value: string, patterns: RegExp | null): string {
     .join('')
 }
 
-const lens = ref<Lens>(normalizeLens(useRoute().query.lens))
-const route = useRoute()
-const router = useRouter()
-const { playSound } = useSound()
-
-function normalizeLens(raw: unknown): Lens {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  return value === 'backend' || value === 'ai' ? value : 'full'
-}
-
 function render(value: string): string {
   if (lens.value === 'backend') return highlight(value, BACKEND_MATCHER)
   if (lens.value === 'ai') return highlight(value, AI_MATCHER)
@@ -157,13 +165,11 @@ function render(value: string): string {
 
 function isProjectFaded(project: ResumeProjectEntry): boolean {
   if (lens.value !== 'backend') return false
-  return project.slug === 'love-letter' || project.slug === 'interactive-quiz-system'
+  return !BACKEND_PROJECT_SIGNAL.test(`${project.title} ${project.type} ${project.stack ?? ''}`)
 }
 
 function isBulletFaded(achievement: string): boolean {
-  if (lens.value === 'backend') return false
-  if (lens.value !== 'ai') return false
-  return AI_FADED_BULLET_RE.test(achievement)
+  return lens.value === 'ai' && AI_FADED_BULLET_RE.test(achievement)
 }
 
 function renderBullet(achievement: string, faded: boolean): string {
@@ -171,107 +177,427 @@ function renderBullet(achievement: string, faded: boolean): string {
 }
 
 function renderProjectBullet(achievement: string, project: ResumeProjectEntry): string {
-  return isProjectFaded(project) ? plainText(achievement) : render(achievement)
+  if (isProjectFaded(project) || isBulletFaded(achievement)) return plainText(achievement)
+  return render(achievement)
 }
 
-const lensHint = computed(() => LENS_HINTS[lens.value])
+/** 与 DOM 渲染同一套命中规则，统计实际会被 <mark> 包住的片段数 */
+function countMarks(value: string, matcher: RegExp | null): number {
+  if (!matcher || !value) return 0
+  const parts = value.split(matcher)
+  let total = 0
+  for (let index = 1; index < parts.length; index += 2) {
+    if (parts[index]) total += 1
+  }
+  return total
+}
 
-// 监听地址栏 / CommandBar 带来的 ?lens= 变化
-watch(
-  () => route.query.lens,
-  (raw) => {
-    const next = normalizeLens(raw)
-    if (next !== lens.value) lens.value = next
-  },
-)
+const markCount = computed(() => {
+  const data = resume
+  if (!data || lens.value === 'all') return 0
+  const matcher = lens.value === 'backend' ? BACKEND_MATCHER : AI_MATCHER
+  let total = 0
 
-/**
- * 切换视角：同步 ?lens= 到地址栏（router.replace，不新增历史）。
- * router 的 scrollBehavior 默认会把页面滚回顶部，这里在导航完成后恢复原滚动位置，
- * 避免正在看项目经历时切换视角被弹回页首。
- */
-async function onLensChange(value: string): Promise<void> {
-  const next = normalizeLens(value)
-  if (lens.value !== next) lens.value = next
+  for (const position of data.positions ?? []) {
+    for (const achievement of position.achievements) {
+      if (!isBulletFaded(achievement)) total += countMarks(achievement, matcher)
+    }
+    if (position.stack) total += countMarks(position.stack, matcher)
+  }
 
-  if (typeof window === 'undefined') return
-  const savedY = window.scrollY
-  const query = { ...route.query, lens: next }
+  for (const project of data.projects ?? []) {
+    if (isProjectFaded(project)) continue
+    for (const achievement of project.achievements) {
+      if (!isBulletFaded(achievement)) total += countMarks(achievement, matcher)
+    }
+    if (project.stack) total += countMarks(project.stack, matcher)
+  }
 
-  try {
-    await router.replace({ path: route.path, query })
-    await nextTick()
-    window.scrollTo({ top: savedY, left: 0, behavior: 'instant' })
-  } catch {
-    // 地址栏同步失败时，视角高亮本身已在内存中生效
+  for (const openSource of data.openSource ?? []) {
+    total += countMarks(openSource.summary, matcher)
+  }
+
+  if (data.stackTags?.length) total += countMarks(data.stackTags.join('、'), matcher)
+  return total
+})
+
+const fadedCount = computed(() => {
+  const data = resume
+  if (!data) return 0
+  if (lens.value === 'backend') return (data.projects ?? []).filter(isProjectFaded).length
+  if (lens.value === 'ai') {
+    let total = 0
+    for (const position of data.positions ?? []) {
+      total += position.achievements.filter(isBulletFaded).length
+    }
+    for (const project of data.projects ?? []) {
+      total += project.achievements.filter(isBulletFaded).length
+    }
+    return total
+  }
+  return 0
+})
+
+const lensHint = computed(() => {
+  const label = LENS_LABELS[lens.value]
+  if (lens.value === 'all') return `当前视角：${label} · 全部经历平铺展示，不做高亮或收暗`
+  const fadedLabel = lens.value === 'backend' ? '项跨端经历' : '条纯后端段落'
+  const fadedPart = fadedCount.value > 0 ? ` / 柔和收暗 ${fadedCount.value} ${fadedLabel}` : ''
+  return `当前视角：${label} · 已高亮 ${markCount.value} 处核心机制${fadedPart} · 重点：${LENS_FOCUS[lens.value]}`
+})
+
+function onLensSelect(value: string): void {
+  setLens(value)
+}
+
+/** 项目 slug → 现场演练键，从项目数据（demoKey）读取，不在简历页重复写死 */
+const demoByProject = new Map<string, DemoKind>()
+for (const project of projectSummaries) {
+  if (project.demoKey && isDemoKind(project.demoKey)) {
+    demoByProject.set(project.slug, project.demoKey)
   }
 }
 
-const copied = ref(false)
-let copiedTimer: number | null = null
-
-function clearCopiedTimer(): void {
-  if (copiedTimer !== null && typeof window !== 'undefined') {
-    window.clearTimeout(copiedTimer)
-    copiedTimer = null
-  }
+function demoFor(project: ResumeProjectEntry): DemoKind | null {
+  return project.slug ? demoByProject.get(project.slug) ?? null : null
 }
-
-onBeforeUnmount(clearCopiedTimer)
 
 const githubLabel = computed(() => {
   if (!resume?.github) return ''
   return resume.github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 })
 
+const candidateName = computed(() => {
+  const [name] = (resume?.title ?? '').split('·')
+  return name?.trim() || '赖睿轩'
+})
+
+/** 纯文本导出只保留内容：去掉 md 标记、HTML 标签与列表前缀，链接保留可读地址 */
+function stripInlineMarkdown(value: string): string {
+  return value
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1（$2）')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/[ \t]+/g, ' ')
+    .trim()
+}
+
+const plainResumeText = computed(() => {
+  const data = resume
+  if (!data) return ''
+  const clean = stripInlineMarkdown
+  const blocks: string[] = []
+
+  const contactParts = [
+    data.email ? `邮箱 ${clean(data.email)}` : '',
+    githubLabel.value ? `GitHub ${githubLabel.value}` : '',
+  ].filter(Boolean)
+
+  const header = [
+    candidateName.value,
+    data.subtitle ? clean(data.subtitle) : '',
+    data.target ? clean(data.target) : '',
+    contactParts.join(' ｜ '),
+    data.contactMeta ? clean(data.contactMeta) : '',
+  ].filter(Boolean)
+
+  if (header.length > 0) blocks.push(header.join('\n'))
+
+  if (data.education) {
+    const education = data.education
+    const parts = [education.school, education.major, education.extra, education.period]
+      .filter((part): part is string => Boolean(part))
+      .map(clean)
+    blocks.push(`【教育背景】\n${parts.join(' · ')}`)
+  }
+
+  if (data.positions?.length) {
+    const items = data.positions.map((position) => {
+      const lines = [`${clean(position.title)} · ${clean(position.org)} ｜ ${clean(position.date)}`]
+      const sub = [
+        position.project ? clean(position.project) : '',
+        position.role ? `（${clean(position.role)}）` : '',
+      ]
+        .filter(Boolean)
+        .join('')
+      if (sub) lines.push(sub)
+      for (const achievement of position.achievements) lines.push(`• ${clean(achievement)}`)
+      if (position.stack) lines.push(`技术栈：${clean(position.stack)}`)
+      return lines.join('\n')
+    })
+    blocks.push(`【实习经历】\n${items.join('\n\n')}`)
+  }
+
+  if (data.projects?.length) {
+    const items = data.projects.map((project) => {
+      const lines = [
+        `${clean(project.title)}${project.type ? ` · ${clean(project.type)}` : ''} ｜ ${clean(project.date)}`,
+      ]
+      for (const achievement of project.achievements) lines.push(`• ${clean(achievement)}`)
+      if (project.stack) lines.push(`技术栈：${clean(project.stack)}`)
+      return lines.join('\n')
+    })
+    blocks.push(`【项目经历】\n${items.join('\n\n')}`)
+  }
+
+  if (data.openSource?.length) {
+    const items = data.openSource.map((openSource) => {
+      return [
+        `${clean(openSource.name)} ｜ ${clean(openSource.version)}`,
+        clean(openSource.summary),
+        clean(openSource.repo),
+      ].join('\n')
+    })
+    blocks.push(`【开源工具】\n${items.join('\n\n')}`)
+  }
+
+  if (data.stackTags?.length) {
+    blocks.push(`【技术栈】\n${data.stackTags.map(clean).join('、')}`)
+  }
+
+  return blocks.filter(Boolean).join('\n\n')
+})
+
 function printResume(): void {
   window.print()
 }
 
+/**
+ * 写剪贴板：优先异步 Clipboard API；失败或不可用时退回离屏 textarea + execCommand，
+ * 两者都失败才让页面打开手选面板，而不是静默无反馈。
+ */
+async function writeTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // 继续尝试降级路径
+    }
+  }
+  let textarea: HTMLTextAreaElement | null = null
+  try {
+    textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.top = '0'
+    textarea.style.left = '-9999px'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    if (textarea?.parentNode) textarea.parentNode.removeChild(textarea)
+  }
+}
+
+type CopyTarget = 'text' | 'email'
+
+const copyState = ref<CopyTarget | null>(null)
+const copyNotice = ref<{ tone: 'ok' | 'warn'; text: string } | null>(null)
+const fallback = ref<{ label: string; text: string } | null>(null)
+const fallbackField = ref<HTMLTextAreaElement | null>(null)
+const fallbackDialogRef = ref<HTMLElement | null>(null)
+let lastFocusedEl: HTMLElement | null = null
+let previousBodyOverflow = ''
+
+let copyTimer: ReturnType<typeof setTimeout> | null = null
+let noticeTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearCopyTimers(): void {
+  if (copyTimer !== null) {
+    clearTimeout(copyTimer)
+    copyTimer = null
+  }
+  if (noticeTimer !== null) {
+    clearTimeout(noticeTimer)
+    noticeTimer = null
+  }
+}
+
+onBeforeUnmount(clearCopyTimers)
+
+function showNotice(tone: 'ok' | 'warn', text: string): void {
+  copyNotice.value = { tone, text }
+  if (noticeTimer !== null) clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => {
+    copyNotice.value = null
+    noticeTimer = null
+  }, 2600)
+}
+
+function markCopied(target: CopyTarget): void {
+  copyState.value = target
+  if (copyTimer !== null) clearTimeout(copyTimer)
+  copyTimer = setTimeout(() => {
+    copyState.value = null
+    copyTimer = null
+  }, 1800)
+}
+
+function announceCopied(target: CopyTarget, text: string): void {
+  markCopied(target)
+  showNotice('ok', text)
+  playSound('copy')
+}
+
+async function openFallback(label: string, text: string): Promise<void> {
+  if (!fallback.value) {
+    lastFocusedEl =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+  }
+  copyState.value = null
+  fallback.value = { label, text }
+  showNotice('warn', '剪贴板不可用，已打开手动复制面板')
+  await nextTick()
+  fallbackField.value?.focus()
+  fallbackField.value?.select()
+}
+
+function closeFallback(): void {
+  fallback.value = null
+}
+
+function fallbackFocusables(): HTMLElement[] {
+  const root = fallbackDialogRef.value
+  if (!root) return []
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  )
+}
+
+function onFallbackKeydown(event: KeyboardEvent): void {
+  if (!fallback.value) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    closeFallback()
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusables = fallbackFocusables()
+  if (!focusables.length) return
+  event.preventDefault()
+  const current =
+    document.activeElement instanceof HTMLElement ? focusables.indexOf(document.activeElement) : -1
+  const step = event.shiftKey ? -1 : 1
+  const nextIndex = (current + step + focusables.length) % focusables.length
+  focusables[nextIndex]?.focus()
+}
+
+watch(
+  () => fallback.value !== null,
+  async (open) => {
+    if (open) {
+      window.addEventListener('keydown', onFallbackKeydown, true)
+      previousBodyOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+      await nextTick()
+      fallbackField.value?.focus()
+      fallbackField.value?.select()
+    } else {
+      window.removeEventListener('keydown', onFallbackKeydown, true)
+      document.body.style.overflow = previousBodyOverflow
+      previousBodyOverflow = ''
+      await nextTick()
+      const target = lastFocusedEl
+      lastFocusedEl = null
+      if (target?.isConnected) target.focus()
+    }
+  },
+)
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onFallbackKeydown, true)
+  if (fallback.value) {
+    document.body.style.overflow = previousBodyOverflow
+    previousBodyOverflow = ''
+  }
+  lastFocusedEl = null
+})
+
+function selectFallbackText(): void {
+  fallbackField.value?.focus()
+  fallbackField.value?.select()
+}
+
 async function copyEmail(): Promise<void> {
   if (!resume?.email) return
-  try {
-    await navigator.clipboard.writeText(resume.email)
-    copied.value = true
-    playSound('copy')
-    clearCopiedTimer()
-    copiedTimer = window.setTimeout(() => {
-      copied.value = false
-      copiedTimer = null
-    }, 1600)
-  } catch {
-    copied.value = false
+  const ok = await writeTextToClipboard(resume.email)
+  if (!ok) {
+    await openFallback('邮箱', resume.email)
+    return
   }
+  announceCopied('email', '邮箱已复制到剪贴板，可直接粘贴')
+}
+
+async function copyPlainResume(): Promise<void> {
+  const text = plainResumeText.value
+  if (!text) return
+  const ok = await writeTextToClipboard(text)
+  if (!ok) {
+    await openFallback('纯文本简历', text)
+    return
+  }
+  announceCopied('text', '纯文本简历已复制，可直接粘贴到微信 / 邮件 / BOSS / ATS')
 }
 </script>
 
 <template>
-  <div v-if="resume" class="resume container container--resume" :data-lens="lens">
+  <div
+    v-if="resume"
+    class="resume container container--resume"
+    :data-lens="dataLens"
+    :data-role-lens="lens"
+  >
     <div class="resume__toolbar no-print">
-      <RouterLink to="/" class="btn btn--secondary resume__tool-btn">← 返回首页</RouterLink>
+      <RouterLink to="/" class="btn btn--secondary resume__tool-btn">← 返回实证台</RouterLink>
 
       <div class="resume__lens">
         <SlidingPill
           :model-value="lens"
           :items="LENS_ITEMS"
-          aria-label="简历透视视角"
+          aria-label="简历与全站统一视角"
           size="md"
           tone="ink"
-          @update:model-value="lens = $event as Lens"
-          @change="onLensChange"
+          role="group"
+          @update:model-value="onLensSelect"
         />
       </div>
 
       <div class="resume__actions">
         <button
+          type="button"
+          class="btn btn--secondary resume__tool-btn resume__copy-text-btn"
+          :class="{ 'is-copied': copyState === 'text' }"
+          @click="copyPlainResume"
+        >
+          {{ copyState === 'text' ? '✓ 已复制纯文本' : '复制纯文本简历' }}
+        </button>
+        <button
           v-if="resume.email"
           type="button"
           class="btn btn--secondary resume__tool-btn resume__copy-btn"
+          :class="{ 'is-copied': copyState === 'email' }"
           @click="copyEmail"
         >
-          {{ copied ? '已复制邮箱' : '复制邮箱' }}
+          {{ copyState === 'email' ? '✓ 已复制邮箱' : '复制邮箱' }}
         </button>
-        <button type="button" class="btn btn--primary resume__tool-btn" @click="printResume">打印 / 导出 PDF</button>
+        <button
+          type="button"
+          class="btn btn--primary resume__tool-btn resume__print-btn"
+          @click="printResume"
+        >导出 A4 简历 PDF</button>
       </div>
     </div>
 
@@ -342,13 +668,25 @@ async function copyEmail(): Promise<void> {
             <div class="item__title-wrap">
               <strong>{{ proj.title }}</strong>
               <span class="muted"> · {{ proj.type }}</span>
-              <a
-                v-if="proj.repo"
-                :href="proj.repo"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-link no-print"
-              >源码</a>
+              <span class="item__links no-print">
+                <RouterLink
+                  v-if="proj.slug"
+                  :to="`/projects/${proj.slug}`"
+                  class="inline-link"
+                >案卷 ↗</RouterLink>
+                <RouterLink
+                  v-if="demoFor(proj)"
+                  :to="`/?demo=${demoFor(proj)}`"
+                  class="inline-link"
+                >演练 ↻</RouterLink>
+                <a
+                  v-if="proj.repo"
+                  :href="proj.repo"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-link"
+                >源码 ↗</a>
+              </span>
             </div>
             <span class="date mono">{{ proj.date }}</span>
           </div>
@@ -386,6 +724,44 @@ async function copyEmail(): Promise<void> {
         <p class="stack-text" v-html="render(resume.stackTags.join('、'))" />
       </section>
     </article>
+
+    <p
+      v-if="copyNotice"
+      class="resume__toast no-print"
+      :class="`resume__toast--${copyNotice.tone}`"
+      role="status"
+      aria-live="polite"
+    >{{ copyNotice.text }}</p>
+
+    <div
+      v-if="fallback"
+      class="resume__fallback no-print"
+      @click.self="closeFallback"
+      @keydown.esc="closeFallback"
+    >
+      <div
+        ref="fallbackDialogRef"
+        class="resume__fallback-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="resume-fallback-title"
+      >
+        <p id="resume-fallback-title" class="resume__fallback-title">手动复制{{ fallback.label }}</p>
+        <p class="resume__fallback-hint">当前环境不允许写入剪贴板，请全选下面的文本后自行复制。</p>
+        <textarea
+          ref="fallbackField"
+          class="resume__fallback-text mono"
+          readonly
+          rows="10"
+          aria-label="待复制的文本"
+          :value="fallback.text"
+        />
+        <div class="resume__fallback-actions">
+          <button type="button" class="btn btn--primary" @click="selectFallbackText">全选文本</button>
+          <button type="button" class="btn btn--secondary" @click="closeFallback">关闭</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -425,17 +801,35 @@ async function copyEmail(): Promise<void> {
   height: 2.125rem;
   padding: 0 var(--space-3);
   font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .resume__copy-btn {
-  min-width: 5.5rem;
+  min-width: 6rem;
+}
+
+.resume__copy-text-btn,
+.resume__print-btn {
+  min-width: 8.5rem;
+}
+
+.resume__copy-btn.is-copied,
+.resume__copy-text-btn.is-copied {
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
 }
 
 .resume__lens-hint {
   margin: 0 0 var(--space-4);
+  padding: 8px 12px;
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   line-height: 1.6;
+  border: 1px solid var(--color-border);
+  border-left: 2px solid var(--color-brass);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--color-brass-subtle);
+  overflow-wrap: anywhere;
 }
 
 .sheet {
@@ -539,14 +933,25 @@ async function copyEmail(): Promise<void> {
   gap: 4px;
 }
 
-.inline-link {
+.item__links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
   margin-left: 6px;
+}
+
+.inline-link {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 2px;
 }
 
 .inline-link:hover {
   color: var(--color-accent);
+  text-decoration-color: var(--color-accent);
 }
 
 .item__sub {
@@ -614,6 +1019,87 @@ async function copyEmail(): Promise<void> {
   line-height: 1.7;
 }
 
+.resume__toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  z-index: 80;
+  width: max-content;
+  max-width: min(92vw, 30rem);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 14px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: center;
+  color: var(--color-text-primary);
+  background: var(--color-card, var(--color-surface));
+  border: 1px solid var(--color-border-strong);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-md, 0 8px 24px rgba(0, 0, 0, 0.18));
+}
+
+.resume__toast--warn {
+  border-left-color: var(--color-danger);
+}
+
+.resume__fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(20, 18, 14, 0.55);
+}
+
+.resume__fallback-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 36rem);
+  max-height: min(84vh, 40rem);
+  padding: var(--space-5);
+  color: var(--color-text-primary);
+  background: var(--color-card, var(--color-surface));
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-lg, 0 18px 48px rgba(0, 0, 0, 0.28));
+}
+
+.resume__fallback-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.resume__fallback-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.resume__fallback-text {
+  flex: 1 1 auto;
+  min-height: 10rem;
+  width: 100%;
+  padding: var(--space-3);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 6px);
+  resize: vertical;
+}
+
+.resume__fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
 @media (max-width: 768px) {
   .sheet {
     padding: var(--space-6);
@@ -630,6 +1116,10 @@ async function copyEmail(): Promise<void> {
     flex: 1 1 100%;
     padding-top: var(--space-1);
   }
+
+  .resume__actions {
+    width: 100%;
+  }
 }
 
 @media (max-width: 560px) {
@@ -645,16 +1135,30 @@ async function copyEmail(): Promise<void> {
   .sheet__contact {
     text-align: left;
   }
+
+  .resume__actions .resume__tool-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lens-faded,
+  :deep(.lens-mark) {
+    transition: none !important;
+  }
 }
 
 @media print {
   .resume__toolbar,
-  .resume__lens-hint {
+  .resume__lens-hint,
+  .resume__toast,
+  .resume__fallback,
+  .no-print {
     display: none !important;
   }
 
   .sheet {
-    gap: 12px !important;
+    gap: 10px !important;
     padding: 0 !important;
     background: #ffffff !important;
     border: none !important;
@@ -663,14 +1167,20 @@ async function copyEmail(): Promise<void> {
     color: #111111 !important;
   }
 
+  .sec {
+    gap: 5px !important;
+  }
+
   .sec__title {
-    font-size: 9.5pt !important;
+    font-size: 9pt !important;
     color: #111111 !important;
     border-bottom-color: #d4d4d4 !important;
     break-after: avoid;
   }
 
   .sheet__head {
+    /* 全局打印规则会隐藏所有 header 元素，这里把简历抬头显式还原 */
+    display: flex !important;
     border-bottom: 1px solid #222222 !important;
     padding-bottom: 8px !important;
   }
@@ -700,19 +1210,15 @@ async function copyEmail(): Promise<void> {
     color: #444444 !important;
   }
 
-  .sec {
-    break-inside: avoid;
-    gap: 6px !important;
-  }
-
   .item {
     break-inside: avoid;
-    padding-bottom: 6px !important;
+    padding-bottom: 5px !important;
   }
 
   .bullets li,
   .stack-text {
-    font-size: 10pt !important;
+    font-size: 9.5pt !important;
+    line-height: 1.45 !important;
     color: #333333 !important;
     orphans: 3;
     widows: 3;

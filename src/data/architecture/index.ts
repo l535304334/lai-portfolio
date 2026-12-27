@@ -1,5 +1,5 @@
 /**
- * 项目分层架构图数据 — Portfolio v5.0
+ * 项目分层架构图数据 — Portfolio v7.0
  * 对齐 GitHub 四大主力仓库最新 ARCHITECTURE.md / README.md
  */
 
@@ -47,6 +47,8 @@ export interface ArchDiagramData {
   legend: ArchLegendItem[]
   /** 架构演示：按顺序点亮节点，node 必须与节点 label 精确匹配 */
   dataFlow: ArchFlow
+  /** 故障注入视角：模拟一条典型故障路径并高亮对应节点 */
+  faultInjection?: ArchFaultScenario
   sideNotes?: ArchSideNote[]
 }
 
@@ -61,6 +63,33 @@ export interface ArchFlow {
   /** 演示按钮文案，如 `▶ 演示抢单链路` */
   buttonLabel: string
   steps: ArchFlowStep[]
+}
+
+/** 故障注入路径中节点的角色 */
+export type ArchFaultRole = 'origin' | 'guard' | 'blocked' | 'fallback' | 'bypass'
+
+export interface ArchFaultStep {
+  /** 与 `ArchNode.label` 精确一致的节点名 */
+  node: string
+  /** 该节点在故障路径中的角色 */
+  role: ArchFaultRole
+  /** 该节点在故障路径中的说明 */
+  caption?: string
+}
+
+export interface ArchFaultScenario {
+  /** 场景标识，如 `deepseek-timeout` */
+  id: string
+  /** 故障视角的短标题 */
+  title: string
+  /** 一句话场景说明 */
+  description: string
+  /** 故障路径；node 必须与节点 label 精确匹配 */
+  steps: ArchFaultStep[]
+  /** 拦截或降级结果的短标签 */
+  verdict: string
+  /** 结果说明 */
+  result: string
 }
 
 export const architectureDiagrams: Record<string, ArchDiagramData> = {
@@ -178,6 +207,30 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
         ],
       },
     ],
+    faultInjection: {
+      id: 'double-submit',
+      title: '并发双提交 · 数据库唯一索引拦截',
+      description: '同一学习者并发提交两次活跃会话，应用层校验来不及互斥，第二个事务在数据库层被拦下。',
+      steps: [
+        {
+          node: '三模式练习',
+          role: 'origin',
+          caption: '同一学习者并发发起两次开始 / 取题请求。',
+        },
+        {
+          node: 'practice',
+          role: 'guard',
+          caption: '单事务写入作答与进度，不依赖应用层“先查后写”防并发。',
+        },
+        {
+          node: 'practice_sessions',
+          role: 'blocked',
+          caption: '生成列限制单活跃会话：第二个事务触发唯一键冲突。',
+        },
+      ],
+      verdict: 'UNIQUE KEY · 并发双提交被拦下',
+      result: '应用层防连点可能被并发绕过；存储生成列唯一索引把“单活跃会话”变成数据库硬约束，作答与模型更新仍在同一 InnoDB 事务内。',
+    },
   },
 
   'interactive-quiz-system': {
@@ -276,6 +329,30 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
         ],
       },
     ],
+    faultInjection: {
+      id: 'zip-slip',
+      title: 'ZIP Slip · 沙箱边界拦下',
+      description: '导入包内构造 ../ 路径穿越，安全沙箱在解压与入库前用路径白名单与体积闸门拦下。',
+      steps: [
+        {
+          node: '六格式解析引擎',
+          role: 'origin',
+          caption: '读取不可信导入包，配置与体积在进入解析前先校验。',
+        },
+        {
+          node: '安全沙箱边界',
+          role: 'blocked',
+          caption: '路径白名单拒绝 ../ 穿越；单条 ≤2 MB、总解压 ≤8 MB 拦截压缩炸弹。',
+        },
+        {
+          node: 'IndexedDB 存储',
+          role: 'bypass',
+          caption: '恶意载荷在入库前被拦下，不写入本地题库。',
+        },
+      ],
+      verdict: 'SANDBOX BLOCKED · 路径校验拒绝',
+      result: 'ZIP Slip 白名单与体积上限之外，解析器另做 XXE / 宏拦截与线性防正则回溯，全程零外链请求。',
+    },
   },
 
   'jiangnan-travel': {
@@ -381,6 +458,30 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
         ],
       },
     ],
+    faultInjection: {
+      id: 'deepseek-timeout',
+      title: '3s 超时 · 本地规则接管',
+      description: 'BusAgent 调用 DeepSeek 超过 3s，客户端不重试，链路自动切换到本地确定性规则。',
+      steps: [
+        {
+          node: 'BusAgent 班线推荐',
+          role: 'origin',
+          caption: '工具调用 DeepSeek，客户端 3s 超时且关闭重试。',
+        },
+        {
+          node: 'DeepSeek API',
+          role: 'blocked',
+          caption: '超时 / 不可用，不阻塞主链路，也不放大重试流量。',
+        },
+        {
+          node: '本地确定性降级',
+          role: 'fallback',
+          caption: '切 LOCAL / FALLBACK，用本地比较给出可解释结果。',
+        },
+      ],
+      verdict: 'FALLBACK · 本地规则接管',
+      result: '模型只提供候选排序，不承载库存写入；超时后自动回退本地计算，班线推荐不占座，预订接口重新锁班次核验真实库存。',
+    },
   },
 
   'love-letter': {
@@ -471,5 +572,29 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
         ],
       },
     ],
+    faultInjection: {
+      id: 'unauthorized-openid',
+      title: '未授权调用 · OpenID 阻断',
+      description: '伪造 userId 或绕过页面直接调用云函数，服务端从调用上下文推导 OpenID 并在入口阻断。',
+      steps: [
+        {
+          node: '页面层',
+          role: 'origin',
+          caption: '前端伪造 userId，或绕过页面直接发起云函数调用。',
+        },
+        {
+          node: 'AI 云函数 × 9',
+          role: 'blocked',
+          caption: '入口由服务端推导 OpenID，不信任前端传入 userId；身份不匹配即拒绝。',
+        },
+        {
+          node: 'DeepSeek / 和风天气',
+          role: 'bypass',
+          caption: '未授权请求不会到达外部 API，密钥仅驻留云端环境变量。',
+        },
+      ],
+      verdict: 'OPENID GUARD · 未授权请求阻断',
+      result: '全量云函数服务端推导 OpenID；AI 入口另设字段白名单、msgSecCheck 审核与三层 Prompt 分隔，公开仓库为脱敏配置模板。',
+    },
   },
 }

@@ -16,6 +16,31 @@ export interface ProjectGalleryItem {
   caption: string
 }
 
+/** 案卷头「15 秒约束速览」单条（硬约束 / 解法机制 / 实测边界） */
+export interface ProjectConstraint {
+  label: string
+  text: string
+}
+
+/** 机制蓝图：脱敏后的真实机制代码块，html 为构建时 Shiki 预渲染结果 */
+export interface CodeBlueprint {
+  title: string
+  language: string
+  filename: string
+  code: string
+  caption?: string
+  /** 由 content 插件在构建时调用 Shiki 生成，仅随 virtual:project-detail 进入详情页分包 */
+  html: string
+}
+
+/** 面试追问：问题 + 答法 + 诚实边界（可选追问） */
+export interface InterviewQa {
+  question: string
+  answer: string
+  boundary?: string
+  followUp?: string
+}
+
 export interface Retrospective {
   done: string[]
   improve: string[]
@@ -53,6 +78,10 @@ export interface ProjectSummary {
   github?: string
   demo?: string
   cover?: string
+  /** 案卷编号，如 `CASE 01` */
+  caseCode?: string
+  /** 现场演练台的演示键，如 `lock` / `linucb` / `fallback` / `sandbox` */
+  demoKey?: string
 }
 
 /** 项目详情页全量数据 */
@@ -64,6 +93,9 @@ export interface ProjectContent extends ProjectSummary {
   abstract?: ProjectAbstractItem[]
   gallery?: ProjectGalleryItem[]
   boundaries?: string[]
+  constraints?: ProjectConstraint[]
+  codeBlueprints?: CodeBlueprint[]
+  interviewQas?: InterviewQa[]
   html: string
   /** 首个 `## 难点` 之前的开篇（含前置 `##` 小节），已渲染 */
   introHtml: string

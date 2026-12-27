@@ -137,7 +137,7 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <p class="footer__colophon mono" data-colophon>Vue 3 · TypeScript · 0 UI 框架 · 3 运行时依赖 · 683+ 门禁 · v7.0</p>
+        <p class="footer__colophon mono" data-colophon>Vue 3 · TypeScript · 0 UI 框架 · 3 运行时依赖 · 818+ 门禁 · v7.0</p>
       </div>
 
       <div class="footer__meta">

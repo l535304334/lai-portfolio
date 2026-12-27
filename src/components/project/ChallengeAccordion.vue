@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { ProjectChallenge } from '@/types/project'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
 
@@ -37,6 +38,106 @@ function toggle(id: string): void {
     props.challenges.filter((challenge) => next.has(challenge.id)).map((challenge) => challenge.id),
   )
 }
+
+/* ===== 深链 #challenge-N：自动展开、滚动定位、闪烁一次 ===== */
+const flashId = ref<string | null>(null)
+let flashTimer: ReturnType<typeof setTimeout> | null = null
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
+const copiedId = ref<string | null>(null)
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  )
+}
+
+function revealFromHash(): void {
+  if (typeof window === 'undefined') return
+  const raw = window.location.hash.replace(/^#/, '')
+  if (!raw) return
+  let id = raw
+  try {
+    id = decodeURIComponent(raw)
+  } catch {
+    // 保留原始 hash 作为 id 尝试匹配
+  }
+  if (!props.challenges.some((challenge) => challenge.id === id)) return
+
+  if (!props.modelValue.includes(id)) {
+    const next = new Set(props.modelValue)
+    next.add(id)
+    emit(
+      'update:modelValue',
+      props.challenges.filter((challenge) => next.has(challenge.id)).map((challenge) => challenge.id),
+    )
+  }
+
+  if (flashTimer) clearTimeout(flashTimer)
+  // 先点亮再滚动，reduced-motion 下 CSS 直接呈现终态高亮
+  flashId.value = id
+  nextTick(() => {
+    const el = document.getElementById(id)
+    el?.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'start',
+    })
+    flashTimer = setTimeout(() => {
+      flashId.value = null
+      flashTimer = null
+    }, 1400)
+  })
+}
+
+async function copyChallengeLink(id: string): Promise<void> {
+  const url = `${window.location.origin}${window.location.pathname}#${id}`
+  let ok = false
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url)
+      ok = true
+    }
+  } catch {
+    ok = false
+  }
+  if (!ok) {
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = url
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      ok = document.execCommand('copy')
+      document.body.removeChild(textarea)
+    } catch {
+      ok = false
+    }
+  }
+  copiedId.value = ok ? id : null
+  if (copiedTimer) clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => {
+    copiedId.value = null
+    copiedTimer = null
+  }, 1800)
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', revealFromHash)
+  revealFromHash()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', revealFromHash)
+  if (flashTimer) clearTimeout(flashTimer)
+  if (copiedTimer) clearTimeout(copiedTimer)
+})
+
+watch(
+  () => props.challenges.map((challenge) => challenge.id).join('|'),
+  () => revealFromHash(),
+)
 </script>
 
 <template>
@@ -46,7 +147,7 @@ function toggle(id: string): void {
       :id="challenge.id"
       :key="challenge.id"
       class="challenge-card"
-      :class="{ 'is-open': isOpen(challenge.id) }"
+      :class="{ 'is-open': isOpen(challenge.id), 'is-flash': flashId === challenge.id }"
     >
       <h3 class="challenge-card__heading">
         <button
@@ -71,23 +172,34 @@ function toggle(id: string): void {
         class="challenge-card__body"
         role="region"
         :aria-labelledby="`${challenge.id}-toggle`"
+        :inert="!isOpen(challenge.id)"
       >
         <div class="challenge-card__inner">
           <div class="challenge-card__content">
+            <div class="challenge-card__tools no-print">
+              <button
+                type="button"
+                class="challenge-copy"
+                :aria-label="`复制此难点链接：${challenge.title}`"
+                @click="copyChallengeLink(challenge.id)"
+              >
+                {{ copiedId === challenge.id ? '链接已复制' : '复制此难点链接' }}
+              </button>
+            </div>
             <div class="challenge-part challenge-part--problem">
-              <span class="challenge-part__label">问题</span>
+              <span class="challenge-part__label">约束现场 · PROBLEM</span>
               <div class="challenge-part__content">
                 <MarkdownContent :html="challenge.problemHtml" />
               </div>
             </div>
             <div class="challenge-part challenge-part--solution">
-              <span class="challenge-part__label">方案</span>
+              <span class="challenge-part__label">解法机制 · SOLUTION</span>
               <div class="challenge-part__content">
                 <MarkdownContent :html="challenge.solutionHtml" />
               </div>
             </div>
             <div class="challenge-part challenge-part--result">
-              <span class="challenge-part__label">结果</span>
+              <span class="challenge-part__label">实测结果 · OUTCOME</span>
               <div class="challenge-part__content">
                 <MarkdownContent :html="challenge.resultHtml" />
               </div>
@@ -120,6 +232,27 @@ function toggle(id: string): void {
 .challenge-card.is-open {
   border-color: var(--color-border-strong);
   box-shadow: var(--shadow-card, 0 10px 30px -18px rgba(25, 24, 21, 0.35));
+}
+
+.challenge-card.is-flash {
+  animation: challengeFlash 1.2s ease-out 1;
+}
+
+@keyframes challengeFlash {
+  0% {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-border);
+  }
+
+  55% {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 1px var(--color-accent-border);
+  }
+
+  100% {
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-card, 0 10px 30px -18px rgba(25, 24, 21, 0.35));
+  }
 }
 
 .challenge-card__heading {
@@ -250,6 +383,45 @@ function toggle(id: string): void {
   flex-direction: column;
   gap: var(--space-3);
   padding: 0 var(--space-5) var(--space-5);
+}
+
+.challenge-card__tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: calc(var(--space-1) * -1);
+}
+
+.challenge-copy {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.challenge-copy:hover {
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+}
+
+.challenge-copy:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .challenge-part {
@@ -387,6 +559,12 @@ function toggle(id: string): void {
   .challenge-card__body {
     transition: none;
   }
+
+  .challenge-card.is-flash {
+    animation: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-accent-border);
+  }
 }
 
 @media print {
@@ -402,6 +580,10 @@ function toggle(id: string): void {
   }
 
   .challenge-card__icon {
+    display: none !important;
+  }
+
+  .challenge-card__tools {
     display: none !important;
   }
 

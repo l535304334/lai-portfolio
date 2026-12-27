@@ -1,5 +1,5 @@
 /**
- * 技术栈 X-Ray 证据数据 — Portfolio v6.0
+ * 技术栈 X-Ray 证据数据 — Portfolio v7.0
  *
  * 4 组 · 12 项技术（4 + 3 + 4 + 1），每项映射到真实项目中的工程证据。
  * 证据文案与项目实现一一对应；不新增计划外技术（如 node:sqlite / SQLite）。
@@ -12,6 +12,12 @@ export interface TechEvidenceItem {
   slug: string
   /** 一句话证据，命中时显示在 .bento-card__evidence 微标中 */
   note: string
+  /**
+   * 证据对应的项目难点锚点（如 `challenge-1`），用于 X-Ray 证据索引单
+   * 直达 `/projects/<slug>#<challengeAnchor>`。顺序与项目 Markdown 的
+   * `## 难点…` 顺序一致；缺省时索引单退回项目案卷首页。
+   */
+  challengeAnchor?: string
 }
 
 export interface TechItem {
@@ -39,30 +45,32 @@ export const TECH_GROUPS: TechGroup[] = [
         id: 'java-17',
         name: 'Java 17',
         evidence: [
-          { slug: 'jiangnan-travel', note: '统一锁序派单引擎' },
-          { slug: 'adaptive-quiz-system', note: '进程内 7 维 LinUCB' },
+          { slug: 'jiangnan-travel', note: '统一锁序派单引擎', challengeAnchor: 'challenge-1' },
+          { slug: 'adaptive-quiz-system', note: '进程内 7 维 LinUCB', challengeAnchor: 'challenge-1' },
         ],
       },
       {
         id: 'spring-boot',
         name: 'Spring Boot',
         evidence: [
-          { slug: 'jiangnan-travel', note: '统一锁序派单引擎' },
-          { slug: 'adaptive-quiz-system', note: '进程内 7 维 LinUCB' },
+          { slug: 'jiangnan-travel', note: '统一锁序派单引擎', challengeAnchor: 'challenge-1' },
+          { slug: 'adaptive-quiz-system', note: '进程内 7 维 LinUCB', challengeAnchor: 'challenge-1' },
         ],
       },
       {
         id: 'mysql-8',
         name: 'MySQL 8',
         evidence: [
-          { slug: 'jiangnan-travel', note: 'SKIP LOCKED 空闲司机锁' },
-          { slug: 'adaptive-quiz-system', note: '存储生成列唯一索引' },
+          { slug: 'jiangnan-travel', note: 'SKIP LOCKED 空闲司机锁', challengeAnchor: 'challenge-1' },
+          { slug: 'adaptive-quiz-system', note: '存储生成列唯一索引', challengeAnchor: 'challenge-2' },
         ],
       },
       {
         id: 'redis',
         name: 'Redis',
-        evidence: [{ slug: 'jiangnan-travel', note: '接口限流与会话撤销' }],
+        evidence: [
+          { slug: 'jiangnan-travel', note: '接口限流与会话撤销', challengeAnchor: 'challenge-2' },
+        ],
       },
     ],
   },
@@ -74,21 +82,23 @@ export const TECH_GROUPS: TechGroup[] = [
         id: 'deepseek',
         name: 'DeepSeek',
         evidence: [
-          { slug: 'jiangnan-travel', note: '3 轮受限 Agent + 3s 降级' },
-          { slug: 'love-letter', note: '9 云函数限流与内容审核' },
+          { slug: 'jiangnan-travel', note: '3 轮受限 Agent + 3s 降级', challengeAnchor: 'challenge-3' },
+          { slug: 'love-letter', note: '9 云函数限流与内容审核', challengeAnchor: 'challenge-2' },
         ],
       },
       {
         id: 'python',
         name: 'Python',
-        evidence: [{ slug: 'adaptive-quiz-system', note: '72 万次离线仿真核验' }],
+        evidence: [
+          { slug: 'adaptive-quiz-system', note: '72 万次离线仿真核验', challengeAnchor: 'challenge-3' },
+        ],
       },
       {
         id: 'typescript',
         name: 'TypeScript',
         evidence: [
-          { slug: 'adaptive-quiz-system', note: '严格类型契约' },
-          { slug: 'love-letter', note: 'strict 0 error' },
+          { slug: 'adaptive-quiz-system', note: '严格类型契约', challengeAnchor: 'challenge-1' },
+          { slug: 'love-letter', note: 'strict 0 error', challengeAnchor: 'challenge-2' },
         ],
       },
     ],
@@ -101,24 +111,34 @@ export const TECH_GROUPS: TechGroup[] = [
         id: 'vue-3',
         name: 'Vue 3',
         evidence: [
-          { slug: 'jiangnan-travel', note: '三端同仓角色隔离' },
-          { slug: 'adaptive-quiz-system', note: '三模式练习与错题统计' },
+          { slug: 'jiangnan-travel', note: '三端同仓角色隔离', challengeAnchor: 'challenge-2' },
+          { slug: 'adaptive-quiz-system', note: '三模式练习与错题统计', challengeAnchor: 'challenge-3' },
         ],
       },
       {
         id: 'react-18',
         name: 'React 18',
-        evidence: [{ slug: 'love-letter', note: '20 页面四层架构' }],
+        evidence: [
+          { slug: 'love-letter', note: '20 页面四层架构', challengeAnchor: 'challenge-1' },
+        ],
       },
       {
         id: 'taro-4',
         name: 'Taro 4',
-        evidence: [{ slug: 'love-letter', note: '20 页面四层架构' }],
+        evidence: [
+          { slug: 'love-letter', note: '20 页面四层架构', challengeAnchor: 'challenge-1' },
+        ],
       },
       {
         id: 'webview2',
         name: 'WebView2',
-        evidence: [{ slug: 'interactive-quiz-system', note: '双端同核薄宿主' }],
+        evidence: [
+          {
+            slug: 'interactive-quiz-system',
+            note: '双端同核薄宿主',
+            challengeAnchor: 'challenge-1',
+          },
+        ],
       },
     ],
   },
@@ -129,7 +149,13 @@ export const TECH_GROUPS: TechGroup[] = [
       {
         id: 'indexeddb',
         name: 'IndexedDB',
-        evidence: [{ slug: 'interactive-quiz-system', note: '万题分段持久化 ~0.2s' }],
+        evidence: [
+          {
+            slug: 'interactive-quiz-system',
+            note: '万题分段持久化 ~0.2s',
+            challengeAnchor: 'challenge-3',
+          },
+        ],
       },
     ],
   },

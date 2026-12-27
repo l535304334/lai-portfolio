@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { RotateCcw, ScanSearch } from 'lucide-vue-next'
+import { RouterLink } from 'vue-router'
+import { ScanSearch } from 'lucide-vue-next'
+import { projectSummaries } from 'virtual:content'
 import {
   TECH_GROUPS,
+  TECH_ITEMS,
   findTechItem,
   getMatchedSlugs,
 } from '@/data/tech-evidence'
@@ -12,7 +15,8 @@ import { useSound } from '@/composables/useSound'
  * 技术栈 X-Ray 聚光灯
  * - 4 组 12 项技术胶囊；点击激活 / 再次点击取消（aria-pressed）
  * - 状态由父级 ProjectGallery 持有（激活时父级自动把筛选切回 all）
- * - 激活后：Esc 或点击 X-Ray / 项目卡之外的空白处退出
+ * - 激活后：状态变为「命中 N 个项目 · 证据链已展开」，胶囊下方展开证据索引单，
+ *   每条可直达 `/projects/<slug>#<challengeAnchor>`；Esc 或点击空白处退出
  */
 const props = withDefaults(
   defineProps<{
@@ -37,15 +41,49 @@ const rootRef = ref<HTMLElement | null>(null)
 const activeItem = computed(() => findTechItem(props.activeTech))
 const isActive = computed(() => Boolean(activeItem.value))
 const matchedCount = computed(
-  () => getMatchedSlugs(props.activeTech, props.projectSlugs).length,
+  () => new Set(getMatchedSlugs(props.activeTech, props.projectSlugs)).size,
 )
-const statusText = computed(() => `已点亮 ${matchedCount.value} 个关联项目`)
+
+const statusText = computed(() => {
+  if (activeItem.value) {
+    return `命中 ${matchedCount.value} 个项目 · 证据链已展开`
+  }
+  return `${TECH_ITEMS.length} 项技术 · 点击反查源码证据`
+})
+
+const projectTitleMap = computed(
+  () => new Map(projectSummaries.map((project) => [project.slug, project.title])),
+)
+
+/** 证据索引单：只保留当前页面真实渲染的项目，每条写明项目名、核心机制与难点锚点 */
+const indexEntries = computed(() => {
+  const item = activeItem.value
+  if (!item) return []
+  const available = props.projectSlugs.length ? new Set(props.projectSlugs) : null
+  const seen = new Set<string>()
+  return item.evidence
+    .filter((entry) => {
+      if (available && !available.has(entry.slug)) return false
+      if (seen.has(entry.slug)) return false
+      seen.add(entry.slug)
+      return true
+    })
+    .map((entry) => ({
+      slug: entry.slug,
+      note: entry.note,
+      projectTitle: projectTitleMap.value.get(entry.slug) ?? entry.slug,
+      to: {
+        path: `/projects/${entry.slug}`,
+        hash: entry.challengeAnchor ? `#${entry.challengeAnchor}` : undefined,
+      },
+    }))
+})
 
 const hintText = computed(() => {
   if (activeItem.value) {
-    return `聚光灯锁在 ${activeItem.value.name}：亮起的 ${matchedCount.value} 张卡片已显示证据，未命中的卡片自动退后。`
+    return `聚光灯锁在 ${activeItem.value.name}：亮起的 ${matchedCount.value} 张卡片已显示证据；下方索引单可直达对应难点。按 Esc 或点击空白处退出。`
   }
-  return '点一颗技术胶囊，看看它落在哪几个项目里；再次点击同一胶囊、按 Esc 或点击空白处退出。'
+  return '点一颗技术胶囊展开证据索引单；再次点击同一胶囊或点击空白处退出。'
 })
 
 function toggle(name: string) {
@@ -74,7 +112,7 @@ function onDocumentClick(event: MouseEvent) {
   if (!props.activeTech) return
   const target = event.target
   if (!(target instanceof Element)) return
-  // 点击 X-Ray 自身：胶囊 / 重置按钮各自处理
+  // 点击 X-Ray 自身：胶囊 / 退出按钮 / 证据索引单各自处理
   if (target.closest('.xray')) return
   // 点击项目卡：交给卡片导航（外链同理），不必先清聚光灯
   if (target.closest('.bento-card')) return
@@ -131,13 +169,12 @@ onBeforeUnmount(() => bindDocumentListeners(false))
           {{ statusText }}
         </p>
         <button
+          v-if="isActive"
           type="button"
           class="xray__reset"
-          :class="{ 'is-idle': !isActive }"
           @click="resetSpotlight"
         >
-          <RotateCcw :size="12" :stroke-width="1.9" aria-hidden="true" />
-          <span>重置聚光灯</span>
+          <span>✕ 退出透视 (Esc)</span>
         </button>
       </div>
     </div>
@@ -169,8 +206,41 @@ onBeforeUnmount(() => bindDocumentListeners(false))
       </div>
     </div>
 
+    <Transition name="xray-index">
+      <div
+        v-if="isActive && activeItem"
+        class="xray__index"
+        data-xray-index
+        :aria-label="`${activeItem.name} 证据索引单`"
+      >
+        <p class="xray__index-head">
+          <span class="xray__index-title">证据索引单</span>
+          <span class="xray__index-tech mono">{{ activeItem.name }}</span>
+          <span class="xray__index-count mono">{{ indexEntries.length }} 条</span>
+        </p>
+        <ul class="xray__index-list">
+          <li
+            v-for="entry in indexEntries"
+            :key="`${activeItem.name}-${entry.slug}`"
+            class="xray__index-row"
+            :data-evidence-slug="entry.slug"
+          >
+            <span class="xray__index-project">{{ entry.projectTitle }}</span>
+            <span class="xray__index-note">{{ entry.note }}</span>
+            <RouterLink
+              class="xray__index-link"
+              :to="entry.to"
+              :aria-label="`直达 ${entry.projectTitle} 对应难点`"
+            >
+              直达难点 <span aria-hidden="true">→</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </div>
+    </Transition>
+
     <p class="xray__hint">
-      <span class="xray__hint-key mono" aria-hidden="true">ESC</span>
+      <span v-if="isActive" class="xray__hint-key mono" aria-hidden="true">ESC</span>
       <span>{{ hintText }}</span>
     </p>
   </section>
@@ -245,7 +315,6 @@ onBeforeUnmount(() => bindDocumentListeners(false))
   font-size: 0.78rem;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
   transition: color 180ms var(--ease-out);
 }
 
@@ -260,10 +329,11 @@ onBeforeUnmount(() => bindDocumentListeners(false))
   gap: 5px;
   height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-accent-border);
   border-radius: 8px;
   background: var(--color-card);
-  color: var(--color-text-secondary);
+  color: var(--color-accent);
+  font-family: inherit;
   font-size: 0.72rem;
   font-weight: 500;
   line-height: 1;
@@ -272,27 +342,12 @@ onBeforeUnmount(() => bindDocumentListeners(false))
   transition:
     border-color 140ms var(--ease-out),
     color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    opacity 140ms var(--ease-out);
+    background-color 140ms var(--ease-out);
 }
 
 .xray__reset:hover {
-  border-color: var(--color-ink);
-  color: var(--color-text-primary);
-}
-
-.xray.is-active .xray__reset {
-  border-color: var(--color-accent-border);
-  color: var(--color-accent);
-}
-
-.xray.is-active .xray__reset:hover {
   border-color: var(--color-accent);
   background: var(--color-card);
-}
-
-.xray__reset.is-idle {
-  opacity: 0.62;
 }
 
 .xray__reset:focus-visible {
@@ -394,6 +449,115 @@ onBeforeUnmount(() => bindDocumentListeners(false))
   opacity: 0.78;
 }
 
+/* ---------- 证据索引单（激活后展开） ---------- */
+.xray__index {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border-strong);
+  min-width: 0;
+}
+
+.xray__index-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0 0 8px;
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.xray__index-title {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.xray__index-tech {
+  color: var(--color-accent);
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+}
+
+.xray__index-count {
+  margin-left: auto;
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+}
+
+.xray__index-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xray__index-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.42fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-card);
+}
+
+.xray__index-project {
+  min-width: 0;
+  color: var(--color-text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.xray__index-note {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.xray__index-link {
+  color: var(--color-accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  justify-self: end;
+  transition: color 140ms var(--ease-out);
+}
+
+.xray__index-link:hover {
+  color: var(--color-text-primary);
+}
+
+.xray__index-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.xray-index-enter-active,
+.xray-index-leave-active {
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+.xray-index-enter-from,
+.xray-index-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
 .xray__hint {
   display: flex;
   align-items: baseline;
@@ -442,6 +606,42 @@ onBeforeUnmount(() => bindDocumentListeners(false))
 
   .xray__pills {
     flex-basis: 100%;
+  }
+
+  .xray__index-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'project link'
+      'note note';
+  }
+
+  .xray__index-project {
+    grid-area: project;
+  }
+
+  .xray__index-link {
+    grid-area: link;
+  }
+
+  .xray__index-note {
+    grid-area: note;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xray,
+  .xray__pill,
+  .xray__reset,
+  .xray__index-link,
+  .xray__status,
+  .xray-index-enter-active,
+  .xray-index-leave-active {
+    transition: none;
+  }
+
+  .xray-index-enter-from,
+  .xray-index-leave-to {
+    transform: none;
   }
 }
 </style>

@@ -1,5 +1,45 @@
 # Changelog
 
+## [7.0.0] - 2026-12-27
+
+### 「Atelier Instrument · 精密工程实证台」（3 阶段实施）
+
+> 3 项运行时依赖不变：`vue` / `vue-router` / `lucide-vue-next`。
+
+#### Phase 1 · 视觉基线与全局壳层（提交 `c77bd30`）
+
+- **设计令牌升级**：在 Warm Stone × Charcoal Ink × Deep Forest Pine 基础上加入暖铜仪标（`--color-brass #8a5a18` / 深色 `#dfb05c`，含 hover / subtle / border 档）；纸面点阵收敛到 `.workbench__stage`、`.cover-stage`、`.arch__canvas` 等仪器视口；容器四角 6px 定位十字标；按钮 1px 顶边内高光 + 按压行程；`--ease-spring` 与数字 `tabular-nums`。
+- **全局 Role Lens**：新增 `src/composables/useRoleLens.ts`（`all` / `backend` / `ai`，`site-lens` + `?lens=`，别名归一，派发 `role-lens-change`）；`NavBar` 增加视角按钮（≤920px 收进 CommandBar），`Home` 导语与高亮联动，`Footer` Colophon 更新为 v7。
+- **Command Palette 证据直达**：新增 `src/data/command-index.ts`（34 条技术证据词条）；`CommandBar` 扩为 5 组（页面导航 / 项目案卷 / 现场演练 / 技术证据 / 快捷操作），证据条目直达项目 `#challenge-N` 锚点，演练条目触发 `workbench:demo`。
+- **文案基线**：全站清理模板味与空话，英雄标题定为「写能扛并发、敢注入故障的 Java 后端。」；`index.html` 标题/描述与字体预加载保持本地自托管 Geist。
+
+#### Phase 2 · 实证台、Bento 去重与 X-Ray 证据索引
+
+- **4 象限「活体工程实证台」**：`EngineeringWorkbench.vue` 恒为深炭黑仪器面板（`LAB 01–04 // LIVE INSTRUMENT`），支持 `?demo=lock|linucb|fallback|sandbox` 与 `workbench:demo` 事件：
+  - LAB 01 并发锁序（`LockOrderLab.vue`）：SVG `Lock-Wait Graph` 死锁闭环 vs 统一锁序提交，行锁队列与 `SKIP LOCKED`；
+  - LAB 02 LinUCB 调参（`LinucbLab.vue`）：μ + α·σ 堆叠条、α 0.25/1.0/2.0、随机/混合反馈，Random 10.1pp 与 Weakest-first 10.7pp 基线；
+  - LAB 03 AI 3s 熔断（`CircuitBreakerLab.vue`）：白名单 4 字段 `{idx, price, duration, seats}`，3.0s 超时 → OPEN → 本地 FALLBACK；
+  - LAB 04 离线安全沙箱（`OfflineSandboxLab.vue`）：4 类载荷（ZIP Slip / 50MB 炸弹 / XXE / 合法 JSON）过 4 道闸门。
+- **Bento 去重**：首页不再单独渲染 `TechXRay`，改由 `ProjectGallery.vue` 统一承载去重 Bento 画廊与 X-Ray 证据索引单。
+- **证据直达**：`tech-evidence.ts` 新增 `challengeAnchor`，Bento 技术证据微标直达项目难点；`types/demo.ts` 增加 `DemoKind` 与状态标签；`AiEngineering.vue` 接入 `GuardrailTester.vue`（越界故障注入器）与 `CorpusDiffCard.vue`（旧命题 → 新反例 → 留痕修订，明确标注虚构）。
+- **内容与类型**：项目 Markdown frontmatter 新增可选 `caseCode` / `demoKey` / `constraints` / `codeBlueprints` / `interviewQas`；`utils/content.ts` 与 `types/project.ts` 构建期解析并用已有 Shiki 预渲染代码蓝图；`architecture/index.ts` 增加 `faultInjection`（`origin` / `guard` / `blocked` / `fallback` / `bypass`）。
+
+#### Phase 3 · 案卷 6 节、页面交互与发布收口
+
+- **项目案卷 6 节**：工程概览（约束速览）/ 核心难点（`ChallengeAccordion`）/ 机制蓝图（`CodeBlueprint`，构建期 Shiki 预渲染 + 复制）/ 面试追问（`InterviewDrawer`，每项目 3 道，含诚实边界）/ 图版证据（`ProjectCover` 主图版 + 胶片带 + 可缩放灯箱）/ 系统分层（`ArchitectureDiagram` 数据流脉冲 + 故障注入视角）。
+- **页面交互**：简历三角色视角预选、复制纯文本与 A4 打印；开源页攻击样本与语料 Diff 卡；关于页 Git Diff 时间线与自荐语；404 终端命令（`help` / `ls` / `open` / `demo` / `clear`）。具体实现以集成后的代码为准。
+- **OG 图**：`generate-og-image.mjs` 重写为纸面 + 深炭黑仪器面板 + 暖铜仪标 + `LAB 01–04` 象限标签 + `v7.0.0`；`public/og-image.png` 重新生成（1200×630）。
+- **版本与文档**：`package.json` 6.0.0 → `7.0.0`，`scripts.test` 指向 `node release-gate-v7.mjs`；重写 `README.md`、`ARCHITECTURE.md`、`HANDOFF.md`、`AI_RULES.md`、`docs/design-system.md`。新增 `release-gate-v7.mjs` 与 `release-gate-v6.mjs` 并存，v6 保留作历史回归参考。
+
+### 验证
+
+- 本条目记录 v7.0.0 最终集成状态：Phase 0/1 已完成（tag `v6.0-backup`，Phase 1 提交 `c77bd30`），Phase 2/3 已集成；`package.json` 7.0.0，3 项运行时依赖不变。
+- **最终验证（2026-12-27）**：`npm run typecheck` 通过；`npm run build` 成功（1699 modules，入口 gzip 约 58 KB，门禁红线 ≤60 KB）；`npm run og` 生成 1200×630 分享图；`node release-gate-v7.mjs` **818 PASS / 0 FAIL / 0 BLOCKED / 0 NOT_RUN**，报告 `test-results/v7/report.md`，截图矩阵已留存。
+- **审查与加固**：独立只读审查无 High；已修复脱敏演示手机号、折叠难点/追问的隐藏内容可聚焦、简历与关于复制失败弹层的焦点陷阱/还原、导语自动轮换对 reduced-motion 的尊重、SlidingPill 的非 Tab 语义与 `aria-controls`，并同步 CHANGELOG/文档笔误与 v7 门禁断言。
+- 历史基线：v6 门禁 683 passed / 0 failed（`test-results/v6/report.md`）。
+
+---
+
 ## [6.0.0] - 2026-12-27
 
 ### 「可触摸的工程工作台」全面升级
@@ -39,7 +79,7 @@
 ## [5.0.0] - 2026-12-27
 
 ### 重做（面向 2027 届春招求职版）
-- **定位重构**：聚焦 Java 后端 / 全栈工程 + AI 应用落地；全面移除考研 / 408 相关表述。
+- **定位重构**：聚焦 Java 后端 / 全栈工程 + AI 应用落地；全面移除与求职无关的旧表述。
 - **视觉升级**：切换为 Linear Dark-First + Bento Grid（默认 `#09090b` 深色画布、`#38bdf8` 青蓝主强调色、`#10b981` 求职状态指示灯，兼容浅色模式切换）。
 - **项目全面更新**（同步自 GitHub 最新仓库）：
   - 新增 `adaptive-quiz-system`（LinUCB 自适应刷题系统，附 3 张离线仿真实验图表）

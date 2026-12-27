@@ -1,6 +1,6 @@
 import { createHighlighter, type Highlighter } from 'shiki'
 
-let highlighter: Highlighter | null = null
+let highlighterPromise: Promise<Highlighter> | null = null
 
 const LANG_ALIASES: Record<string, string> = {
   js: 'javascript',
@@ -13,14 +13,14 @@ const LANG_ALIASES: Record<string, string> = {
   yml: 'yaml',
 }
 
-async function getHighlighter(): Promise<Highlighter> {
-  if (!highlighter) {
-    highlighter = await createHighlighter({
+function getHighlighter(): Promise<Highlighter> {
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighter({
       themes: ['github-dark'],
       langs: ['javascript', 'typescript', 'java', 'python', 'bash', 'json', 'sql', 'yaml'],
     })
   }
-  return highlighter
+  return highlighterPromise
 }
 
 function escapeCodeHtml(code: string): string {

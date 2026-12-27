@@ -248,11 +248,14 @@ const html = `<!DOCTYPE html>
     padding-top: 12px;
     border-top: 1px solid rgba(243, 239, 232, 0.14);
     font-family: 'Geist Mono', monospace;
-    font-size: 12px;
-    letter-spacing: 0.06em;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
     color: #c6c0b5;
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
   }
   .panel-foot .pine { color: #6eb89b; }
   .bottom {
@@ -317,7 +320,7 @@ const html = `<!DOCTYPE html>
           </div>
         </div>
         <div class="panel-foot">
-          <span>Vue 3 · TypeScript · 0 UI 框架</span>
+          <span>Vue 3 · TS · 0 UI 框架</span>
           <span class="pine">EVIDENCE &gt; ADJECTIVES</span>
         </div>
       </div>

@@ -10,15 +10,11 @@
  * 设计语言：surface 发丝卡 + 语义色上边线 + mono 标记；
  * 语义色只出现在色点/标记/上边线，不做卡片底色（克制）。
  */
-import { useScrollReveal } from '@/composables/useScrollReveal'
 import type { Retrospective } from '@/types/project'
 
 defineProps<{
   retrospective: Retrospective
 }>()
-
-const { target: retroHeader } = useScrollReveal()
-const { target: retroColumns } = useScrollReveal()
 
 interface ColumnConfig {
   key: 'done' | 'improve' | 'learned'
@@ -37,7 +33,7 @@ const columns: ColumnConfig[] = [
 
 <template>
   <section class="retro-section">
-    <header ref="retroHeader" class="retro-section__header" data-reveal-direction="up">
+    <header class="retro-section__header">
       <span class="retro-section__eyebrow mono">// 项目复盘</span>
       <h2 class="retro-section__title">复盘</h2>
       <p class="retro-section__hint">
@@ -45,17 +41,12 @@ const columns: ColumnConfig[] = [
       </p>
     </header>
 
-    <div
-      ref="retroColumns"
-      class="retro-section__grid"
-      data-stagger-group
-    >
+    <div class="retro-section__grid">
       <article
-        v-for="(col, ci) in columns"
+        v-for="col in columns"
         :key="col.key"
         class="retro-column"
         :style="{ '--semantic-color': col.semanticVar }"
-        :data-stagger-index="ci"
       >
         <header class="retro-column__header">
           <span class="retro-column__dot" aria-hidden="true" />

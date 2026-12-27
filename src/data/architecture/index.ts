@@ -1,24 +1,6 @@
 /**
- * 项目架构图数据 — System as Artifact
- *
- * 从 src/assets/projects/*.svg 提取的层级结构、节点、图例、侧边注释。
- * 由 ArchitectureDiagram.vue 消费，渲染为 HTML/CSS 组件（替代固定宽度 SVG，
- * 彻底解决横向滚动条溢出 + Light/Dark 双模式适配两大痛点）。
- *
- * 数据键 = 项目 frontmatter.architecture 字段（与项目 slug 一致）：
- *   - jiangnan-travel
- *   - love-letter
- *   - exam-system
- *
- * category 统一映射到组件内 CSS 变量 --cat-*，Light/Dark 自适配：
- *   core     核心业务   Amber
- *   support  支撑服务   Slate
- *   advanced 高级特性   Violet
- *   cache    缓存/锁    Red
- *   audit    审计追踪   Teal
- *   data     数据存储   Blue
- *   security 安全防护   Amber-strong
- *   infra    基础设施   Slate-gray
+ * 项目分层架构图数据 — Portfolio v5.0
+ * 对齐 GitHub 四大主力仓库最新 ARCHITECTURE.md / README.md
  */
 
 export type ArchNodeCategory =
@@ -32,354 +14,349 @@ export type ArchNodeCategory =
   | 'infra'
 
 export interface ArchNode {
-  /** 节点主标签（中文，简短） */
   label: string
-  /** 技术副标签（英文/代码/数值，可选） */
   sublabel?: string
-  /** 分类，决定左边框颜色（对应图例） */
   category: ArchNodeCategory
 }
 
 export interface ArchLayer {
-  /** 层级唯一标识（用于 Vue :key） */
   id: string
-  /** 层级标题（中文） */
   title: string
-  /** 层级副标题（技术栈/行数等，可选） */
   subtitle?: string
-  /** 该层节点列表 */
   nodes: ArchNode[]
 }
 
 export interface ArchLegendItem {
-  /** 图例标签 */
   label: string
-  /** 图例色点对应的分类 */
   category: ArchNodeCategory
 }
 
 export type ArchSideNoteVariant = 'highlight' | 'security' | 'decision'
 
 export interface ArchSideNote {
-  /** 注释标题 */
   title: string
-  /** 注释条目（每条一行） */
   items: string[]
-  /** 视觉变体，决定左侧 accent 线颜色 */
   variant: ArchSideNoteVariant
 }
 
 export interface ArchDiagramData {
-  /** 项目 slug（与 frontmatter.architecture 对应） */
   slug: string
-  /** 架构图主标题 */
   title: string
-  /** 副标题（可选） */
   subtitle?: string
-  /** 层级列表（从上到下表示数据流方向） */
   layers: ArchLayer[]
-  /** 图例 */
   legend: ArchLegendItem[]
-  /** 侧边注释（主架构图下方水平排列，可选） */
   sideNotes?: ArchSideNote[]
 }
 
 export const architectureDiagrams: Record<string, ArchDiagramData> = {
-  /* ============================================================
-   * 江南出行智慧服务平台 — 5 层架构
-   * Client → Gateway → Business & Dispatch → Data → Infrastructure
-   * ============================================================ */
-  'jiangnan-travel': {
-    slug: 'jiangnan-travel',
-    title: '江南出行智慧服务平台 — 系统架构',
-    subtitle: 'Spring Boot 3.2.6 · Vue 3 · 微服务化网约车平台',
+  'adaptive-quiz-system': {
+    slug: 'adaptive-quiz-system',
+    title: '自适应刷题系统 — 模块化单体与离线审计架构',
+    subtitle: 'Spring Boot 3.5 · Java 17 · Vue 3.5 · MySQL 8.0 · Python 3.13',
     layers: [
       {
-        id: 'client',
-        title: '客户端层',
-        subtitle: 'Client Layer · HTTP/REST + WebSocket',
+        id: 'frontend',
+        title: '前端展示层',
+        subtitle: 'Vue 3.5 + TypeScript 5.9 + Vite 7 · 同源 /api/v1 REST',
         nodes: [
-          { label: '乘客端', sublabel: 'Vue 3', category: 'core' },
-          { label: '司机端', sublabel: 'Vue 3', category: 'core' },
-          { label: '管理后台', sublabel: 'Vue 3', category: 'core' },
-          { label: 'WebSocket 实时通信', category: 'support' },
+          { label: '登录与会话', sublabel: 'Cookie + CSRF', category: 'security' },
+          { label: '三模式练习', sublabel: 'SMART / SPECIAL / WRONG', category: 'core' },
+          { label: '记录与错题本', sublabel: '章节统计查询', category: 'support' },
+          { label: '管理员题库台', sublabel: '审校与修订发布', category: 'advanced' },
         ],
       },
       {
-        id: 'gateway',
-        title: '网关层',
-        subtitle: 'Gateway · 统一过滤与防护',
+        id: 'backend',
+        title: '模块化单体后端',
+        subtitle: 'Spring Boot 3.5.16 · Java 17 · Apache Commons Math 3.6.1',
         nodes: [
-          { label: 'JWT 认证过滤器', category: 'security' },
-          { label: '速率限制', sublabel: 'Redis 滑动窗口', category: 'support' },
-          { label: 'CORS / CSRF 防护', category: 'security' },
-          { label: 'TokenBlacklistService', category: 'security' },
-        ],
-      },
-      {
-        id: 'business',
-        title: '业务 & 调度层',
-        subtitle: 'Business & Dispatch · Spring Boot 3.2.6',
-        nodes: [
-          { label: '订单服务', sublabel: 'OrderService', category: 'core' },
-          { label: '调度引擎 ★', sublabel: 'ConcurrentDispatch', category: 'core' },
-          { label: '评分引擎 ★', sublabel: 'ScoringEngine', category: 'core' },
-          { label: '支付服务', sublabel: 'PaymentService', category: 'support' },
-          { label: '计费引擎', sublabel: '四段阶梯计价', category: 'support' },
-          { label: '用户服务', sublabel: 'UserService', category: 'support' },
-          { label: '状态机', sublabel: 'OrderStatus 枚举', category: 'advanced' },
-          { label: 'AI 客服', sublabel: 'DeepSeek SSE 流式', category: 'advanced' },
-          { label: '风控系统', sublabel: '3 条检测规则', category: 'advanced' },
-          { label: '事件溯源', sublabel: 'OrderEvent 多事件类型', category: 'advanced' },
-          { label: '三层可观测性', sublabel: 'Metrics · Health · Anomaly', category: 'advanced' },
+          { label: 'auth', sublabel: 'BCrypt / CSRF / 角色守卫', category: 'security' },
+          { label: 'recommendation', sublabel: '7 维 LinUCB + Cholesky', category: 'core' },
+          { label: 'practice', sublabel: '单事务原子提交 & 幂等', category: 'core' },
+          { label: 'question', sublabel: 'DRAFT→APPROVED 乐观锁', category: 'support' },
+          { label: 'records', sublabel: '历史明细与错题聚合', category: 'support' },
+          { label: 'shared', sublabel: '实例身份校验与公共约束', category: 'audit' },
         ],
       },
       {
         id: 'data',
-        title: '数据层',
-        subtitle: 'Data Layer · 持久化与缓存',
+        title: 'MySQL 8.0 数据契约层',
+        subtitle: 'InnoDB · utf8mb4_0900_bin · DATETIME(6) UTC · 8 张核心表',
         nodes: [
-          { label: 'MySQL 8.0', sublabel: '27 张表 · MyBatis-Plus', category: 'data' },
-          { label: 'Redis + Redisson', sublabel: '分布式锁 · 缓存 · 黑名单', category: 'cache' },
-          { label: 'MyBatis-Plus 3.5.7', sublabel: 'LambdaQuery · 分页 · 自动填充', category: 'data' },
-          { label: '事件溯源表', sublabel: 't_order_event · t_payment_trace', category: 'audit' },
+          { label: 'practice_sessions', sublabel: '生成列限制单活跃会话', category: 'data' },
+          { label: 'session_items', sublabel: '冻结判分/上下文快照', category: 'audit' },
+          { label: 'linucb_model_states', sublabel: 'A(7×7) / b(7) / version', category: 'cache' },
+          { label: 'command_idempotency', sublabel: '幂等键 + 载荷摘要', category: 'security' },
+          { label: 'questions / attempts', sublabel: 'revision + 有效作答流', category: 'data' },
         ],
       },
       {
-        id: 'infra',
-        title: '基础设施层',
-        subtitle: 'Infrastructure · 部署与工程化',
+        id: 'offline',
+        title: '独立离线验证工具链',
+        subtitle: '在线服务不调用 Python · 独立仿真与跨语言数值核验',
         nodes: [
-          { label: 'Docker Compose', category: 'infra' },
-          { label: 'Nginx 反向代理', category: 'infra' },
-          { label: 'GitHub Actions CI', category: 'infra' },
-          { label: 'Knife4j API 文档', category: 'infra' },
-          { label: 'JUnit + Vitest', category: 'infra' },
+          { label: '离线对比仿真', sublabel: '30 种子×60 学习者×100 步', category: 'advanced' },
+          { label: '敏感性与混合实验', sublabel: 'α / λ 单因素扫描', category: 'advanced' },
+          { label: '跨语言数值探针', sublabel: 'Java/Python 误差 ≤ 1e-10', category: 'audit' },
+          { label: '种子校验器', sublabel: 'validate_seed.py', category: 'infra' },
+        ],
+      },
+    ],
+    legend: [
+      { label: '核心算法与编排', category: 'core' },
+      { label: '支撑模块', category: 'support' },
+      { label: '安全与幂等', category: 'security' },
+      { label: '数据契约', category: 'data' },
+      { label: '模型状态', category: 'cache' },
+      { label: '快照与审计', category: 'audit' },
+      { label: '离线仿真', category: 'advanced' },
+      { label: '工具链', category: 'infra' },
+    ],
+    sideNotes: [
+      {
+        title: '事务与数值边界',
+        variant: 'highlight',
+        items: [
+          '作答落库 / 进度 / 矩阵更新 / 幂等记录同事务提交',
+          'Cholesky SPD 求解 + 有限值校验 + 同分确定性打破',
+        ],
+      },
+      {
+        title: '修订与权限隔离',
+        variant: 'security',
+        items: [
+          '在途题项按发题快照判分，不受后续改题影响',
+          '作答提交前绝不返回标准答案与解析',
+        ],
+      },
+      {
+        title: '实验诚信边界',
+        variant: 'decision',
+        items: [
+          '如实汇报纯 LinUCB 覆盖收缩（7.099 pp）',
+          '通过 α=2（8.867 pp）与混合反馈（+1.067 pp）验证改进',
+        ],
+      },
+    ],
+  },
+
+  'interactive-quiz-system': {
+    slug: 'interactive-quiz-system',
+    title: '通用离线刷题系统 v1.0 — 双端同核与安全沙箱架构',
+    subtitle: 'Single Offline HTML Core · WinForms/WebView2 · Android WebView · SQLite/DPAPI',
+    layers: [
+      {
+        id: 'core',
+        title: '单一离线 HTML 核心',
+        subtitle: 'src/core/ · 双端逐字节一致 (wholeDocumentEqual: true)',
+        nodes: [
+          { label: '刷题与 SM-2 调度', sublabel: 'D09 高水位时钟', category: 'core' },
+          { label: '六格式解析引擎', sublabel: 'JSON/CSV/XLSX/DOCX/PDF/文本', category: 'core' },
+          { label: '安全沙箱边界', sublabel: 'CSP default-src none · 零危险 Sink', category: 'security' },
+          { label: 'IndexedDB 存储', sublabel: 'WeakMap 能力门禁 · 分段万题', category: 'data' },
+          { label: 'ECDSA P-256 验签', sublabel: '许可/学习双库隔离', category: 'security' },
+        ],
+      },
+      {
+        id: 'hosts',
+        title: '双端原生薄宿主',
+        subtitle: '最小平台文件 / 密钥证明 / 严格网络阻断',
+        nodes: [
+          { label: 'Windows 11 宿主', sublabel: 'WinForms + WebView2', category: 'support' },
+          { label: 'Windows CNG', sublabel: '不可导出 P-256 环境证明', category: 'security' },
+          { label: 'Android 12+ 宿主', sublabel: 'minSdk 31 · permissions: []', category: 'support' },
+          { label: 'Android KeyStore', sublabel: 'SAF + 96KiB 分块流导出', category: 'security' },
+        ],
+      },
+      {
+        id: 'seller',
+        title: '卖家离线签发台账',
+        subtitle: 'src/seller-tools/ · 零第三方 npm 依赖 (node:sqlite)',
+        nodes: [
+          { label: 'BEGIN IMMEDIATE', sublabel: '事务幂等防重发', category: 'audit' },
+          { label: 'DPAPI 加密密钥环', sublabel: '零明文 PEM 落盘', category: 'security' },
+          { label: '全局单调时钟水位', sublabel: '防跨单回拨', category: 'cache' },
+          { label: '补发规则台账', sublabel: '闰日顺延 · 14/14 测试通过', category: 'infra' },
+        ],
+      },
+    ],
+    legend: [
+      { label: '核心引擎', category: 'core' },
+      { label: '平台薄宿主', category: 'support' },
+      { label: '安全防线', category: 'security' },
+      { label: '本地存储', category: 'data' },
+      { label: '时钟与状态', category: 'cache' },
+      { label: '事务与审计', category: 'audit' },
+      { label: '签发工具', category: 'infra' },
+    ],
+    sideNotes: [
+      {
+        title: '解析器纵深防御',
+        variant: 'security',
+        items: [
+          'ZIP Slip 白名单 + 压缩炸弹截断（单条 ≤2MB / 总 ≤8MB）',
+          'XXE 拦截 + 线性防 ReDoS（0.15ms）+ 零外链请求',
+        ],
+      },
+      {
+        title: '故障恢复与万题指标',
+        variant: 'highlight',
+        items: [
+          '12/12 Windows 原生故障恢复向量实测 PASS',
+          '万题冷重载 212.3ms · 100 题交卷 737.1ms · 堆峰 124.43MB',
+        ],
+      },
+      {
+        title: '形态演进与边界',
+        variant: 'decision',
+        items: [
+          '保留单文件 HTML 形态（5,909 题双击即用）',
+          'Android 真机（NOT_TESTED）与独立盲测（NOT_RUN）如实标注',
+        ],
+      },
+    ],
+  },
+
+  'jiangnan-travel': {
+    slug: 'jiangnan-travel',
+    title: '江南出行智慧服务平台 — 三端全栈与班线 Agent 架构',
+    subtitle: 'Spring Boot · Spring Security · MyBatis-Plus · MySQL 8 · Redis · Vue 3 · DeepSeek',
+    layers: [
+      {
+        id: 'client',
+        title: '三端共用 Vue 应用',
+        subtitle: 'Vue 3 + Pinia + Element Plus + Vite · 按角色隔离 HttpOnly 会话',
+        nodes: [
+          { label: '乘客端', sublabel: '叫车 / 班线规划 / 预订', category: 'core' },
+          { label: '司机端', sublabel: '接单大厅 / 行程 / 汇总', category: 'core' },
+          { label: '管理后台', sublabel: '看板 / 订单监控 / 班次余票', category: 'support' },
+          { label: 'WebSocket 通道', sublabel: '订单归属校验实时推送', category: 'advanced' },
+        ],
+      },
+      {
+        id: 'security',
+        title: '网关与鉴权层',
+        subtitle: 'HttpOnly Cookie (X-Jiangnan-Role) · Bearer · Redis 限流',
+        nodes: [
+          { label: '多角色会话隔离', sublabel: '退出仅撤销当前角色', category: 'security' },
+          { label: '请求来源与归属校验', sublabel: 'REST + WS 统一校验', category: 'security' },
+          { label: 'Redis 限流与撤销', sublabel: '验证码 / 会话黑名单', category: 'cache' },
+        ],
+      },
+      {
+        id: 'services',
+        title: '核心业务与 Agent 层',
+        subtitle: 'Spring Boot · 事务级并发控制 + 工具调用降级',
+        nodes: [
+          { label: '网约车调度', sublabel: '先锁订单再锁司机 (SKIP LOCKED)', category: 'core' },
+          { label: '分段里程计价', sublabel: '起步 / 中程 / 远程三段计费', category: 'support' },
+          { label: '城际班线预订', sublabel: '事务锁班次 · 幂等防重', category: 'core' },
+          { label: 'BusAgent 班线推荐', sublabel: '最多 3 轮 CHECK/COMPARE', category: 'advanced' },
+          { label: '本地确定性降级', sublabel: '3s 超时无重试 → FALLBACK', category: 'audit' },
+        ],
+      },
+      {
+        id: 'storage',
+        title: '数据与基础设施',
+        subtitle: 'MySQL 8 · Redis · Nginx · Docker Compose',
+        nodes: [
+          { label: 'MySQL 8.0', sublabel: '订单 / 司机 / 班次 / 预订', category: 'data' },
+          { label: 'Redis', sublabel: '限流 / 验证码 / 撤销', category: 'cache' },
+          { label: 'DeepSeek API', sublabel: '仅传临时序号与结构化数据', category: 'advanced' },
+          { label: 'Docker / Nginx', sublabel: '容器编排与 /api /ws 转发', category: 'infra' },
         ],
       },
     ],
     legend: [
       { label: '核心业务', category: 'core' },
       { label: '支撑服务', category: 'support' },
-      { label: '安全防护', category: 'security' },
-      { label: '高级特性', category: 'advanced' },
-      { label: '数据存储', category: 'data' },
-      { label: '缓存 / 锁', category: 'cache' },
-      { label: '审计追踪', category: 'audit' },
+      { label: '鉴权安全', category: 'security' },
+      { label: 'Agent / 实时', category: 'advanced' },
+      { label: '降级与审计', category: 'audit' },
+      { label: '关系存储', category: 'data' },
+      { label: '缓存限流', category: 'cache' },
       { label: '基础设施', category: 'infra' },
     ],
     sideNotes: [
       {
-        title: '核心调度亮点',
+        title: '并发调度与锁序',
         variant: 'highlight',
         items: [
-          'ConcurrentDispatch 并发调度引擎',
-          'ScoringEngine 多维评分',
-          '三层可观测性 S/A/B/C/D 健康度',
+          '事务内先锁订单再锁司机，配合 SKIP LOCKED 避免争抢阻塞',
+          '班线推荐不占座，预订接口重新锁班次核验真实库存',
         ],
       },
       {
-        title: '安全架构',
+        title: 'Agent 隐私与降级',
         variant: 'security',
         items: [
-          'JWT + TokenBlacklist 双层认证',
-          'Redis 滑动窗口限流',
-          'CORS / CSRF 双重防护',
-        ],
-      },
-      {
-        title: 'AI 集成',
-        variant: 'decision',
-        items: [
-          'DeepSeek SSE 流式客服',
-          '右侧挂载外部 AI API',
+          '模型仅见临时序号与票价/耗时/余票，隔离用户资料与聊天记录',
+          '客户端关闭重试 + 3s 超时 → 自动切 LOCAL / FALLBACK 计算',
         ],
       },
     ],
   },
 
-  /* ============================================================
-   * 两地书 Love — 4 层架构
-   * Client → Cloud Functions → CloudBase Data → External API
-   * ============================================================ */
   'love-letter': {
     slug: 'love-letter',
-    title: '两地书 Love — 系统架构',
-    subtitle: 'Taro 4 + React 18 + 微信云开发 CloudBase',
+    title: '两地 Love 微信小程序 — Serverless 分层架构',
+    subtitle: 'Taro 4.2 · React 18 · TypeScript strict · Zustand · CloudBase · DeepSeek',
     layers: [
       {
         id: 'client',
         title: '微信小程序客户端',
-        subtitle: 'Taro 4 · React 18 · TS strict · Zustand',
+        subtitle: '20 个页面（5 Tab + 15 子页）· 函数组件 + Hooks',
         nodes: [
-          { label: '首页 Dashboard', category: 'core' },
-          { label: '信箱（4 合 1）', category: 'core' },
-          { label: '我们（打卡·纪念日）', category: 'core' },
-          { label: '关怀（经期·科普）', category: 'core' },
-          { label: '游客模式', category: 'support' },
-          { label: '设置', category: 'support' },
+          { label: '页面层', sublabel: '首页 / 信箱 / 打卡 / 关怀 / 游客', category: 'core' },
+          { label: 'Zustand Store × 4', sublabel: 'user / partner / unread / tab', category: 'support' },
+          { label: 'Service 单点收敛', sublabel: 'api.ts / db.ts / cloud.ts', category: 'audit' },
         ],
       },
       {
-        id: 'cloud-functions',
-        title: '微信云函数',
-        subtitle: '26 个 Node.js · CloudBase · Taro.cloud.callFunction',
+        id: 'cloud',
+        title: '微信云函数层',
+        subtitle: '26 个 Node.js 云函数（17 业务 + 9 AI）',
         nodes: [
-          { label: '认证层', sublabel: 'login · getUserProfile · joinPair', category: 'security' },
-          { label: '业务层', sublabel: 'getMailbox ★ · sendLetter · saveMood', category: 'core' },
-          { label: 'AI 层（8 个）', sublabel: '书信润色 · 诗歌生成 · 语感检查', category: 'advanced' },
-          { label: '工具层', sublabel: 'getWeather · scheduledTasks', category: 'support' },
+          { label: '业务云函数 × 17', sublabel: '服务端 OpenID 推导鉴权', category: 'core' },
+          { label: 'AI 云函数 × 9', sublabel: '书信润色 / 诗歌 / 备忘 / 关怀', category: 'advanced' },
+          { label: '共享模块', sublabel: 'deepseek.js / rateLimit.js', category: 'security' },
         ],
       },
       {
         id: 'data',
-        title: '微信云开发 CloudBase',
-        subtitle: 'Data · 数据库 + 存储 + 定时任务',
+        title: 'CloudBase 与外部服务',
+        subtitle: '22 集合 · 云存储 · 第三方 API 中转',
         nodes: [
-          { label: '云数据库', sublabel: '22 个集合 · 安全分层', category: 'data' },
-          { label: '云存储', sublabel: '照片 · 头像', category: 'data' },
-          { label: '定时任务', sublabel: '每 5 分钟', category: 'advanced' },
-          { label: '数据安全规则', sublabel: 'console 配置', category: 'security' },
-        ],
-      },
-      {
-        id: 'external',
-        title: '外部 API',
-        subtitle: 'External · 第三方服务集成',
-        nodes: [
-          { label: 'DeepSeek Chat API', category: 'advanced' },
-          { label: '和风天气 API', category: 'support' },
-          { label: '微信订阅推送', category: 'support' },
-          { label: '微信登录', category: 'security' },
+          { label: '云数据库 × 22', sublabel: '安全规则约束直查 + 软删除', category: 'data' },
+          { label: '云存储', sublabel: '照片与头像资源', category: 'data' },
+          { label: 'DeepSeek / 和风天气', sublabel: 'API Key 仅驻留云端环境变量', category: 'infra' },
         ],
       },
     ],
     legend: [
       { label: '核心业务', category: 'core' },
-      { label: 'AI / 高级', category: 'advanced' },
-      { label: '工具 / 支撑', category: 'support' },
-      { label: '安全 / 认证', category: 'security' },
-      { label: '数据存储', category: 'data' },
+      { label: '状态管理', category: 'support' },
+      { label: '单点收敛', category: 'audit' },
+      { label: 'AI 能力', category: 'advanced' },
+      { label: '安全防护', category: 'security' },
+      { label: '云存储数据', category: 'data' },
+      { label: '外部服务', category: 'infra' },
     ],
     sideNotes: [
       {
-        title: '共享模块',
-        variant: 'highlight',
-        items: [
-          'common/deepseek.js — AI 调用封装',
-          'common/rateLimit.js — 滑动窗口 10 次/分/用户',
-        ],
-      },
-      {
-        title: '安全防护',
+        title: '安全与合规设计',
         variant: 'security',
         items: [
-          'OPENID 服务端推导',
-          '字段白名单 · 创建者校验',
-          'msgSecCheck 内容安全',
-          'Prompt 注入防护',
+          '全量云函数服务端推导 OpenID，绝不信任前端传入 userId',
+          '字段白名单 + msgSecCheck 审核 + 三层 Prompt 注入防护',
         ],
       },
       {
-        title: '关键设计模式',
+        title: '工程质量与配置边界',
         variant: 'decision',
         items: [
-          'per-user 软删除（deletedBy[]）',
-          '已读追踪（readBy[]）',
-          'pendingConfirm 确认机制',
-          '幂等通知 · TTL 索引',
-        ],
-      },
-    ],
-  },
-
-  /* ============================================================
-   * 医学考试刷题系统 V9 — 4 层架构
-   * UI → Logic → State → Data
-   * ============================================================ */
-  'exam-system': {
-    slug: 'exam-system',
-    title: '医学考试刷题系统 V9 — 系统架构',
-    subtitle: '单文件 HTML · Vanilla JS · 零外部请求',
-    layers: [
-      {
-        id: 'ui',
-        title: '用户界面层',
-        subtitle: '单文件 HTML · 14,563 行',
-        nodes: [
-          { label: '主导航栏', category: 'core' },
-          { label: '题目卡片', category: 'core' },
-          { label: '模态框', category: 'core' },
-          { label: '键盘快捷键', category: 'support' },
-          { label: '深色模式切换', category: 'advanced' },
-          { label: 'CSS 设计令牌', sublabel: '65+ 变量', category: 'infra' },
-        ],
-      },
-      {
-        id: 'logic',
-        title: '应用逻辑层',
-        subtitle: 'Vanilla JavaScript · ~2,600 行',
-        nodes: [
-          { label: '刷题引擎', sublabel: 'renderQuestion · 模式复合', category: 'core' },
-          { label: 'SM-2 间隔复习 ★', sublabel: 'EF 因子 · 间隔调度', category: 'core' },
-          { label: '模拟考试', sublabel: '分页 · 倒计时 · 自动交卷', category: 'support' },
-          { label: '全局搜索', sublabel: '异步索引 · mark 高亮', category: 'support' },
-          { label: '数据可视化', sublabel: '4 个 Chart.js 图表', category: 'advanced' },
-          { label: '快照备份 / 恢复', sublabel: '10 份', category: 'advanced' },
-          { label: '自定义题目管理', category: 'advanced' },
-          { label: 'JSON 导入 / 导出', category: 'advanced' },
-          { label: '每日目标 + 学习计时', category: 'advanced' },
-          { label: '科目动态管理', category: 'advanced' },
-        ],
-      },
-      {
-        id: 'state',
-        title: '状态管理 + 持久化层',
-        subtitle: '内存状态 · localStorage 持久化',
-        nodes: [
-          { label: 'wrongSet / doneSet', sublabel: '错题 · 已做集合', category: 'data' },
-          { label: 'srsMap / wrongCountMap', sublabel: 'SM-2 · 错题次数', category: 'data' },
-          { label: 'dailyHistory', sublabel: '90 天每日统计', category: 'data' },
-          { label: '配额管理 ★', sublabel: '压缩 · 淘汰 · 监控', category: 'cache' },
-          { label: 'snap_*', sublabel: '10 份快照', category: 'audit' },
-        ],
-      },
-      {
-        id: 'data',
-        title: '数据层',
-        subtitle: 'Data · 内联资源 · 零外部请求',
-        nodes: [
-          { label: 'ALL_QUESTIONS', sublabel: '5,944 题 · 5,950 行', category: 'data' },
-          { label: 'CSS 设计令牌', sublabel: ':root 65+ 自定义属性', category: 'infra' },
-          { label: 'Chart.js v4.4.4', sublabel: '内联 205KB', category: 'infra' },
-        ],
-      },
-    ],
-    legend: [
-      { label: '核心引擎', category: 'core' },
-      { label: '功能模块', category: 'support' },
-      { label: '高级特性', category: 'advanced' },
-      { label: '数据存储', category: 'data' },
-      { label: '配额 / 限制', category: 'cache' },
-      { label: '审计快照', category: 'audit' },
-      { label: '基础设施', category: 'infra' },
-    ],
-    sideNotes: [
-      {
-        title: '核心算法',
-        variant: 'highlight',
-        items: [
-          'SM-2 间隔复习：二元评分简化 + 错题系统集成',
-          '配额管理三层防御：快照压缩 → 自动淘汰 → 主动预警',
-        ],
-      },
-      {
-        title: '技术决策',
-        variant: 'decision',
-        items: [
-          '单文件架构：双击即用（YAGNI）',
-          '线性搜索：6K 题 indexOf ~1-3ms',
-          '深色模式：20 个 CSS 变量覆盖（vs V8 的 43 个选择器）',
+          'TS strict 0 error / ESLint / Vitest / Terser 生产优化',
+          '公开仓库为脱敏配置模板，不含真实 AppID 或云环境密钥',
         ],
       },
     ],

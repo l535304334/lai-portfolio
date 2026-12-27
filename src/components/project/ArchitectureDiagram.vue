@@ -1,37 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useScrollReveal } from '@/composables/useScrollReveal'
 import { architectureDiagrams } from '@/data/architecture'
 
 /**
- * ArchitectureDiagram — 架构图版（Dossier v4）
+ * ArchitectureDiagram — 架构图版（Portfolio v5.0）
  *
- * 用 HTML/CSS 组件替代固定宽度 SVG，解决两大痛点：
- *   1. 横向滚动条溢出 — 完全响应式 grid + flex-wrap，max-width: 100%
- *   2. Light/Dark 双模式 — 全部颜色走 CSS 变量，category 色在组件内定义并 dark 覆盖
- *
- * API（保持不变）：接收 architecture 标识（= 项目 frontmatter.architecture，与 slug 同值）
- * 与可选 projectTitle（用于 aria-label）。若 architecture 未匹配数据，组件整体不渲染。
+ * 始终可见（移除会导致快速滚动或长图白屏的 opacity: 0 隐藏式 scroll reveal）。
  */
 const props = defineProps<{
-  /** 架构图标识（对应 frontmatter.architecture，匹配 src/data/architecture 键） */
   architecture?: string
-  /** 项目标题，用于生成无障碍 aria-label */
   projectTitle?: string
 }>()
 
-/** 同步查找架构数据；未匹配时返回 undefined，组件 v-if 自动隐藏 */
 const data = computed(() =>
   props.architecture ? architectureDiagrams[props.architecture] : undefined,
 )
-
-/** 层级容器作为 Scroll Reveal target — 驱动层级 stagger 入场 */
-const { target: diagramLayers } = useScrollReveal()
-
-/** 节点入场延迟（基于层级序号 + 节点序号，形成跨层级的连续错峰波） */
-function nodeDelay(layerIndex: number, nodeIndex: number): string {
-  return `calc(var(--stagger-step) * ${layerIndex + nodeIndex})`
-}
 </script>
 
 <template>
@@ -40,24 +23,15 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
     class="arch-diagram"
     :aria-label="projectTitle ? `${projectTitle} 架构图` : '项目架构图'"
   >
-    <!-- Eyebrow caption -->
     <p class="arch-diagram__caption mono">// 系统架构</p>
     <header class="arch-diagram__header">
       <h2 class="arch-diagram__title">{{ data.title }}</h2>
       <p v-if="data.subtitle" class="arch-diagram__subtitle">{{ data.subtitle }}</p>
     </header>
 
-    <!-- 层级栈：垂直堆叠，层间向下箭头表示数据流 -->
-    <div
-      ref="diagramLayers"
-      class="arch-layers"
-      data-stagger-group
-    >
+    <div class="arch-layers">
       <template v-for="(layer, li) in data.layers" :key="layer.id">
-        <article
-          class="arch-layer"
-          :data-stagger-index="Math.min(li, 5)"
-        >
+        <article class="arch-layer">
           <header class="arch-layer__head">
             <div class="arch-layer__head-text">
               <h3 class="arch-layer__title">{{ layer.title }}</h3>
@@ -68,11 +42,10 @@ function nodeDelay(layerIndex: number, nodeIndex: number): string {
 
           <ul class="arch-layer__nodes">
             <li
-              v-for="(node, ni) in layer.nodes"
+              v-for="node in layer.nodes"
               :key="node.label"
               class="arch-node"
               :class="[`arch-node--${node.category}`]"
-              :style="{ animationDelay: nodeDelay(li, ni) }"
             >
               <span class="arch-node__label">{{ node.label }}</span>
               <span v-if="node.sublabel" class="arch-node__sublabel mono">{{ node.sublabel }}</span>

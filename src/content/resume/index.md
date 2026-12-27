@@ -1,148 +1,100 @@
 ---
 slug: resume
-type: resume
 title: 赖睿轩 · 简历
-date: 2026-07
-subtitle: 软件工程学生 · 后端开发 · 分布式系统
-# Phase 7: 核心竞争力 callout 内容（CREATIVE_DIRECTION §7.6 / §6.3 #3 Amber Accent Line 第 3/3 配额）
-callout: 后端 · 分布式 · 工程
-# 画布 resume-redesign.html 结构化对齐 — 存在结构化字段时用卡片布局渲染
+date: 2026-12
+subtitle: Java 后端 / 全栈开发 · AI 应用落地
+callout: 2027 届春招
+target: 求职意向：Java 后端开发 / 全栈开发 / AI 应用工程师（2027 届春招）
+email: 535304334@qq.com
+github: https://github.com/l535304334
 contact: 535304334@qq.com · github.com/l535304334
-contactMeta: 出生年月：2005.08 · 政治面貌：共青团员 · 预计毕业：2027.06
+contactMeta: 南昌大学 · 2023 级本科 · 预计 2027.06 毕业 · 出生年月 2005.08
 education:
   school: 南昌大学
-  major: 软件工程
-  period: 2023 级 · 预计 2027.06 毕业
-  extra: 英语 CET-4 516
+  major: 软件工程（本科）
+  period: 2023.09 – 2027.06（预计）
+  extra: 英语 CET-4（516）
 positions:
-  - title: 全栈开发实习
-    org: '[已脱敏]网约车出行公司'
-    date: 2026.07
-    project: 江南出行智慧服务平台（网约车全栈系统）
-    role: 个人独立完成全栈开发
+  - title: 毕业实习 · 全栈开发（持续迭代项目）
+    org: 江南出行智慧服务平台（江西省内出行场景）
+    date: 2026.07 – 2026.12
+    project: 网约车 + 城际班线 + 班线推荐 Agent 三端全栈系统
+    role: 独立全栈设计、后端并发控制、Agent 编排与前端实现
     featured: true
     achievements:
-      - '分布式调度引擎：设计二阶分布式锁（order lock → driver tryLock）防重复派单，100 订单 × 20 司机并发压测零重复分配零死锁'
-      - '订单状态机：10 状态 + 15+ 合法转换路径，枚举集中管理，18 个单元测试覆盖全部合法/非法路径'
-      - '代码审查：在 AI 生成代码中识别 ABA 竞态 bug 并修复，建立"AI 生成代码必须人工审查并发逻辑"原则'
-      - '测试体系：81 个后端单元/集成测试 + 155 个前端测试用例 + Playwright E2E + 100×20 并发压测'
-    stack: 'Java 17 / Spring Boot 3.2 / MyBatis-Plus / MySQL 8.0 / Redis+Redisson / Vue 3 / Vite 5'
+      - '并发派单与锁序设计：在事务内执行“先锁订单、再锁司机”并配合 MySQL 8 SKIP LOCKED 选取空闲司机，事务提交后再通过 WebSocket 推送，消除死锁与回滚脏通知。'
+      - '城际班线与查订分离：推荐查询不占座，下单预订在事务内锁班次核验实时库存，同一乘客重复预订幂等返回原记录；完成分段里程计价与角色级 HttpOnly 会话隔离（X-Jiangnan-Role）。'
+      - '可控班线推荐 Agent（BusAgent）：接入 DeepSeek 实现最多 3 轮 CHECK/COMPARE 工具决策；仅传临时序号与结构化数据隔离隐私，关闭重试、3s 超时，异常无缝切换 LOCAL/FALLBACK 本地计算。'
+    stack: Java 17 / Spring Boot / Spring Security / MyBatis-Plus / MySQL 8 / Redis / Vue 3 / Pinia / Docker / DeepSeek
 projects:
-  - title: 两地书 Love
-    type: 微信小程序
-    date: 2026.06
-    description: '异地恋情侣陪伴工具（书信 / 心情 / 经期关怀 / AI 助手）'
+  - title: 自适应刷题系统（LinUCB）
+    slug: adaptive-quiz-system
+    repo: https://github.com/l535304334/adaptive-quiz-system
+    type: 后端算法 + 全栈 + 离线实验
+    date: 2026.11 – 2026.12
+    description: 面向 8 章数据结构知识体系的上下文多臂老虎机自适应练习系统与独立离线仿真平台。
     achievements:
-      - '17 个前端页面 + 26 个云函数 + 22 个数据库集合，全栈独立开发'
-      - '8 个 AI 云函数（DeepSeek）：书信润色、诗歌生成、备忘提取、健康建议'
-      - '共享 callDeepSeek 模块 + 三层 Prompt 防护（系统 / 任务 / 安全）'
-    stack: 'Taro 4.2 / React 18 / TypeScript 5.3 / Zustand 4.5 / 微信云开发 / DeepSeek API'
-  - title: 医学刷题系统
-    type: 单文件 HTML 应用
-    date: 2026.05
-    description: '本地刷题系统（SM-2 间隔重复算法 + Chart.js 数据可视化）'
+      - 'Java 17 原生实现 7 维 LinUCB 在线内核：采用 Apache Commons Math Cholesky 正定求解，附有限值检查与 1e-9 确定性同分打破；跨语言（Java/Python）逐行复算误差 ≤ 1e-10。'
+      - '强一致性与修订快照：作答落库、进度推进、模型矩阵更新（乐观锁）与 command_idempotency 幂等记录同事务提交；利用 MySQL 8 存储生成列唯一索引保障单活跃会话/单待答题项；在途题项按发题快照判分。'
+      - '严谨离线仿真评估：执行 30 种子 × 60 学习者 × 100 步（720,000 次决策）冻结实验，诚实分析纯 LinUCB 覆盖收缩（7.099 pp）并通过敏感性（α=2 → 8.867 pp）与混合反馈（+1.067 pp）验证缓解。'
+      - '工程测试覆盖：188 项后端单元/契约测试 + 19 项前端测试 + 39 项 Python 校验与数值复算测试（共 246 项）。'
+    stack: Java 17 / Spring Boot 3.5 / Spring Security / Spring JDBC / Apache Commons Math / MySQL 8 / Vue 3.5 / TypeScript / Python
+  - title: 通用离线刷题系统 v1.0
+    slug: interactive-quiz-system
+    repo: https://github.com/l535304334/interactive-quiz-system
+    type: 跨端离线架构 + 安全工程
+    date: 2026.05 – 2026.12
+    description: 双端逐字节同核离线刷题应用，支持六格式安全解析、万题本地存储与 ECDSA P-256 离线签名。
     achievements:
-      - '14,563 行单文件 HTML，5944 题内置题库，零依赖双击即用'
-      - 'SM-2 算法实现：答对拉长间隔，答错次日复习'
-      - 'localStorage 三层防御（压缩 / 淘汰 / 监控）+ 自动快照（最多 10 份）'
-    stack: 'HTML / CSS / JavaScript / Chart.js v4.4.4 / SM-2 算法'
+      - '双端同核薄壳架构：单一离线 HTML 核心（wholeDocumentEqual: true）嵌入 Windows WebView2（不可导出 CNG P-256、拦全部外网）与 Android 12+ WebView（零权限、KeyStore P-256、96KiB 分块流导出）。'
+      - '解析器纵深安全防线：支持 JSON/CSV/XLSX/DOCX/PDF/自由文本六格式导入，内置 ZIP Slip 白名单、压缩炸弹截断（单条 ≤2MB/总 ≤8MB）、XXE 拦截、线性防 ReDoS（0.15ms）；活跃源码零危险 Sink，动态实测 0 外链请求。'
+      - '性能与故障恢复：万题压测冷重载 212.3ms、100 题交卷 737.1ms、堆峰 124.43MB；12/12 Windows 原生故障恢复向量 PASS；node:sqlite + DPAPI 离线签发台账 14/14 测试 PASS。'
+    stack: Vanilla JS / IndexedDB / C# WinForms / WebView2 / Android WebView / ECDSA P-256 / node:sqlite / DPAPI
+  - title: 两地 Love 微信小程序
+    slug: love-letter
+    repo: https://github.com/l535304334/Love
+    type: Serverless 全栈 + AI 应用
+    date: 2026.06 – 2026.12
+    description: 20 页面 / 26 云函数 / 22 集合的异地恋陪伴微信小程序（MIT 开源脱敏模板）。
+    achievements:
+      - '设计并落实 Page → Zustand Store → Service 单点收敛 → CloudBase 分层规范，杜绝页面裸调数据库或云函数。'
+      - '封装共享 deepseek.js 与 rateLimit.js，治理 9 个 AI 云函数；落地服务端 OpenID 鉴权、字段白名单、内容安全审核、滑动窗口频控与三层 Prompt 注入防护，TS strict 0 error / ESLint / Vitest 通过。'
+    stack: Taro 4.2 / React 18 / TypeScript / Zustand / 微信云开发 CloudBase / DeepSeek API
+openSource:
+  - name: academic-report-workflow-skill
+    repo: https://github.com/l535304334/academic-report-workflow-skill
+    version: v1.0.0
+    summary: 8 模式正式报告全流程 Antigravity Agent Skill，含 SHA-256 幂等更新脚本、自动包校验与故障注入测试。
+  - name: literary-corpus-review-skill
+    repo: https://github.com/l535304334/literary-corpus-review-skill
+    version: v2.0.0
+    summary: 证据驱动语料研究 Codex Skill（MIT），附虚构语料、22 条精确引文与 Windows Codex CLI 正负例路由评估。
 capabilities:
-  - '分布式系统方案设计：二阶分布式锁、状态机建模、关键操作留痕审计'
-  - '代码审查与并发问题识别：在 AI 生成代码中识别 ABA 竞态'
-  - '测试设计：单元测试 + 集成测试 + E2E + 压测'
-  - 'AI 协作开发方法论：人机分工边界设计、Prompt 工程、AI 生成代码审查'
-  - '项目交付能力：4 周独立完成全栈系统，从需求到测试'
+  - '后端与数据一致性：熟悉 Spring Boot 3 / Spring Security / MyBatis-Plus / JDBC，掌握统一锁序、SKIP LOCKED、生成列约束、单事务幂等与修订快照隔离。'
+  - 'AI 工程与 Agent 落地：能将大模型限制在最小数据面，构建带工具调用约束、超时自动降级（LOCAL/FALLBACK）、频控与 Prompt 防护的业务闭环与可复现 Agent Skills。'
+  - '跨端安全与质量保障：具备 WebView 安全沙箱、解析器边界防御（防 ZIP 炸弹/XXE/ReDoS）、自动化测试（JUnit/Vitest/Playwright/node:test）及实验评估能力。'
 stackTags:
   - Java 17
-  - Spring Boot 3.2
+  - Spring Boot 3.5
+  - Spring Security
+  - MySQL 8.0
+  - Redis
   - MyBatis-Plus
-  - MySQL
-  - Redis+Redisson
   - Vue 3
   - TypeScript
-  - Vite
-  - Taro 4
   - React 18
-  - 微信云开发
+  - Taro 4
+  - Python
+  - Docker
+  - WebView2
+  - Android WebView
   - DeepSeek API
-  - Docker Compose
-  - Git
   - Playwright
+  - Git
 traits:
-  - '工程严谨性：形式化状态机设计、压力测试验证、诚实记录技术债'
-  - 'AI 协作能力：明确人机分工边界、AI 生成代码必经人工审查、Prompt 工程实践'
-  - '独立交付能力：4 周独立完成全栈系统、3 个项目从零到上线'
-  - '诚实反思：记录已知风险与技术债、不夸大无法证明的描述'
+  - '证据先于主张：关键设计附压测、单元测试或跨语言数值核验结果。'
+  - '诚实标注边界：明确区分已实测 PASS 与 NOT_TESTED / NOT_RUN 事项，不粉饰局限。'
+  - '完整工程闭环：从需求建模、架构取舍、编码测试到文档与可复现交付独立走通。'
 ---
 
-535304334@qq.com · github.com/l535304334
-出生年月：2005.08 · 政治面貌：共青团员 · 预计毕业：2027.06
-
----
-
-## 教育背景
-
-**南昌大学** · 软件工程 · 2023 级 · 预计 2027.06 毕业
-英语 CET-4 516
-
----
-
-## 实习经历
-
-### 全栈开发实习 · [已脱敏]网约车出行公司 · 2026.07
-
-**项目**：江南出行智慧服务平台（网约车全栈系统） · **角色**：个人独立完成全栈开发
-
-- **分布式调度引擎**：设计二阶分布式锁（order lock → driver tryLock）防重复派单，100 订单 × 20 司机并发压测零重复分配零死锁
-- **订单状态机**：10 状态 + 15+ 合法转换路径，枚举集中管理，18 个单元测试覆盖全部合法/非法路径
-- **代码审查**：在 AI 生成代码中识别 ABA 竞态 bug 并修复，建立"AI 生成代码必须人工审查并发逻辑"原则
-- **测试体系**：81 个后端单元/集成测试 + 155 个前端测试用例 + Playwright E2E + 100×20 并发压测
-
-技术栈：Java 17 / Spring Boot 3.2 / MyBatis-Plus / MySQL 8.0 / Redis+Redisson / Vue 3 / Vite 5
-
----
-
-## 项目经历
-
-### 两地书 Love · 微信小程序 · 2026.06
-
-异地恋情侣陪伴工具（书信 / 心情 / 经期关怀 / AI 助手）
-
-- 17 个前端页面 + 26 个云函数 + 22 个数据库集合，全栈独立开发
-- 8 个 AI 云函数（DeepSeek）：书信润色、诗歌生成、备忘提取、健康建议
-- 共享 callDeepSeek 模块 + 三层 Prompt 防护（系统 / 任务 / 安全）
-
-技术栈：Taro 4.2 / React 18 / TypeScript 5.3 / Zustand 4.5 / 微信云开发 / DeepSeek API
-
-### 医学刷题系统 · 单文件 HTML 应用 · 2026.05
-
-本地刷题系统（SM-2 间隔重复算法 + Chart.js 数据可视化）
-
-- 14,563 行单文件 HTML，5944 题内置题库，零依赖双击即用
-- SM-2 算法实现：答对拉长间隔，答错次日复习
-- localStorage 三层防御（压缩 / 淘汰 / 监控）+ 自动快照（最多 10 份）
-
-技术栈：HTML / CSS / JavaScript / Chart.js v4.4.4 / SM-2 算法
-
----
-
-## 工程能力
-
-- **分布式系统方案设计**：二阶分布式锁、状态机建模、关键操作留痕审计
-- **代码审查与并发问题识别**：在 AI 生成代码中识别 ABA 竞态
-- **测试设计**：单元测试 + 集成测试 + E2E + 压测
-- **AI 协作开发方法论**：人机分工边界设计、Prompt 工程、AI 生成代码审查
-- **项目交付能力**：4 周独立完成全栈系统，从需求到测试
-
-## 项目使用技术栈
-
-Java 17 · Spring Boot 3.2 · MyBatis-Plus · MySQL · Redis+Redisson · Vue 3 · TypeScript · Vite · Taro 4 · React 18 · 微信云开发 · DeepSeek API · Docker Compose · Git · Playwright
-
----
-
-## 个人特质
-
-- **工程严谨性**：形式化状态机设计、压力测试验证、诚实记录技术债
-- **AI 协作能力**：明确人机分工边界、AI 生成代码必经人工审查、Prompt 工程实践
-- **独立交付能力**：4 周独立完成全栈系统、3 个项目从零到上线
-- **诚实反思**：记录已知风险与技术债、不夸大无法证明的描述
+赖睿轩 · 南昌大学软件工程（2023 级，2027.06 毕业）· 2027 届春招 · Java 后端 / 全栈 / AI 应用落地。

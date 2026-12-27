@@ -13,9 +13,9 @@ function readStoredMode(): ThemeMode {
       return stored
     }
   } catch {
-    // localStorage 不可用（隐私模式等），回退到 system
+    // localStorage 不可用（隐私模式等），回退到 dark
   }
-  return 'system'
+  return 'dark'
 }
 
 function readSystemDark(): boolean {

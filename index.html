@@ -1,26 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>赖睿轩 | 软件工程学生 · 技术成长档案</title>
+    <title>赖睿轩 | Java 后端 · 全栈 · AI 应用落地 | 2027 届春招作品集</title>
     <meta
       name="description"
-      content="赖睿轩的软件工程实践记录。三个完整项目：Spring Boot 分布式调度、微信小程序 AI 工程化、Vanilla JS 刷题系统。从需求分析到系统设计的工程实践。"
+      content="赖睿轩（南昌大学软件工程，2027 届春招）的工程作品集。聚焦 Java 后端/全栈与 AI 应用落地：LinUCB 自适应刷题系统、双端同核离线题库 v1.0、江南出行三端全栈与班线 Agent、两地 Love 小程序及 2 个开源 Agent Skill。"
     />
 
-    <!-- RC7 SEO: robots directive + canonical -->
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://lai-portfolio-xi.vercel.app/" />
 
-    <!-- Prevent theme flash: apply data-theme before render -->
+    <!-- 防首帧主题闪烁：无本地记录时默认高对比深色（Linear Dark-First） -->
     <script>
       (function () {
         try {
           var stored = localStorage.getItem('theme-mode')
-          var mode = 'system'
+          var mode = 'dark'
           if (stored === 'light' || stored === 'dark' || stored === 'system') {
             mode = stored
           }
@@ -30,15 +29,12 @@
           }
           document.documentElement.setAttribute('data-theme', resolved)
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'light')
+          document.documentElement.setAttribute('data-theme', 'dark')
         }
       })()
     </script>
 
-    <!-- 字体：Geist Sans / Geist Mono 自托管 woff2（public/fonts + src/styles/fonts.css）
-         不加载第三方字体 CDN；preload 首屏实际使用的三个关键字重：
-         sans-600（Hero/标题——生产实测 CLS 0.34-0.69 的根因，600 晚到触发全局标题重排）
-         + sans-400（正文）+ mono-400（eyebrow/代码） -->
+    <!-- 自托管 Geist Sans / Geist Mono（配合 font-display: optional 消除 CLS） -->
     <link
       rel="preload"
       href="/fonts/geist-sans-600.woff2"
@@ -62,25 +58,25 @@
     />
 
     <!-- Open Graph -->
-    <meta property="og:title" content="软件工程学生 · 技术成长档案" />
+    <meta property="og:title" content="赖睿轩 | Java 后端 · 全栈 · AI 应用落地" />
     <meta
       property="og:description"
-      content="三个完整项目，从需求分析到分布式调度的工程实践记录与技术成长。"
+      content="2027 届春招作品集：LinUCB 自适应刷题、双端同核离线题库 v1.0、江南出行班线 Agent 与开源 Agent Skills。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:url" content="https://lai-portfolio-xi.vercel.app/" />
-    <meta property="og:site_name" content="赖睿轩 · 技术成长档案" />
+    <meta property="og:site_name" content="赖睿轩 · 工程作品集" />
     <meta property="og:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
-    <!-- Twitter Card (RC7 SEO 增量) -->
+    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="软件工程学生 · 技术成长档案" />
+    <meta name="twitter:title" content="赖睿轩 | Java 后端 · 全栈 · AI 应用落地" />
     <meta
       name="twitter:description"
-      content="三个完整项目，从需求分析到分布式调度的工程实践记录与技术成长。"
+      content="2027 届春招作品集：LinUCB 自适应刷题、双端同核离线题库 v1.0、江南出行班线 Agent 与开源 Agent Skills。"
     />
     <meta name="twitter:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
   </head>

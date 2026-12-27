@@ -1,5 +1,22 @@
 # Changelog
 
+## [5.0.0] - 2026-12-27
+
+### 重做（面向 2027 届春招求职版）
+- **定位重构**：聚焦 Java 后端 / 全栈工程 + AI 应用落地；全面移除考研 / 408 相关表述。
+- **视觉升级**：切换为 Linear Dark-First + Bento Grid（默认 `#09090b` 深色画布、`#38bdf8` 青蓝主强调色、`#10b981` 求职状态指示灯，兼容浅色模式切换）。
+- **项目全面更新**（同步自 GitHub 最新仓库）：
+  - 新增 `adaptive-quiz-system`（LinUCB 自适应刷题系统，附 3 张离线仿真实验图表）
+  - 升级 `interactive-quiz-system`（原 `exam-system` 演进为双端逐字节同核离线题库 v1.0）
+  - 更新 `jiangnan-travel`（同步城际班线库存锁预订与 DeepSeek 班线推荐 Agent 及新截图）
+  - 更新 `love-letter`（同步 20 页 / 26 云函数 / 22 集合与安全防护细节）
+- **新增「AI 与开源」专区**（`/ai-engineering`）：收录 `academic-report-workflow-skill` 与 `literary-corpus-review-skill` 及业务内可控 AI 落地案例。
+- **导航与简历精简**：收口为 5 个核心页面（首页 / 项目 / AI 与开源 / 简历 / 关于），旧路径配置平滑重定向；重写 2027 春招简历页并优化 A4 PDF 打印样式。
+- **门禁与资产**：新增 `release-gate-v5.mjs`、重绘 `public/og-image.png` 与 `public/favicon.svg`、更新 `public/sitemap.xml`。
+- **备份保护**：重做前在 `d0dc6da` 创建标签 `v4.0-backup`。
+
+---
+
 本项目版本记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/)，版本号遵循语义化版本。
 
 ## [4.0.0] — 2026-07-26 «Dossier · 工程档案»

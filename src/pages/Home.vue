@@ -1,702 +1,814 @@
 <script setup lang="ts">
-import { ArrowRight, Github, ArrowUpRight } from 'lucide-vue-next'
-import HeroSection from '@/components/home/HeroSection.vue'
-import ContactSection from '@/components/home/ContactSection.vue'
-import { useScrollReveal } from '@/composables/useScrollReveal'
-import { projectSummaries as projects } from 'virtual:content'
-import { timeline as timelineContent } from 'virtual:timeline-content'
-import type { ContactInfo } from '@/types/contact'
-import type { ProjectSummary } from '@/types/project'
+/**
+ * Home — Portfolio v5.0（Linear Dark-First + Bento Grid 求职版）
+ *
+ * 30 秒招聘官阅读链路：
+ * Hero + 量化证据 Bento → 4 大旗舰项目 Bento 矩阵 → 开源 Agent Skills 精选 →
+ * 核心技术栈与证据链 → 零摩擦联系尾栏
+ */
+import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Copy,
+  Check,
+  FileText,
+  Github,
+  Mail,
+  Server,
+  Workflow,
+  Layout,
+  Sparkles,
+} from 'lucide-vue-next'
+import { projectSummaries } from 'virtual:content'
+import { aiEngineering } from 'virtual:ai-engineering-content'
+import { skills } from 'virtual:skills-content'
+import ProjectCover from '@/components/project/ProjectCover.vue'
 
-// Timeline SSOT: 从 virtual:timeline-content 读取（唯一数据源 growth/timeline.md）
-const timelineStages = timelineContent?.stages ?? []
+const EMAIL = '535304334@qq.com'
+const GITHUB = 'https://github.com/l535304334'
+const copied = ref(false)
 
-const contact: ContactInfo = {
-  github: 'https://github.com/l535304334',
-  email: '535304334@qq.com',
-}
-
-// ===== 画布 home-narrative.html 对齐 — 成长轨迹垂直叙事 =====
-// 将项目数据（projectSummaries）和时间线数据（timelineStages）合并
-// 按时间正序排列：医学考试 → 两地书 → 江南出行
-
-interface GrowthStage {
-  date: string
-  number: string
-  label: string
-  title: string
-  subtitle: string
-  capabilityFrom: string
-  capabilityTo: string
-  tags: string[]
-  metricValue: string
-  metricLabel: string
-  github?: string
-  slug: string
-  isFeatured: boolean
-}
-
-// 阶段元数据 — 画布原型中的阶段标签、能力跃迁、底部指标
-const STAGE_META: Record<string, { label: string; capabilityFrom: string; capabilityTo: string; metricValue: string; metricLabel: string }> = {
-  'exam-system': {
-    label: '单文件前端',
-    capabilityFrom: '模仿',
-    capabilityTo: '独立交付',
-    metricValue: '14,563',
-    metricLabel: '代码行数',
-  },
-  'love-letter': {
-    label: 'Serverless 工程化',
-    capabilityFrom: '单文件',
-    capabilityTo: '工程化协作',
-    metricValue: '17',
-    metricLabel: '页面',
-  },
-  'jiangnan-travel': {
-    label: '分布式系统',
-    capabilityFrom: '工程化',
-    capabilityTo: '分布式并发',
-    metricValue: '218',
-    metricLabel: '源文件',
-  },
-}
-
-// 时间正序排列的 slug 顺序
-const TIME_ORDER = ['exam-system', 'love-letter', 'jiangnan-travel']
-
-// 合并项目和时间线数据
-function buildGrowthStages(): GrowthStage[] {
-  const projectMap = new Map<string, ProjectSummary>()
-  for (const p of projects) {
-    projectMap.set(p.slug, p)
+async function copyEmail() {
+  try {
+    await navigator.clipboard.writeText(EMAIL)
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 1800)
+  } catch {
+    copied.value = false
   }
-
-  const stages: GrowthStage[] = []
-  for (const slug of TIME_ORDER) {
-    const project = projectMap.get(slug)
-    if (!project) continue
-
-    const meta = STAGE_META[slug]
-    if (!meta) continue
-
-    // 从 timelineStages 中查找匹配的阶段（通过标题模糊匹配）
-    const timelineStage = timelineStages.find(
-      (s) => s.title.includes(project.title) || project.title.includes(s.title),
-    )
-
-    stages.push({
-      date: timelineStage?.date ?? project.date,
-      number: String(stages.length + 1).padStart(2, '0'),
-      label: meta.label,
-      title: project.title,
-      subtitle: project.subtitle ?? '',
-      capabilityFrom: meta.capabilityFrom,
-      capabilityTo: meta.capabilityTo,
-      tags: project.tags,
-      metricValue: meta.metricValue,
-      metricLabel: meta.metricLabel,
-      github: project.github,
-      slug: project.slug,
-      isFeatured: slug === 'jiangnan-travel',
-    })
-  }
-  return stages
 }
 
-const growthStages = buildGrowthStages()
+const evidenceStats = [
+  {
+    value: '246',
+    label: '自动化测试',
+    sub: '188 Java + 19 Vue + 39 Python',
+    to: '/projects/adaptive-quiz-system',
+  },
+  {
+    value: '720k',
+    label: '离线仿真决策',
+    sub: 'LinUCB 冻结配置评估',
+    to: '/projects/adaptive-quiz-system',
+  },
+  {
+    value: '12/12',
+    label: '原生故障恢复',
+    sub: 'Windows + 万题 212.3 ms',
+    to: '/projects/interactive-quiz-system',
+  },
+  {
+    value: '2',
+    label: '开源 Agent Skill',
+    sub: '含正负例 Evals 与校验脚本',
+    to: '/ai-engineering',
+  },
+]
 
-// Phase 1: Scroll Reveal — section header + stages stagger
-const { target: growthHead } = useScrollReveal()
-const { target: growthIntro } = useScrollReveal()
-const { target: growthStagesRef } = useScrollReveal()
-const { target: growthFooter } = useScrollReveal()
+const projectTitleMap: Record<string, string> = {
+  'adaptive-quiz-system': '自适应刷题',
+  'interactive-quiz-system': '离线刷题 v1.0',
+  'jiangnan-travel': '江南出行',
+  'love-letter': '两地 Love',
+}
+
+function getCategoryIcon(icon?: string) {
+  switch (icon) {
+    case 'server':
+      return Server
+    case 'workflow':
+      return Workflow
+    case 'layout':
+      return Layout
+    default:
+      return Sparkles
+  }
+}
 </script>
 
 <template>
   <div class="home">
-    <HeroSection />
-
-    <!-- ===== 成长轨迹垂直叙事 — 画布 home-narrative.html 对齐 ===== -->
-    <section id="projects" class="growth" aria-labelledby="growth-title">
-      <div class="container container--narrow">
-        <!-- Section 1: Section Header -->
-        <header ref="growthHead" class="growth__header" data-reveal-direction="up">
-          <p class="growth__eyebrow mono">// 项目实践</p>
-          <h1 id="growth-title" class="growth__title">成长轨迹</h1>
-          <p class="growth__subtitle">三个项目，一条成长线 — 从单文件前端到分布式系统</p>
-        </header>
-
-        <!-- Section 2: Timeline Intro (三节点水平进度条) -->
-        <div ref="growthIntro" class="growth__intro" data-reveal-direction="up">
-          <div class="growth__intro-line" aria-hidden="true"></div>
-          <div class="growth__intro-dots">
-            <div class="growth__intro-item">
-              <span class="growth__intro-dot" aria-hidden="true"></span>
-              <span class="growth__intro-label mono">单文件</span>
+    <!-- ===== 1. Hero Bento 顶栏 ===== -->
+    <section class="hero bg-grid" aria-label="个人定位与核心证据">
+      <div class="container">
+        <div class="hero__bento">
+          <!-- 主定位卡 -->
+          <div class="hero__main bento-card">
+            <div class="hero__status-row">
+              <span class="status-pill">
+                <span class="status-pill__dot" aria-hidden="true"></span>
+                Open to Work · 2027 届春招
+              </span>
+              <span class="hero__school mono">南昌大学 · 软件工程</span>
             </div>
-            <div class="growth__intro-item">
-              <span class="growth__intro-dot" aria-hidden="true"></span>
-              <span class="growth__intro-label mono">Serverless</span>
-            </div>
-            <div class="growth__intro-item">
-              <span class="growth__intro-dot growth__intro-dot--active" aria-hidden="true"></span>
-              <span class="growth__intro-label mono">分布式</span>
+
+            <h1 class="hero__title">
+              赖睿轩
+              <span class="hero__title-accent">Java 后端 · 全栈 · AI 应用落地</span>
+            </h1>
+
+            <p class="hero__desc">
+              专注<strong>事务与并发控制</strong>、<strong>跨端离线安全架构</strong>与<strong>可控 Agent 工程化</strong>。
+              四个完整项目均附开源源码、量化指标与诚实边界——让面试官 30 秒看懂真实工程上限。
+            </p>
+
+            <div class="hero__actions">
+              <a href="#projects" class="btn btn--primary">
+                <span>查看核心项目</span>
+                <ArrowRight :size="15" aria-hidden="true" />
+              </a>
+              <RouterLink to="/resume" class="btn btn--secondary">
+                <FileText :size="15" aria-hidden="true" />
+                <span>在线简历 / PDF</span>
+              </RouterLink>
+              <a
+                :href="GITHUB"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn--ghost"
+              >
+                <Github :size="15" aria-hidden="true" />
+                <span>GitHub</span>
+              </a>
+              <button
+                type="button"
+                class="btn btn--ghost"
+                :aria-label="copied ? '已复制联系邮箱' : '一键复制联系邮箱'"
+                @click="copyEmail"
+              >
+                <Check v-if="copied" :size="15" aria-hidden="true" />
+                <Copy v-else :size="15" aria-hidden="true" />
+                <span>{{ copied ? '已复制邮箱' : '复制邮箱' }}</span>
+              </button>
             </div>
           </div>
-        </div>
 
-        <!-- Section 3: Vertical Timeline Stages -->
-        <div ref="growthStagesRef" class="growth__timeline" data-stagger-group>
-          <!-- 连续垂直线 -->
-          <div class="growth__rail" aria-hidden="true"></div>
-
-          <div class="growth__stages">
-            <article
-              v-for="(stage, i) in growthStages"
-              :key="stage.slug"
-              class="growth__stage"
-              :class="{
-                'growth__stage--featured': stage.isFeatured,
-                'growth__stage--mid': i === 1,
-              }"
-              :data-stagger-index="i"
+          <!-- 右侧量化工程证据 2x2 Bento -->
+          <div class="hero__stats" aria-label="关键工程量化指标">
+            <RouterLink
+              v-for="stat in evidenceStats"
+              :key="stat.label"
+              :to="stat.to"
+              class="stat-card bento-card bento-card--interactive"
             >
-              <!-- 左侧 rail -->
-              <div class="growth__stage-rail">
-                <span class="growth__stage-date mono">{{ stage.date }}</span>
-                <span
-                  class="growth__stage-node"
-                  :class="{ 'growth__stage-node--featured': stage.isFeatured }"
-                  aria-hidden="true"
-                >{{ stage.number }}</span>
-                <span class="growth__stage-label mono">{{ stage.label }}</span>
+              <div class="stat-card__top">
+                <span class="stat-card__value mono">{{ stat.value }}</span>
+                <ArrowUpRight :size="15" class="stat-card__arrow" aria-hidden="true" />
               </div>
-
-              <!-- 右侧卡片 -->
-              <div class="growth__card">
-                <div class="growth__card-head">
-                  <span class="growth__card-stage mono">阶段 {{ stage.number }} · {{ stage.label }}</span>
-                  <a
-                    v-if="stage.github"
-                    :href="stage.github"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="growth__card-github"
-                    :aria-label="`${stage.title} GitHub 仓库`"
-                  >
-                    <Github :size="18" :stroke-width="1.75" aria-hidden="true" />
-                  </a>
-                </div>
-
-                <h2 class="growth__card-title">{{ stage.title }}</h2>
-                <p class="growth__card-subtitle">{{ stage.subtitle }}</p>
-
-                <!-- 能力跃迁 -->
-                <div class="growth__leap" :class="{ 'growth__leap--featured': stage.isFeatured }">
-                  <ArrowUpRight :size="16" :stroke-width="2" aria-hidden="true" />
-                  <span class="growth__leap-label mono">能力跃迁：</span>
-                  <span class="growth__leap-text">从{{ stage.capabilityFrom }}到<span class="growth__leap-highlight">{{ stage.capabilityTo }}</span></span>
-                </div>
-
-                <!-- 技术标签 -->
-                <ul class="growth__tags">
-                  <li
-                    v-for="tag in stage.tags"
-                    :key="tag"
-                    class="growth__tag mono"
-                  >{{ tag }}</li>
-                </ul>
-
-                <!-- 底部：指标 + 查看详情 -->
-                <div class="growth__card-foot">
-                  <div class="growth__metric">
-                    <span class="growth__metric-value mono" :class="{ 'growth__metric-value--featured': stage.isFeatured }">{{ stage.metricValue }}</span>
-                    <span class="growth__metric-label">{{ stage.metricLabel }}</span>
-                  </div>
-                  <RouterLink :to="`/projects/${stage.slug}`" class="growth__cta">
-                    查看详情
-                    <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
-                  </RouterLink>
-                </div>
-              </div>
-            </article>
+              <p class="stat-card__label">{{ stat.label }}</p>
+              <p class="stat-card__sub mono">{{ stat.sub }}</p>
+            </RouterLink>
           </div>
         </div>
-
-        <!-- Section 4: Section Footer -->
-        <footer ref="growthFooter" class="growth__footer" data-reveal-direction="up">
-          <p class="growth__footer-text">
-            从 <span class="growth__footer-highlight mono">14,000</span> 行单文件到 <span class="growth__footer-highlight mono">218</span> 文件分布式系统
-          </p>
-          <p class="growth__footer-tag mono">每一行代码都是成长的证据</p>
-        </footer>
       </div>
     </section>
 
-    <ContactSection :contact="contact" />
+    <!-- ===== 2. 旗舰项目 Bento 矩阵 ===== -->
+    <section id="projects" class="home__section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-head__eyebrow">// Featured Case Studies</p>
+            <h2 class="section-head__title">核心工程项目（4）</h2>
+            <p class="section-head__desc">
+              每个项目均按「问题约束 → 架构与取舍 → 验证指标 → 诚实边界」展开，附真实仓库截图与实验图表。
+            </p>
+          </div>
+          <a :href="GITHUB" target="_blank" rel="noopener noreferrer" class="section-head__link">
+            <span>浏览全部 GitHub 仓库</span>
+            <ArrowUpRight :size="15" aria-hidden="true" />
+          </a>
+        </div>
+
+        <div class="projects-grid">
+          <article
+            v-for="project in projectSummaries"
+            :key="project.slug"
+            class="project-card bento-card bento-card--interactive"
+            :class="{ 'project-card--wide': project.bentoSpan === 'wide' }"
+          >
+            <RouterLink :to="`/projects/${project.slug}`" class="project-card__cover-link" tabindex="-1" aria-hidden="true">
+              <div class="project-card__cover">
+                <ProjectCover
+                  :cover="project.cover"
+                  :title="project.title"
+                  variant="thumb"
+                />
+              </div>
+            </RouterLink>
+
+            <div class="project-card__body">
+              <div class="project-card__meta">
+                <span class="tag tag--accent">{{ project.category ?? '工程项目' }}</span>
+                <span class="project-card__date mono">{{ project.date }}</span>
+              </div>
+
+              <h3 class="project-card__title">
+                <RouterLink :to="`/projects/${project.slug}`" class="project-card__title-link">
+                  {{ project.title }}
+                </RouterLink>
+              </h3>
+
+              <p class="project-card__subtitle">{{ project.subtitle }}</p>
+
+              <!-- 精简量化指标条 -->
+              <div v-if="project.metrics.length" class="project-card__metrics">
+                <div
+                  v-for="m in project.metrics.slice(0, 3)"
+                  :key="m.label"
+                  class="project-card__metric"
+                >
+                  <span class="project-card__metric-val mono">{{ m.value }}</span>
+                  <span class="project-card__metric-lbl">{{ m.label.split('（')[0] }}</span>
+                </div>
+              </div>
+
+              <div class="project-card__tags">
+                <span v-for="t in project.tags.slice(0, 5)" :key="t" class="tag">{{ t }}</span>
+              </div>
+
+              <div class="project-card__footer">
+                <RouterLink :to="`/projects/${project.slug}`" class="project-card__cta">
+                  <span>阅读案卷</span>
+                  <ArrowRight :size="14" aria-hidden="true" />
+                </RouterLink>
+                <a
+                  v-if="project.github"
+                  :href="project.github"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="project-card__repo"
+                >
+                  <Github :size="14" aria-hidden="true" />
+                  <span>源码</span>
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 3. AI 工程与开源 Agent Skills ===== -->
+    <section v-if="aiEngineering?.skills.length" class="home__section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-head__eyebrow">// AI Engineering & Open Source</p>
+            <h2 class="section-head__title">开源 Agent Skills（2）</h2>
+            <p class="section-head__desc">
+              将大模型工作流工程化为带模式边界、自动校验与正负例路由评估（Evals）的可复用资产。
+            </p>
+          </div>
+          <RouterLink to="/ai-engineering" class="section-head__link">
+            <span>查看完整 AI 工程实践</span>
+            <ArrowRight :size="15" aria-hidden="true" />
+          </RouterLink>
+        </div>
+
+        <div class="skills-oss-grid">
+          <article
+            v-for="skill in aiEngineering.skills"
+            :key="skill.name"
+            class="oss-card bento-card bento-card--interactive"
+          >
+            <div class="oss-card__head">
+              <div>
+                <h3 class="oss-card__name mono">{{ skill.name }}</h3>
+                <p class="oss-card__platform">{{ skill.platform }}</p>
+              </div>
+              <span class="tag tag--secondary">{{ skill.version }}</span>
+            </div>
+            <p class="oss-card__summary">{{ skill.summary }}</p>
+            <p class="oss-card__verify mono">✓ {{ skill.verification }}</p>
+            <div class="oss-card__footer">
+              <RouterLink to="/ai-engineering" class="project-card__cta">
+                <span>查看设计与边界</span>
+                <ArrowRight :size="14" aria-hidden="true" />
+              </RouterLink>
+              <a
+                :href="skill.repo"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="project-card__repo"
+              >
+                <Github :size="14" aria-hidden="true" />
+                <span>GitHub</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 4. 核心技术栈与证据矩阵 ===== -->
+    <section v-if="skills?.categories?.length" id="stack" class="home__section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-head__eyebrow">// Tech Stack & Proof</p>
+            <h2 class="section-head__title">核心技术栈与证据链</h2>
+            <p class="section-head__desc">
+              {{ skills.subtitle }}
+            </p>
+          </div>
+        </div>
+
+        <div class="stack-grid">
+          <article
+            v-for="cat in skills.categories"
+            :key="cat.name"
+            class="stack-card bento-card"
+          >
+            <div class="stack-card__head">
+              <component
+                :is="getCategoryIcon(cat.icon)"
+                :size="17"
+                :stroke-width="1.75"
+                class="stack-card__icon"
+                aria-hidden="true"
+              />
+              <h3 class="stack-card__title">{{ cat.name }}</h3>
+            </div>
+            <p class="stack-card__items">{{ cat.items }}</p>
+            <div v-if="cat.proof?.length" class="stack-card__proof">
+              <RouterLink
+                v-for="slug in cat.proof"
+                :key="slug"
+                :to="`/projects/${slug}`"
+                class="evidence"
+              >
+                {{ projectTitleMap[slug] ?? slug }}
+              </RouterLink>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 5. 零摩擦联系尾栏 ===== -->
+    <section class="home__section home__section--last">
+      <div class="container">
+        <div class="cta-band bento-card">
+          <div>
+            <p class="section-head__eyebrow">// Get in Touch</p>
+            <h2 class="cta-band__title">正在寻找 2027 届春招后端 / 全栈 / AI 应用岗位</h2>
+            <p class="cta-band__desc">
+              所有核心项目的代码、并发锁序、数值验证与局限边界均可随时展开深聊。
+            </p>
+          </div>
+          <div class="cta-band__actions">
+            <a :href="`mailto:${EMAIL}`" class="btn btn--primary">
+              <Mail :size="15" aria-hidden="true" />
+              <span>发送邮件</span>
+            </a>
+            <button type="button" class="btn btn--secondary" @click="copyEmail">
+              <Check v-if="copied" :size="15" aria-hidden="true" />
+              <Copy v-else :size="15" aria-hidden="true" />
+              <span>{{ copied ? '已复制' : EMAIL }}</span>
+            </button>
+            <RouterLink to="/resume" class="btn btn--ghost">
+              <FileText :size="15" aria-hidden="true" />
+              <span>简历 / PDF</span>
+            </RouterLink>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-/* System as Artifact — Home
- * 画布 home-narrative.html 对齐：成长轨迹垂直叙事
- * 左侧垂直线 + 右侧项目卡片合一，渐进强调到 amber 品牌高潮 */
-
-.growth {
-  position: relative;
-  padding: var(--space-20) 0;
-  overflow: hidden;
+/* ===== Hero Bento ===== */
+.hero {
+  padding: clamp(2rem, 1.5rem + 2.5vw, 3.75rem) 0 var(--space-8);
+  border-bottom: 1px solid var(--color-border);
 }
 
-/* ===== Section Header ===== */
-.growth__header {
-  margin-bottom: var(--space-12);
-}
-
-.growth__eyebrow {
-  font-size: var(--text-caption);
-  color: var(--color-accent);
-  letter-spacing: var(--tracking-micro);
-  text-transform: uppercase;
-  margin-bottom: var(--space-3);
-  font-weight: var(--font-weight-medium);
-}
-
-.growth__title {
-  font-size: var(--text-3xl);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  letter-spacing: var(--tracking-display);
-  line-height: var(--leading-heading);
-  margin-bottom: var(--space-3);
-}
-
-.growth__title::after {
-  content: '';
-  display: block;
-  width: 24px;
-  height: 2px;
-  background-color: var(--color-accent-mark);
-  margin-top: var(--space-4);
-  border-radius: var(--radius-xs);
-}
-
-.growth__subtitle {
-  font-size: var(--text-lg);
-  color: var(--color-text-secondary);
-  line-height: var(--leading-normal);
-  letter-spacing: var(--tracking-body);
-  max-width: 36rem;
-}
-
-/* ===== Timeline Intro (三节点水平进度条) ===== */
-.growth__intro {
-  position: relative;
-  max-width: 24rem;
-  margin: 0 auto var(--space-16);
-  padding: 0 var(--space-4);
-}
-
-.growth__intro-line {
-  position: absolute;
-  top: 5px;
-  left: 16.66%;
-  right: 16.66%;
-  height: 1px;
-  background-color: var(--color-border);
-}
-
-.growth__intro-dots {
-  position: relative;
+.hero__bento {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.growth__intro-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.growth__intro-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background-color: var(--color-border);
-}
-
-.growth__intro-dot--active {
-  background-color: var(--color-accent-mark);
-}
-
-.growth__intro-label {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  letter-spacing: var(--tracking-mono);
-}
-
-/* ===== Vertical Timeline ===== */
-.growth__timeline {
-  position: relative;
-}
-
-.growth__rail {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 20px;
-  width: 1px;
-  background-color: var(--color-border);
-  transform-origin: top;
-}
-
-/* S-1 轨迹绘制（签名动效 ①）：rail 线随区块入场自上而下绘出
- * reduced-motion 下 composable 不设置 data-reveal → rail 保持静态可见 */
-.growth__timeline[data-reveal='ready'] .growth__rail {
-  transform: scaleY(0);
-}
-
-.growth__timeline[data-reveal='visible'] .growth__rail {
-  transform: scaleY(1);
-  transition: transform var(--duration-draw) var(--ease-out);
-}
-
-@media (min-width: 768px) {
-  .growth__rail {
-    left: 40px;
-  }
-}
-
-.growth__stages {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-
-/* ===== Stage (左侧 rail + 右侧卡片) ===== */
-.growth__stage {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
+  grid-template-columns: 1fr;
   gap: var(--space-4);
 }
 
-@media (min-width: 768px) {
-  .growth__stage {
-    gap: var(--space-8);
+@media (min-width: 960px) {
+  .hero__bento {
+    grid-template-columns: 1.55fr 1fr;
+    align-items: stretch;
   }
 }
 
-/* 左侧 rail */
-.growth__stage-rail {
-  position: relative;
-  z-index: 1;
+.hero__main {
+  padding: clamp(1.5rem, 1.2rem + 1.5vw, 2.5rem);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-  width: 40px;
-  padding-top: var(--space-4);
-}
-
-@media (min-width: 768px) {
-  .growth__stage-rail {
-    width: 80px;
-  }
-}
-
-.growth__stage-date {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  letter-spacing: var(--tracking-mono);
-  background-color: var(--color-bg);
-  padding: 0 6px;
-}
-
-.growth__stage-node {
-  display: flex;
-  align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin: var(--space-3) 0;
-  border-radius: 50%;
-  background-color: var(--color-bg);
-  border: 2px solid var(--color-border);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  letter-spacing: var(--tracking-mono);
+  gap: var(--space-5);
 }
 
-@media (min-width: 768px) {
-  .growth__stage-node {
-    width: 40px;
-    height: 40px;
-  }
+.hero__status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
-.growth__stage-node--featured {
-  border-color: var(--color-accent-mark);
-  color: var(--color-accent);
-}
-
-.growth__stage-label {
+.hero__school {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
-  letter-spacing: var(--tracking-mono);
-  background-color: var(--color-bg);
-  padding: 0 6px;
-  text-align: center;
 }
 
-/* ===== 右侧卡片 ===== */
-.growth__card {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-6);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition:
-    border-color var(--transition-fast) var(--ease-in-out),
-    box-shadow var(--transition-fast) var(--ease-in-out),
-    transform var(--transition-fast) var(--ease-out);
-}
-
-@media (min-width: 768px) {
-  .growth__card {
-    padding: var(--space-8);
-  }
-}
-
-.growth__card:hover {
-  border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
-}
-
-/* Stage 03 — 品牌高潮：accent 描边（全区块唯一强调，克制表达） */
-.growth__stage--featured .growth__card {
-  border-color: var(--color-accent-mark);
-}
-
-.growth__stage--featured .growth__card:hover {
-  border-color: var(--color-accent-strong);
-  box-shadow: var(--shadow-md);
-}
-
-.growth__card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-
-.growth__card-stage {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  letter-spacing: var(--tracking-mono);
-  text-transform: uppercase;
-}
-
-.growth__card-github {
-  display: inline-flex;
-  color: var(--color-text-muted);
-  transition: color var(--transition-fast);
-}
-
-.growth__card-github:hover {
-  color: var(--color-text-primary);
-}
-
-.growth__card-title {
-  font-size: var(--text-2xl);
+.hero__title {
+  font-size: var(--text-hero);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-hero);
+  line-height: 1.12;
   color: var(--color-text-primary);
-  letter-spacing: var(--tracking-heading);
-  line-height: var(--leading-heading);
-  margin-bottom: var(--space-2);
-}
-
-.growth__card-subtitle {
-  font-size: var(--text-base);
-  color: var(--color-text-secondary);
-  line-height: var(--leading-normal);
-  letter-spacing: var(--tracking-body);
-  margin-bottom: var(--space-5);
-}
-
-/* ===== 能力跃迁 ===== */
-.growth__leap {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-2);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-border);
-  margin-bottom: var(--space-4);
 }
 
-.growth__leap svg {
-  color: var(--color-accent);
-  flex-shrink: 0;
-}
-
-.growth__leap-label {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  letter-spacing: var(--tracking-mono);
-}
-
-.growth__leap-text {
-  font-size: var(--text-sm);
+.hero__title-accent {
+  font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.55rem);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-  letter-spacing: var(--tracking-body);
-}
-
-.growth__leap-highlight {
   color: var(--color-accent);
-  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
 }
 
-/* Featured 能力跃迁 — amber light 背景 */
-.growth__leap--featured {
-  padding: var(--space-3) var(--space-4);
-  background-color: var(--color-accent-light);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  border-top: 1px solid var(--color-border);
+.hero__desc {
+  font-size: var(--text-base);
+  line-height: var(--leading-prose);
+  color: var(--color-text-secondary);
+  max-width: 38rem;
 }
 
-.growth__leap--featured .growth__leap-text {
-  font-weight: var(--font-weight-semibold);
+.hero__desc strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
 }
 
-/* ===== 技术标签 ===== */
-.growth__tags {
+.hero__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  list-style: none;
-  padding: 0;
-  margin: 0 0 var(--space-5);
+  padding-top: var(--space-1);
 }
 
-.growth__tag {
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xs);
-  padding: 3px var(--space-2);
-  line-height: 1.5;
-  letter-spacing: var(--tracking-mono);
-  white-space: nowrap;
-  transition:
-    border-color var(--transition-fast) var(--ease-in-out),
-    box-shadow var(--transition-fast) var(--ease-in-out);
+/* 右侧 2x2 量化证据卡 */
+.hero__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
-.growth__tag:hover {
-  border-color: var(--color-border-strong);
-}
-
-/* ===== 底部：指标 + 查看详情 ===== */
-.growth__card-foot {
+.stat-card {
+  padding: var(--space-5);
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-border);
+  gap: var(--space-2);
+  color: inherit;
 }
 
-.growth__metric {
+.stat-card__top {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-2);
 }
 
-.growth__metric-value {
-  font-size: var(--text-xl);
-  color: var(--color-text-muted);
-  letter-spacing: var(--tracking-display);
+.stat-card__value {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.1rem);
   font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
-.growth__metric-value--featured {
+.stat-card__arrow {
+  color: var(--color-text-muted);
+  transition: color var(--transition-fast), transform var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.stat-card:hover .stat-card__arrow {
+  color: var(--color-accent);
+  transform: translate(2px, -2px);
+}
+
+.stat-card__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  margin-top: var(--space-1);
+}
+
+.stat-card__sub {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+/* ===== 通用区块 ===== */
+.home__section {
+  padding: var(--section-padding-y) 0 0;
+}
+
+.home__section--last {
+  padding-bottom: var(--section-padding-y);
+}
+
+/* ===== 项目 Bento 矩阵 ===== */
+.projects-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+@media (min-width: 820px) {
+  .projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.project-card__cover-link {
+  display: block;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-surface-elevated);
+}
+
+.project-card__cover {
+  padding: var(--space-3);
+}
+
+.project-card__body {
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-3);
+}
+
+.project-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.project-card__date {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.project-card__title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+}
+
+.project-card__title-link {
+  color: var(--color-text-primary);
+}
+
+.project-card__title-link:hover {
   color: var(--color-accent);
 }
 
-.growth__metric-label {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  letter-spacing: var(--tracking-body);
+.project-card__subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
 }
 
-.growth__cta {
+.project-card__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+}
+
+.project-card__metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.project-card__metric-val {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.project-card__metric-lbl {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.project-card__footer {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.project-card__cta {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-accent);
-  letter-spacing: var(--tracking-body);
-  transition: color var(--transition-fast) var(--ease-out);
 }
 
-.growth__cta:hover {
+.project-card__cta:hover {
   color: var(--color-accent-strong);
 }
 
-/* ===== Section Footer ===== */
-.growth__footer {
-  margin-top: var(--space-16);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--color-border);
-  text-align: center;
-}
-
-.growth__footer-text {
-  font-size: var(--text-base);
-  color: var(--color-text-secondary);
-  margin-bottom: var(--space-3);
-  letter-spacing: var(--tracking-body);
-}
-
-.growth__footer-highlight {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-medium);
-}
-
-.growth__footer-tag {
-  font-size: var(--text-sm);
+.project-card__repo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
   color: var(--color-text-muted);
-  letter-spacing: var(--tracking-mono);
 }
 
-/* ===== 响应式 ===== */
+.project-card__repo:hover {
+  color: var(--color-text-primary);
+}
+
+/* ===== 开源 Agent Skills ===== */
+.skills-oss-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
 @media (min-width: 768px) {
-  .growth__title {
-    font-size: var(--text-4xl);
-  }
-
-  .growth__card-title {
-    font-size: var(--text-3xl);
+  .skills-oss-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* ===== 无障碍：降低动效 ===== */
-@media (prefers-reduced-motion: reduce) {
-  .growth__card,
-  .growth__tag,
-  .growth__cta {
-    transition: none;
-  }
+.oss-card {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
 
-  .growth__card:hover {
-    transform: none;
+.oss-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.oss-card__name {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  word-break: break-word;
+}
+
+.oss-card__platform {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.oss-card__summary {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+}
+
+.oss-card__verify {
+  font-size: 11px;
+  color: var(--color-status-open);
+  background-color: var(--color-status-open-subtle);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  line-height: 1.5;
+}
+
+.oss-card__footer {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ===== 技术栈与证据矩阵 ===== */
+.stack-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .stack-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.stack-card {
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.stack-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stack-card__icon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.stack-card__title {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.stack-card__items {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+}
+
+.stack-card__proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+/* ===== 联系尾栏 ===== */
+.cta-band {
+  padding: clamp(1.5rem, 1.2rem + 1.5vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+@media (min-width: 820px) {
+  .cta-band {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.cta-band__title {
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.55rem);
+  margin-bottom: var(--space-2);
+}
+
+.cta-band__desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.cta-band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex-shrink: 0;
 }
 </style>

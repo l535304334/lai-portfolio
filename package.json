@@ -1,15 +1,15 @@
 {
   "name": "lai-portfolio",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
-  "description": "赖睿轩 · 软件工程学生技术成长档案 — «Dossier · 工程档案» 设计语言，Vue 3 + TypeScript 静态作品集",
+  "description": "赖睿轩 · 2027 届春招作品集（Java 后端 / 全栈 / AI 应用落地）— Linear Dark-First + Bento Grid，Vue 3 + TypeScript",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "preview": "vite preview",
-    "test": "node release-gate-v4.mjs",
+    "test": "node release-gate-v5.mjs",
     "og": "node generate-og-image.mjs"
   },
   "dependencies": {

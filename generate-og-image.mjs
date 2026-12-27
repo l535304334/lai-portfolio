@@ -1,10 +1,6 @@
 /**
- * generate-og-image.mjs — Dossier v4 品牌 OG 图生成器
- *
- * 用 Playwright Chromium 渲染品牌 HTML → 截图 public/og-image.png（1200×630）。
- * 设计语言：纯黑画布 + 网格底纹 + 轨迹线三节点 + Geist 排版 + Amber 记号。
- *
- * 运行：node generate-og-image.mjs
+ * generate-og-image.mjs — Portfolio v5.0 品牌分享图生成器（1200×630）
+ * Linear Dark-First 风格 + 2027 届春招定位 + 量化证据
  */
 import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
@@ -36,143 +32,147 @@ const html = `<!DOCTYPE html>
   body {
     width: 1200px;
     height: 630px;
-    background: #000;
+    background: #09090b;
     color: #fafafa;
     font-family: 'Geist Sans', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
     overflow: hidden;
     position: relative;
   }
-  /* 网格底纹（品牌锚点，透明度对齐站内 --grid-pattern-color dark） */
   .grid {
     position: absolute; inset: 0;
     background-image:
-      linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
-    background-size: 48px 48px;
+      linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
   .wrap {
     position: relative;
     height: 100%;
-    padding: 72px 88px;
+    padding: 64px 80px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
   }
-  .eyebrow {
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(16,185,129,0.12);
+    border: 1px solid rgba(16,185,129,0.35);
+    color: #10b981;
     font-family: 'Geist Mono', monospace;
-    font-size: 22px;
-    letter-spacing: 0.06em;
-    color: rgba(250,250,250,0.55);
+    font-size: 18px;
   }
-  .eyebrow .slash { color: #f59e0b; }
-  .title {
-    font-size: 76px;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-    max-width: 980px;
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%; background: #10b981;
   }
-  .title .mark {
-    color: #f59e0b;
+  .logo {
+    width: 56px; height: 56px;
+    border-radius: 12px;
+    background: #fafafa;
+    color: #09090b;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Geist Mono', monospace;
+    font-size: 30px; font-weight: 600;
     position: relative;
-    white-space: nowrap;
   }
-  .title .mark::after {
+  .logo::after {
     content: '';
     position: absolute;
-    left: 0; right: 0; bottom: 4px;
-    height: 8px;
-    background: #d97706;
-    opacity: 0.35;
-    border-radius: 2px;
+    right: -4px; bottom: -4px;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: #0ea5e9;
+    border: 3px solid #09090b;
+  }
+  .title {
+    font-size: 74px;
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+  .role {
+    margin-top: 14px;
+    font-size: 34px;
+    font-weight: 600;
+    color: #38bdf8;
   }
   .sub {
-    margin-top: 26px;
-    font-size: 27px;
-    font-weight: 400;
-    color: rgba(250,250,250,0.65);
-    font-family: 'Geist Mono', 'PingFang SC', monospace;
+    margin-top: 20px;
+    font-size: 22px;
+    color: #a1a1aa;
   }
-  /* 轨迹线 — 三节点成长弧线 */
-  .rail { display: flex; align-items: center; gap: 0; margin-top: 8px; }
-  .node {
-    width: 14px; height: 14px; border-radius: 50%;
-    border: 2px solid rgba(255,255,255,0.25);
-    background: #000;
-    flex-shrink: 0;
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
   }
-  .node--active { border-color: #f59e0b; background: #f59e0b; }
-  .line { height: 1px; width: 150px; background: rgba(255,255,255,0.18); }
-  .rail-label {
-    font-family: 'Geist Mono', 'PingFang SC', monospace;
-    font-size: 19px;
-    color: rgba(250,250,250,0.45);
-    margin-left: 28px;
-    letter-spacing: 0.02em;
+  .stat {
+    background: #111113;
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 12px;
+    padding: 20px 22px;
+  }
+  .stat-val {
+    font-family: 'Geist Mono', monospace;
+    font-size: 34px;
+    font-weight: 600;
+    color: #fafafa;
+  }
+  .stat-lbl {
+    margin-top: 6px;
+    font-size: 16px;
+    color: #a1a1aa;
   }
   .footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid rgba(255,255,255,0.14);
-    padding-top: 30px;
-    font-family: 'Geist Mono', 'PingFang SC', monospace;
-    font-size: 21px;
-    color: rgba(250,250,250,0.55);
-  }
-  .footer .name { color: #fafafa; }
-  .logo {
-    position: absolute;
-    top: 64px; right: 88px;
-    width: 64px; height: 64px;
-    border-radius: 50%;
-    background: #fafafa;
-    display: flex; align-items: center; justify-content: center;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 22px;
     font-family: 'Geist Mono', monospace;
-    font-size: 34px; font-weight: 500; color: #0a0a0a;
+    font-size: 18px;
+    color: #71717a;
   }
-  .logo::after {
-    content: '';
-    position: absolute;
-    right: -2px; bottom: -2px;
-    width: 18px; height: 18px;
-    border-radius: 50%;
-    background: #d97706;
-    box-shadow: 0 0 0 4px #000;
-  }
+  .footer .host { color: #fafafa; }
 </style>
 </head>
 <body>
   <div class="grid"></div>
   <div class="wrap">
-    <div>
-      <p class="eyebrow"><span class="slash">//</span> 赖睿轩 · 软件工程学生 · 技术成长档案</p>
+    <div class="top">
+      <div class="badge"><span class="dot"></span>Open to Work · 2027 届春招</div>
+      <div class="logo">L</div>
     </div>
     <div>
-      <h1 class="title">把并发问题变成<br><span class="mark">可验证</span>的工程方案</h1>
-      <p class="sub">Spring Boot 分布式调度 · 小程序 AI 工程化 · 单文件刷题系统</p>
+      <h1 class="title">赖睿轩</h1>
+      <p class="role">Java 后端 · 全栈 · AI 应用落地</p>
+      <p class="sub">LinUCB 自适应刷题 · 双端同核离线题库 v1.0 · 江南出行班线 Agent · 开源 Agent Skills</p>
     </div>
-    <div>
-      <div class="rail">
-        <span class="node"></span><span class="line"></span>
-        <span class="node"></span><span class="line"></span>
-        <span class="node node--active"></span>
-        <span class="rail-label">单文件 → Serverless → 分布式</span>
-      </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-val">246</div><div class="stat-lbl">自动化测试</div></div>
+      <div class="stat"><div class="stat-val">720k</div><div class="stat-lbl">离线仿真决策</div></div>
+      <div class="stat"><div class="stat-val">12/12</div><div class="stat-lbl">原生故障恢复</div></div>
+      <div class="stat"><div class="stat-val">2</div><div class="stat-lbl">开源 Agent Skill</div></div>
     </div>
     <div class="footer">
-      <span><span class="name">lai-portfolio</span> · v4.0.0 «Dossier»</span>
-      <span>218 files · 97 APIs · 100×20 压测零重复分配</span>
+      <span class="host">lai-portfolio-xi.vercel.app</span>
+      <span>南昌大学 · 软件工程（2027.06 毕业）</span>
     </div>
   </div>
-  <div class="logo">L</div>
 </body>
 </html>`
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
 await page.setContent(html, { waitUntil: 'networkidle' })
-// 等待字体就绪，避免截图落在 fallback 字体（.then(null) 规避 FontFaceSet 不可序列化）
 await page.evaluate(() => document.fonts.ready.then(() => null))
 await page.screenshot({ path: OUT })
 await browser.close()

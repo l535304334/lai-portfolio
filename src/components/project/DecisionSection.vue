@@ -9,21 +9,17 @@
  * 设计语言：方案卡并排对比，chosen = accent 左边线 + 「已选」徽标；
  * 无玻璃无发光，pros/cons 用语义标记（+ / −）。
  */
-import { useScrollReveal } from '@/composables/useScrollReveal'
 import type { DecisionContent } from '@/types/decision'
 import MarkdownContent from './MarkdownContent.vue'
 
 defineProps<{
   decision: DecisionContent
 }>()
-
-const { target: decisionHeader } = useScrollReveal()
-const { target: decisionItems } = useScrollReveal()
 </script>
 
 <template>
   <section class="decision-section">
-    <header ref="decisionHeader" class="decision-section__header" data-reveal-direction="up">
+    <header class="decision-section__header">
       <span class="decision-section__eyebrow mono">// 关键决策</span>
       <h2 class="decision-section__title">技术决策</h2>
       <p class="decision-section__hint">
@@ -34,15 +30,12 @@ const { target: decisionItems } = useScrollReveal()
     <!-- 结构化方案对比卡片（优先） -->
     <div
       v-if="decision.decisions?.length"
-      ref="decisionItems"
       class="decision-section__items"
-      data-stagger-group
     >
       <article
-        v-for="(item, i) in decision.decisions"
+        v-for="item in decision.decisions"
         :key="item.title"
         class="decision-item"
-        :data-stagger-index="i"
       >
         <h3 class="decision-item__title">{{ item.title }}</h3>
         <p v-if="item.context" class="decision-item__context">{{ item.context }}</p>

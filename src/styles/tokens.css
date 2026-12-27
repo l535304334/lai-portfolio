@@ -1,103 +1,60 @@
 /**
- * 设计令牌 — «Dossier · 工程档案»（Portfolio v4.0.0）
+ * 设计令牌 — Portfolio v5.0（Linear Dark-First + Bento Grid）
  *
- * 设计哲学：Claim less, prove more.（少主张，多证据。）
+ * 设计哲学：Proof over prose.（用工程证据说话，让招聘官 30 秒看懂你的上限。）
  * 本文件是全站视觉的唯一权威来源（SSOT）。
- * 权威规范：Portfolio_vNext_DESIGN_PROPOSAL.md（Part B）
  *
- * 8 条硬规则：
- * 1. 画布两极：纯黑 #000 / 纯白 #fff，surface 用实色分层，禁止装饰渐变
- * 2. 层级三要素：alpha 文字（100/65/40%）、字重（≤600）、字号 — 禁止用发光建立层级
- * 3. 强调色纪律：Amber 是"考官的记号笔"——accent（交互文本，对比达标）与
- *    accent-mark（非文本记号：rail 节点/下划线/高亮数字）双档；每页装饰性 ≤2 处，
- *    每屏高亮数字 ≤1 个；Amber 永不做大面积填充（主按钮用 ink 墨色）
- * 4. 深度来自发丝边 + 实色层叠 + 极轻外阴影；禁止玻璃拟态 / 光斑 / 极光 / 噪点
- * 5. 圆角即品牌：2/4/6/8 工业精密，全站统一
- * 6. 动效是确认不是表演：reveal 入场 + fade 切页 + ≤2px 微交互 + 2 个签名时刻
- *    （轨迹绘制 / 记号笔划线）；其余装饰性动效禁止
- * 7. CJK 排版规则：正文 prose 行高 1.75；负字距只施加于拉丁/数字显示层，
- *    中文显示层 ≥ -0.02em，正文 0；指标数字启用 tabular-nums
- * 8. 每个 token 必须被引用，未引用即删除（本文件不放"以后可能用到"的定义）
+ * 核心规则：
+ * 1. 默认高对比深色（Linear 锌黑画布 #09090b / 卡片层 #111113 / 悬浮层 #18181b），
+ *    同时完整支持浅色模式切换（[data-theme='light']）。
+ * 2. 层级由实色分层 + 精密发丝边框（rgba alpha）+ 字重/字号建立，禁用重玻璃/光斑/装饰渐变。
+ * 3. 强调色克制：电光青蓝（--color-accent）用于交互链接、高亮指标与聚焦态；
+ *    翡翠绿（--color-status-open）仅用于求职状态灯与通过/在线语义；
+ *    靛蓝（--color-accent-secondary）用于 AI / 开源辅助区分。
+ * 4. 字体沿用自托管 Geist Sans + Geist Mono（font-display: optional 零 CLS）；
+ *    所有量化指标数字启用 tabular-nums。
+ * 5. CJK 排版：正文行高 1.7；负字距仅用于拉丁/数字显示层。
  */
 
 :root {
-  /* ===== Colors — Light ===== */
-  --color-bg: #ffffff;
-  --color-surface: #fafafa;           /* 第一层 surface */
-  --color-surface-elevated: #ffffff;  /* 第二层（卡片浮于 surface 之上时） */
-
-  /* 发丝边 — alpha，双阶 */
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-strong: rgba(0, 0, 0, 0.14);
-
-  /* 文字 — alpha 三阶（规则 2） */
-  --color-text-primary: #0a0a0a;
-  --color-text-secondary: rgba(10, 10, 10, 0.65);
-  --color-text-muted: rgba(10, 10, 10, 0.40);
-
-  /* 强调色 — Amber 双档（规则 3）
-   * accent：交互文本（链接/eyebrow/可点文字），对白底 6.3:1，AA 达标
-   * accent-mark：非文本记号（rail 节点/下划线/高亮数字/状态点），保留品牌明度 */
-  --color-accent: #b45309;
-  --color-accent-strong: #92400e;
-  --color-accent-mark: #d97706;
-  --color-accent-light: rgba(217, 119, 6, 0.08); /* 仅作 hover/选中背景 */
-
-  /* 墨色 — 主按钮填充（Amber 退居记号，实心按钮用画布对极色） */
-  --color-ink: #0a0a0a;
-  --color-ink-hover: #262626;
-  --color-on-ink: #ffffff;
-
-  /* 辅助色 — Slate Blue（Interview 分类） */
-  --color-accent-secondary: #475569;
-
-  /* 状态色 */
-  --color-success: #059669;
-  --color-warning: #d97706;
-  --color-error: #dc2626;
-  --color-info: #2563eb;
-
   /* ===== Typography ===== */
-  /* Geist 自托管（fonts.css）；中文落系统字体栈，不加载第三方中文字体 */
   --font-body: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --font-sans: var(--font-body); /* 别名 */
+  --font-sans: var(--font-body);
   --font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 
-  /* 字号梯 — 编辑级 */
-  --text-xs: 0.75rem;        /* 12px — caption/label */
-  --text-caption: 0.8125rem; /* 13px — eyebrow/meta */
+  /* 字号梯 */
+  --text-xs: 0.75rem;        /* 12px */
+  --text-caption: 0.8125rem; /* 13px */
   --text-sm: 0.875rem;       /* 14px */
-  --text-base: 1rem;         /* 16px — body */
-  --text-lg: 1.125rem;       /* 18px — body-lg */
-  --text-xl: 1.25rem;        /* 20px — h4 */
-  --text-2xl: 1.5rem;        /* 24px — h3 */
-  --text-3xl: 2rem;          /* 32px — h2 */
-  --text-4xl: 2.5rem;        /* 40px — h1 */
-  --text-5xl: 3rem;          /* 48px */
-  --text-hero: clamp(2.75rem, 1.75rem + 3.5vw, 4.5rem); /* 44→72px 流体 — Hero title */
+  --text-base: 1rem;         /* 16px */
+  --text-lg: 1.125rem;       /* 18px */
+  --text-xl: 1.25rem;        /* 20px */
+  --text-2xl: 1.5rem;        /* 24px */
+  --text-3xl: 2rem;          /* 32px */
+  --text-4xl: 2.5rem;        /* 40px */
+  --text-hero: clamp(2.25rem, 1.4rem + 2.8vw, 3.75rem);
 
-  /* 字重 — ≤600（规则 2） */
+  /* 字重（≤600，保持 Geist 锐利度） */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
-  /* 字距 — 负字距只施加于拉丁/数字为主的显示层；CJK 显示层上限 -0.02em（规则 7） */
+  /* 字距 */
   --tracking-hero: -0.025em;
   --tracking-display: -0.02em;
   --tracking-heading: -0.015em;
-  --tracking-body: -0.01em;
-  --tracking-caption: 0;
-  --tracking-micro: 0.04em;
+  --tracking-body: -0.005em;
+  --tracking-micro: 0.05em;
   --tracking-mono: 0;
 
-  /* 行高 — prose 为 CJK 长文阅读档（规则 7） */
-  --leading-hero: 1.1;
-  --leading-heading: 1.2;
-  --leading-snug: 1.3;
-  --leading-normal: 1.6;
+  /* 行高 */
+  --leading-hero: 1.12;
+  --leading-heading: 1.25;
+  --leading-snug: 1.38;
+  --leading-normal: 1.62;
   --leading-prose: 1.75;
-  --leading-code: 1.5;
+  --leading-code: 1.55;
 
   /* ===== Spacing — 4px 基线 ===== */
   --space-1: 0.25rem;  /* 4 */
@@ -113,101 +70,129 @@
   --space-16: 4rem;    /* 64 */
   --space-20: 5rem;    /* 80 */
   --space-24: 6rem;    /* 96 */
-  --space-32: 8rem;    /* 128 */
 
-  /* ===== Radius — 工业精密（规则 5） ===== */
-  --radius-xs: 2px;    /* tag/badge */
-  --radius-sm: 4px;    /* button/input */
-  --radius-md: 6px;    /* card/code block */
-  --radius-lg: 8px;    /* large card */
+  /* ===== Radius — 精密圆角 ===== */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
 
-  /* ===== Shadows — 极克制外阴影 + 内描边（规则 4） ===== */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.12); /* 仅弹层 */
-  --inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08); /* 深色 surface 内描边 */
-
-  /* ===== Transitions ===== */
+  /* ===== Transitions & Motion ===== */
   --transition-fast: 150ms ease;
-  --transition-normal: 250ms ease;
-
-  /* ===== Motion — Easing ===== */
+  --transition-normal: 240ms ease;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* 仅 BackToTop */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* Motion — Duration */
   --duration-fast: 150ms;
-  --duration-normal: 250ms;
-  --duration-reveal: 500ms;
-  --duration-draw: 600ms; /* 签名动效：轨迹绘制 / 记号笔划线 */
-  --duration-slow: 800ms; /* 页面级入场上限 */
-
-  /* Motion — Stagger */
-  --stagger-step: 80ms;
-  --stagger-step-tight: 60ms;
-  --stagger-step-loose: 120ms;
+  --duration-normal: 240ms;
+  --duration-reveal: 420ms;
+  --stagger-step: 60ms;
+  --stagger-step-tight: 45ms;
 
   /* ===== Layout ===== */
-  --content-max-width: 720px;   /* 阅读宽度 */
-  --layout-max-width: 1200px;
+  --layout-max-width: 1120px;
+  --content-max-width: 820px;
   --nav-height: 4rem;
-  --section-padding-y: clamp(4.5rem, 3.5rem + 3vw, 7rem); /* 区块间距流体化 */
-  --hero-padding-y: var(--space-32);
+  --section-padding-y: clamp(3rem, 2.25rem + 2vw, 4.75rem);
 
-  /* 响应式断点（文档注释 — CSS 变量不能用于媒体查询，各组件硬编码）：
-   * sm 640 / md 768 / lg 1024 / xl 1280 */
+  /* ===== Code Block（始终深色，不随主题切换） ===== */
+  --code-bg: #0c0c0f;
+  --code-text: #f4f4f5;
+  --code-line-number: rgba(244, 244, 245, 0.28);
 
-  /* ===== 代码块（始终深色，不随主题切换） ===== */
-  --code-bg: #0a0a0a;
-  --code-text: #fafafa;
-  --code-line-number: rgba(250, 250, 250, 0.3);
+  /* ===== 网格底纹（仅用于 Hero 顶部 / Footer） ===== */
+  --grid-pattern-size: 40px;
 
-  /* ===== 网格底纹（全站仅 Hero / Footer 两处） ===== */
-  --grid-pattern-size: 48px;
-  --grid-pattern-color: rgba(0, 0, 0, 0.025);
+  /* ===== Light Mode（显式或回退） ===== */
+  --color-bg: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #f4f4f5;
+  --color-surface-hover: #f4f4f5;
 
-  /* ===== Interview 分类色 ===== */
-  --color-interview-jiangnan: var(--color-accent-mark);
-  --color-interview-love: var(--color-accent-secondary);
-  --color-interview-exam: #0d9488;
-  --color-interview-general: #64748b;
+  --color-border: rgba(9, 9, 11, 0.09);
+  --color-border-strong: rgba(9, 9, 11, 0.18);
+  --color-card-highlight: rgba(255, 255, 255, 0.9);
+
+  --color-text-primary: #09090b;
+  --color-text-secondary: #52525b;
+  --color-text-muted: #71717a;
+
+  /* 主强调色：电光青蓝（Light AA 达标） */
+  --color-accent: #0369a1;
+  --color-accent-strong: #0284c7;
+  --color-accent-mark: #0ea5e9;
+  --color-accent-subtle: rgba(14, 165, 233, 0.1);
+  --color-accent-light: rgba(14, 165, 233, 0.1);
+
+  /* 辅助强调色：靛蓝（AI / 开源标识） */
+  --color-accent-secondary: #4f46e5;
+  --color-accent-secondary-subtle: rgba(79, 70, 229, 0.09);
+
+  /* 主按钮（高对比反色） */
+  --color-ink: #09090b;
+  --color-ink-hover: #27272a;
+  --color-on-ink: #fafafa;
+
+  /* 状态色 */
+  --color-status-open: #059669;
+  --color-status-open-subtle: rgba(5, 150, 105, 0.1);
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --color-error: #dc2626;
+  --color-info: #0284c7;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.05);
+  --shadow-md: 0 4px 14px rgba(9, 9, 11, 0.07);
+  --shadow-lg: 0 12px 32px rgba(9, 9, 11, 0.1);
+  --shadow-xl: 0 20px 56px rgba(9, 9, 11, 0.14);
+  --inset-ring: inset 0 1px 0 0 var(--color-card-highlight);
+
+  --grid-pattern-color: rgba(9, 9, 11, 0.035);
 }
 
+/* ===== Dark Mode — 默认高对比锌黑画布（Linear 风格） ===== */
 [data-theme='dark'] {
-  --color-bg: #000000;
-  --color-surface: #0a0a0a;
-  --color-surface-elevated: #141414;
+  --color-bg: #09090b;
+  --color-surface: #111113;
+  --color-surface-elevated: #18181b;
+  --color-surface-hover: #1c1c20;
 
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-border-strong: rgba(255, 255, 255, 0.22);
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --color-card-highlight: rgba(255, 255, 255, 0.06);
 
   --color-text-primary: #fafafa;
-  --color-text-secondary: rgba(250, 250, 250, 0.68);
-  --color-text-muted: rgba(250, 250, 250, 0.42);
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #71717a;
 
-  --color-accent: #f59e0b;
-  --color-accent-strong: #fbbf24;
-  --color-accent-mark: #f59e0b;
-  --color-accent-light: rgba(245, 158, 11, 0.12);
+  --color-accent: #38bdf8;
+  --color-accent-strong: #7dd3fc;
+  --color-accent-mark: #0ea5e9;
+  --color-accent-subtle: rgba(56, 189, 248, 0.1);
+  --color-accent-light: rgba(56, 189, 248, 0.12);
+
+  --color-accent-secondary: #818cf8;
+  --color-accent-secondary-subtle: rgba(129, 140, 248, 0.12);
 
   --color-ink: #fafafa;
-  --color-ink-hover: #e5e5e5;
-  --color-on-ink: #0a0a0a;
+  --color-ink-hover: #e4e4e7;
+  --color-on-ink: #09090b;
 
-  --color-accent-secondary: #cbd5e1;
+  --color-status-open: #10b981;
+  --color-status-open-subtle: rgba(16, 185, 129, 0.12);
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #f87171;
+  --color-info: #38bdf8;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
-  --shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.7);
-  --inset-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.62);
+  --shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.75);
+  --inset-ring: inset 0 1px 0 0 var(--color-card-highlight);
 
-  --grid-pattern-color: rgba(255, 255, 255, 0.04);
-
-  --color-interview-love: #cbd5e1;
-  --color-interview-exam: #2dd4bf;
-  --color-interview-general: #94a3b8;
+  --grid-pattern-color: rgba(255, 255, 255, 0.032);
 }

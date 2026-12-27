@@ -1,25 +1,17 @@
 /**
- * 代码块样式 — «Dossier · 工程档案»（v4）
- *
- * 代码是页面上的"档案原件"：始终深色（不随主题切换）、行号、发丝边。
- * 无斜切内阴影（v4-era inset-bevel 已废除）。
+ * 代码块样式 — Portfolio v5.1（素雅极简）
  */
 
-/* ===== Shiki 高亮代码块 ===== */
 .shiki {
-  margin: var(--space-4) 0;
+  margin: var(--space-5) 0;
   padding: var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: var(--leading-code);
-  letter-spacing: var(--tracking-mono);
-  /* 覆盖 Shiki 内联背景色，使用设计令牌（纯黑系 #0a0a0a） */
   background-color: var(--code-bg) !important;
   border: 1px solid var(--color-border);
-  /* 深色面上的内描边，分离代码块与暗色画布 */
-  box-shadow: var(--inset-ring);
 }
 
 .shiki code {
@@ -34,40 +26,30 @@
 .shiki .line::before {
   content: counter(line);
   display: inline-block;
-  width: 2rem;
+  width: 1.75rem;
   margin-right: var(--space-3);
   color: var(--code-line-number);
   text-align: right;
   user-select: none;
 }
 
-/* ===== 无语言代码块（ASCII 图等） ===== */
 pre:not(.shiki) {
-  margin: var(--space-4) 0;
+  margin: var(--space-5) 0;
   padding: var(--space-4);
   background-color: var(--code-bg);
   color: var(--code-text);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: var(--leading-code);
-  letter-spacing: var(--tracking-mono);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--inset-ring);
 }
 
-pre:not(.shiki) code {
-  color: var(--code-text);
-}
-
-/* ===== 行内代码 ===== */
 :not(pre) > code {
-  padding: 2px var(--space-2);
+  padding: 1px 5px;
   background-color: var(--color-surface);
-  color: var(--color-accent);
-  border-radius: var(--radius-xs);
+  color: var(--color-text-primary);
+  border-radius: 3px;
   font-family: var(--font-mono);
-  font-size: 0.875em;
-  border: 1px solid var(--color-border);
+  font-size: 0.87em;
 }

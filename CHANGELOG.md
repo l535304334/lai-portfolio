@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.1.0] - 2026-12-27
+
+### 去 AI 味儿重构（极简单列纸面风格）
+- 参考 `paco.me` / `leerob.com` / `mitchellh.com` 重构为 680px 单列排版，默认温润浅纸白（`#fcfcfb`），支持切换静谧深炭灰（`#111111`），升级 `localStorage` 键名为 `site-theme`。
+- 移除 Bento 卡片网格、4 格大数字 KPI 面板、绿点 `Open to Work` 脉动胶囊、英文假代码注释眉标（`// ...`）、网格底纹与彩色左竖条。
+- 用第一人称平实工程师口吻重写 4 篇项目长文、开源页面、关于页面与简历文案，将原本机械的模板区块（30 秒摘要盒 / 复盘三栏 / 边界警示盒 / 四步方法论卡片）回归为自然文章。
+- 简化顶栏为纯文字单行导航、页脚为单行细线联系栏，重绘浅纸白极简 `og-image.png` 与黑白单色 `favicon.svg`。
+- 移除不再使用的模板组件（`DecisionSection` / `RetrospectiveSection` / `MetricCard` / `ProjectHeader` / `ProjectNav`）。
+
+---
+
 ## [5.0.0] - 2026-12-27
 
 ### 重做（面向 2027 届春招求职版）

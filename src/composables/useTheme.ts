@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 type ThemeMode = 'light' | 'dark' | 'system'
 type ResolvedTheme = 'light' | 'dark'
 
-const STORAGE_KEY = 'theme-mode'
+const STORAGE_KEY = 'site-theme'
 const MEDIA_QUERY = '(prefers-color-scheme: dark)'
 
 function readStoredMode(): ThemeMode {
@@ -13,9 +13,9 @@ function readStoredMode(): ThemeMode {
       return stored
     }
   } catch {
-    // localStorage 不可用（隐私模式等），回退到 dark
+    // localStorage 不可用，默认 light
   }
-  return 'dark'
+  return 'light'
 }
 
 function readSystemDark(): boolean {
@@ -88,7 +88,7 @@ function setMode(newMode: ThemeMode) {
 }
 
 function cycleMode() {
-  const order: ThemeMode[] = ['system', 'light', 'dark']
+  const order: ThemeMode[] = ['light', 'dark', 'system']
   const currentIndex = order.indexOf(mode.value)
   const nextIndex = (currentIndex + 1) % order.length
   setMode(order[nextIndex]!)

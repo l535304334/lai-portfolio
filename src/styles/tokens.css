@@ -1,198 +1,106 @@
 /**
- * 设计令牌 — Portfolio v5.0（Linear Dark-First + Bento Grid）
+ * 设计令牌 — Portfolio v5.1（极简单列纸面排版）
  *
- * 设计哲学：Proof over prose.（用工程证据说话，让招聘官 30 秒看懂你的上限。）
- * 本文件是全站视觉的唯一权威来源（SSOT）。
- *
- * 核心规则：
- * 1. 默认高对比深色（Linear 锌黑画布 #09090b / 卡片层 #111113 / 悬浮层 #18181b），
- *    同时完整支持浅色模式切换（[data-theme='light']）。
- * 2. 层级由实色分层 + 精密发丝边框（rgba alpha）+ 字重/字号建立，禁用重玻璃/光斑/装饰渐变。
- * 3. 强调色克制：电光青蓝（--color-accent）用于交互链接、高亮指标与聚焦态；
- *    翡翠绿（--color-status-open）仅用于求职状态灯与通过/在线语义；
- *    靛蓝（--color-accent-secondary）用于 AI / 开源辅助区分。
- * 4. 字体沿用自托管 Geist Sans + Geist Mono（font-display: optional 零 CLS）；
- *    所有量化指标数字启用 tabular-nums。
- * 5. CJK 排版：正文行高 1.7；负字距仅用于拉丁/数字显示层。
+ * 参考 paco.me / leerob.com / mitchellh.com：
+ * - 单列阅读宽度 680px（简历页局部放宽至 740px）
+ * - 默认温润浅纸白（#fcfcfb），可选切换静谧深炭灰（#111111）
+ * - 零霓虹强调色、零发光、零卡片堆叠、零装饰网格
+ * - 层级只靠字号、字重、行距与灰度区分
  */
 
 :root {
-  /* ===== Typography ===== */
+  /* 字体 */
   --font-body: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --font-sans: var(--font-body);
   --font-mono: 'Geist Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 
-  /* 字号梯 */
-  --text-xs: 0.75rem;        /* 12px */
-  --text-caption: 0.8125rem; /* 13px */
-  --text-sm: 0.875rem;       /* 14px */
-  --text-base: 1rem;         /* 16px */
-  --text-lg: 1.125rem;       /* 18px */
-  --text-xl: 1.25rem;        /* 20px */
-  --text-2xl: 1.5rem;        /* 24px */
-  --text-3xl: 2rem;          /* 32px */
-  --text-4xl: 2.5rem;        /* 40px */
-  --text-hero: clamp(2.25rem, 1.4rem + 2.8vw, 3.75rem);
+  /* 字号 */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem; /* 15px，接近 paco.me / leerob 紧凑克制的正文尺幅 */
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
 
-  /* 字重（≤600，保持 Geist 锐利度） */
+  /* 字重 */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
-  /* 字距 */
-  --tracking-hero: -0.025em;
-  --tracking-display: -0.02em;
-  --tracking-heading: -0.015em;
-  --tracking-body: -0.005em;
-  --tracking-micro: 0.05em;
-  --tracking-mono: 0;
-
   /* 行高 */
-  --leading-hero: 1.12;
-  --leading-heading: 1.25;
-  --leading-snug: 1.38;
-  --leading-normal: 1.62;
-  --leading-prose: 1.75;
-  --leading-code: 1.55;
+  --leading-tight: 1.35;
+  --leading-normal: 1.68;
+  --leading-prose: 1.8;
+  --leading-code: 1.6;
 
-  /* ===== Spacing — 4px 基线 ===== */
-  --space-1: 0.25rem;  /* 4 */
-  --space-2: 0.5rem;   /* 8 */
-  --space-3: 0.75rem;  /* 12 */
-  --space-4: 1rem;     /* 16 */
-  --space-5: 1.25rem;  /* 20 */
-  --space-6: 1.5rem;   /* 24 */
-  --space-8: 2rem;     /* 32 */
-  --space-10: 2.5rem;  /* 40 */
-  --space-12: 3rem;    /* 48 */
-  --space-14: 3.5rem;  /* 56 */
-  --space-16: 4rem;    /* 64 */
-  --space-20: 5rem;    /* 80 */
-  --space-24: 6rem;    /* 96 */
+  /* 间距 */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
 
-  /* ===== Radius — 精密圆角 ===== */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-pill: 999px;
+  /* 圆角 */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
 
-  /* ===== Transitions & Motion ===== */
-  --transition-fast: 150ms ease;
-  --transition-normal: 240ms ease;
+  /* 动效 */
+  --transition-fast: 140ms ease;
+  --transition-normal: 200ms ease;
+  --duration-fast: 140ms;
+  --duration-normal: 200ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --duration-fast: 150ms;
-  --duration-normal: 240ms;
-  --duration-reveal: 420ms;
-  --stagger-step: 60ms;
-  --stagger-step-tight: 45ms;
+  /* 布局 */
+  --layout-max-width: 680px;
+  --resume-max-width: 740px;
 
-  /* ===== Layout ===== */
-  --layout-max-width: 1120px;
-  --content-max-width: 820px;
-  --nav-height: 4rem;
-  --section-padding-y: clamp(3rem, 2.25rem + 2vw, 4.75rem);
+  /* 代码块（深炭底，不随主题刺眼切换） */
+  --code-bg: #161616;
+  --code-text: #ededed;
+  --code-line-number: rgba(237, 237, 237, 0.3);
 
-  /* ===== Code Block（始终深色，不随主题切换） ===== */
-  --code-bg: #0c0c0f;
-  --code-text: #f4f4f5;
-  --code-line-number: rgba(244, 244, 245, 0.28);
+  /* 浅色（默认：纸白） */
+  --color-bg: #fcfcfb;
+  --color-surface: #f4f4f2;
+  --color-surface-hover: #f2f2ef;
+  --color-border: #e6e6e3;
+  --color-border-strong: #d4d4d0;
 
-  /* ===== 网格底纹（仅用于 Hero 顶部 / Footer） ===== */
-  --grid-pattern-size: 40px;
+  --color-text-primary: #171717;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
 
-  /* ===== Light Mode（显式或回退） ===== */
-  --color-bg: #fafafa;
-  --color-surface: #ffffff;
-  --color-surface-elevated: #f4f4f5;
-  --color-surface-hover: #f4f4f5;
-
-  --color-border: rgba(9, 9, 11, 0.09);
-  --color-border-strong: rgba(9, 9, 11, 0.18);
-  --color-card-highlight: rgba(255, 255, 255, 0.9);
-
-  --color-text-primary: #09090b;
-  --color-text-secondary: #52525b;
-  --color-text-muted: #71717a;
-
-  /* 主强调色：电光青蓝（Light AA 达标） */
-  --color-accent: #0369a1;
-  --color-accent-strong: #0284c7;
-  --color-accent-mark: #0ea5e9;
-  --color-accent-subtle: rgba(14, 165, 233, 0.1);
-  --color-accent-light: rgba(14, 165, 233, 0.1);
-
-  /* 辅助强调色：靛蓝（AI / 开源标识） */
-  --color-accent-secondary: #4f46e5;
-  --color-accent-secondary-subtle: rgba(79, 70, 229, 0.09);
-
-  /* 主按钮（高对比反色） */
-  --color-ink: #09090b;
-  --color-ink-hover: #27272a;
-  --color-on-ink: #fafafa;
-
-  /* 状态色 */
-  --color-status-open: #059669;
-  --color-status-open-subtle: rgba(5, 150, 105, 0.1);
-  --color-success: #059669;
-  --color-warning: #d97706;
-  --color-error: #dc2626;
-  --color-info: #0284c7;
-
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.05);
-  --shadow-md: 0 4px 14px rgba(9, 9, 11, 0.07);
-  --shadow-lg: 0 12px 32px rgba(9, 9, 11, 0.1);
-  --shadow-xl: 0 20px 56px rgba(9, 9, 11, 0.14);
-  --inset-ring: inset 0 1px 0 0 var(--color-card-highlight);
-
-  --grid-pattern-color: rgba(9, 9, 11, 0.035);
+  --color-link: #171717;
+  --color-link-underline: #c9c9c4;
+  --color-link-underline-hover: #171717;
+  --color-accent: #171717;
+  --color-accent-subtle: #eeeeeb;
 }
 
-/* ===== Dark Mode — 默认高对比锌黑画布（Linear 风格） ===== */
+/* 深色（静谧深炭灰，可选切换） */
 [data-theme='dark'] {
-  --color-bg: #09090b;
-  --color-surface: #111113;
-  --color-surface-elevated: #18181b;
-  --color-surface-hover: #1c1c20;
+  --color-bg: #111111;
+  --color-surface: #191919;
+  --color-surface-hover: #1c1c1c;
+  --color-border: #262626;
+  --color-border-strong: #3a3a3a;
 
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-strong: rgba(255, 255, 255, 0.16);
-  --color-card-highlight: rgba(255, 255, 255, 0.06);
+  --color-text-primary: #ededed;
+  --color-text-secondary: #a1a1a1;
+  --color-text-muted: #737373;
 
-  --color-text-primary: #fafafa;
-  --color-text-secondary: #a1a1aa;
-  --color-text-muted: #71717a;
-
-  --color-accent: #38bdf8;
-  --color-accent-strong: #7dd3fc;
-  --color-accent-mark: #0ea5e9;
-  --color-accent-subtle: rgba(56, 189, 248, 0.1);
-  --color-accent-light: rgba(56, 189, 248, 0.12);
-
-  --color-accent-secondary: #818cf8;
-  --color-accent-secondary-subtle: rgba(129, 140, 248, 0.12);
-
-  --color-ink: #fafafa;
-  --color-ink-hover: #e4e4e7;
-  --color-on-ink: #09090b;
-
-  --color-status-open: #10b981;
-  --color-status-open-subtle: rgba(16, 185, 129, 0.12);
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-error: #f87171;
-  --color-info: #38bdf8;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.62);
-  --shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.75);
-  --inset-ring: inset 0 1px 0 0 var(--color-card-highlight);
-
-  --grid-pattern-color: rgba(255, 255, 255, 0.032);
+  --color-link: #ededed;
+  --color-link-underline: #4a4a4a;
+  --color-link-underline-hover: #ededed;
+  --color-accent: #ededed;
+  --color-accent-subtle: #242424;
 }

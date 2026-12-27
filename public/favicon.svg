@@ -1,15 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Portfolio v5 品牌标：锌黑圆角方块 + 亮白 L + 右下电光青蓝节点 -->
-  <rect x="1" y="1" width="30" height="30" rx="8" fill="#09090b" stroke="#27272a" stroke-width="1" />
+  <rect width="32" height="32" rx="6" fill="#171717" />
   <text
-    x="15.5"
+    x="16"
     y="16.5"
-    font-family="Geist Mono, JetBrains Mono, Consolas, monospace"
-    font-size="17"
+    font-family="Geist Mono, Consolas, monospace"
+    font-size="16"
     font-weight="600"
-    fill="#fafafa"
+    fill="#fcfcfb"
     text-anchor="middle"
     dominant-baseline="central"
   >L</text>
-  <circle cx="24" cy="24" r="3.5" fill="#38bdf8" stroke="#09090b" stroke-width="1.2" />
 </svg>

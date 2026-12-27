@@ -1,9 +1,9 @@
 {
   "name": "lai-portfolio",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "private": true,
   "type": "module",
-  "description": "赖睿轩 · 2027 届春招作品集（Java 后端 / 全栈 / AI 应用落地）— Linear Dark-First + Bento Grid，Vue 3 + TypeScript",
+  "description": "赖睿轩 — 极简单列个人网站（2027 届春招 · Java 后端 / 全栈 / 离线应用）",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",

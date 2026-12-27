@@ -1,9 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
-const DEFAULT_TITLE = '赖睿轩 | Java 后端 · 全栈 · AI 应用落地 | 2027 届春招作品集'
+const DEFAULT_TITLE = '赖睿轩'
 const DEFAULT_DESC =
-  '赖睿轩（南昌大学软件工程，2027 届春招）的工程作品集。聚焦 Java 后端/全栈与 AI 应用落地：LinUCB 自适应刷题系统、双端同核离线题库 v1.0、江南出行三端全栈与班线 Agent、两地 Love 小程序及 2 个开源 Agent Skill。'
+  '赖睿轩，南昌大学软件工程本科，2027 届春招求职中。这里记录了我写过的后端、全栈、离线应用与开源工具项目。'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -78,7 +78,7 @@ const router = createRouter({
 
 router.afterEach((to) => {
   const title = to.meta.title as string | undefined
-  document.title = title ? `${title} | 赖睿轩 · 2027 届春招` : DEFAULT_TITLE
+  document.title = title ? `${title} — 赖睿轩` : DEFAULT_TITLE
 
   const description = (to.meta.description as string | undefined) ?? DEFAULT_DESC
   let tag = document.querySelector('meta[name="description"]')

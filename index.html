@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>赖睿轩 | Java 后端 · 全栈 · AI 应用落地 | 2027 届春招作品集</title>
+    <title>赖睿轩</title>
     <meta
       name="description"
-      content="赖睿轩（南昌大学软件工程，2027 届春招）的工程作品集。聚焦 Java 后端/全栈与 AI 应用落地：LinUCB 自适应刷题系统、双端同核离线题库 v1.0、江南出行三端全栈与班线 Agent、两地 Love 小程序及 2 个开源 Agent Skill。"
+      content="赖睿轩，南昌大学软件工程本科，2027 届春招求职中。这里记录了我写过的几个后端、全栈、离线应用与开源工具项目。"
     />
 
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://lai-portfolio-xi.vercel.app/" />
 
-    <!-- 防首帧主题闪烁：无本地记录时默认高对比深色（Linear Dark-First） -->
+    <!-- 防主题闪烁：无本地记录时默认浅纸白（升级 key 为 site-theme 避免残留旧版 dark 缓存） -->
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem('theme-mode')
-          var mode = 'dark'
+          var stored = localStorage.getItem('site-theme')
+          var mode = 'light'
           if (stored === 'light' || stored === 'dark' || stored === 'system') {
             mode = stored
           }
@@ -29,12 +29,11 @@
           }
           document.documentElement.setAttribute('data-theme', resolved)
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark')
+          document.documentElement.setAttribute('data-theme', 'light')
         }
       })()
     </script>
 
-    <!-- 自托管 Geist Sans / Geist Mono（配合 font-display: optional 消除 CLS） -->
     <link
       rel="preload"
       href="/fonts/geist-sans-600.woff2"
@@ -57,26 +56,24 @@
       crossorigin
     />
 
-    <!-- Open Graph -->
-    <meta property="og:title" content="赖睿轩 | Java 后端 · 全栈 · AI 应用落地" />
+    <meta property="og:title" content="赖睿轩" />
     <meta
       property="og:description"
-      content="2027 届春招作品集：LinUCB 自适应刷题、双端同核离线题库 v1.0、江南出行班线 Agent 与开源 Agent Skills。"
+      content="南昌大学软件工程本科，2027 届春招。后端、全栈、离线应用与开源工具项目记录。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:url" content="https://lai-portfolio-xi.vercel.app/" />
-    <meta property="og:site_name" content="赖睿轩 · 工程作品集" />
+    <meta property="og:site_name" content="赖睿轩" />
     <meta property="og:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="赖睿轩 | Java 后端 · 全栈 · AI 应用落地" />
+    <meta name="twitter:title" content="赖睿轩" />
     <meta
       name="twitter:description"
-      content="2027 届春招作品集：LinUCB 自适应刷题、双端同核离线题库 v1.0、江南出行班线 Agent 与开源 Agent Skills。"
+      content="南昌大学软件工程本科，2027 届春招。后端、全栈、离线应用与开源工具项目记录。"
     />
     <meta name="twitter:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
   </head>

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Briefcase, ScanLine } from 'lucide-vue-next'
+import { RouterLink } from 'vue-router'
+import { Briefcase, ScanLine, ShieldCheck } from 'lucide-vue-next'
 import { projectSummaries } from 'virtual:content'
 import type { ProjectSummary } from '@/types/project'
+import type { DemoKind } from '@/types/demo'
 import ProjectCover from '@/components/project/ProjectCover.vue'
 import SlidingPill from '@/components/common/SlidingPill.vue'
 import TechXRay from '@/components/home/TechXRay.vue'
-import { getTechEvidenceForSlug } from '@/data/tech-evidence'
+import { TECH_ITEMS, getTechEvidenceForSlug } from '@/data/tech-evidence'
 import { useViewTransition } from '@/composables/useViewTransition'
+import { useRoleLens } from '@/composables/useRoleLens'
 import { vPointerGlow, vTilt } from '@/composables/usePointerCraft'
 import { vCount, vReveal } from '@/composables/useScrollChoreography'
 
@@ -50,13 +53,18 @@ interface GalleryMeta {
   points?: PointItem[]
   /** 企业实习徽标（仅江南出行） */
   badge?: string
+  /** 第 4 张加强标签（离线安全纵深） */
+  accentTag?: string
+  /** 直达首页演练台（lock / linucb / fallback / sandbox） */
+  demo?: DemoKind
 }
 
 const GALLERY_META: Record<string, GalleryMeta> = {
   'jiangnan-travel': {
     badge: '企业实习代表作 · 江西省江南出行运输服务有限公司 · 2026.07–08',
     value: '把网约车并发派单、班线防超卖和 3 秒 AI 熔断装进一套三端系统。',
-    cta: '深入阅读案例',
+    cta: '拆解实习代表作',
+    demo: 'lock',
     coverCaption: '城际班线规划推荐结果（本地规则对比 3 条直达线路）',
     stats: [
       { value: '3', suffix: ' 端同仓', label: '乘客 / 司机 / 后台' },
@@ -80,7 +88,8 @@ const GALLERY_META: Record<string, GalleryMeta> = {
   },
   'adaptive-quiz-system': {
     value: '在 InnoDB 单事务里跑完 7 维 LinUCB 更新，用 72 万次仿真抓出并修复覆盖收缩。',
-    cta: '拆解项目',
+    cta: '深入案卷',
+    demo: 'linucb',
     coverCaption: '主实验学习曲线（LinUCB 与三个基线对照）',
     stats: [
       { count: 72, suffix: ' 万次决策', label: 'LinUCB 离线仿真核验' },
@@ -90,7 +99,8 @@ const GALLERY_META: Record<string, GalleryMeta> = {
   },
   'love-letter': {
     value: '把聊天、相册、纪念日、日记与日常打卡收进 20 个页面、26 个云函数和 9 个受控 AI 函数。',
-    cta: '拆解项目',
+    cta: '深入案卷',
+    demo: 'fallback',
     coverCaption: '小程序首页（倒数纪念卡片、今日课程与日常记录）',
     stats: [
       { count: 20, suffix: ' 页面', label: 'Taro 四层架构' },
@@ -100,7 +110,9 @@ const GALLERY_META: Record<string, GalleryMeta> = {
   },
   'interactive-quiz-system': {
     value: '一个 WebView2 / Android 共用的离线内核，5,909 题零外链导入，万题检索 ~0.2s。',
-    cta: '拆解项目',
+    cta: '深入案卷',
+    demo: 'sandbox',
+    accentTag: '离线安全纵深',
     coverCaption: '离线刷题主界面（5,909 题库与键盘 / 错题 / 复习工具）',
     stats: [
       { count: 5909, suffix: ' 题', label: '离线题库' },
@@ -111,7 +123,7 @@ const GALLERY_META: Record<string, GalleryMeta> = {
 }
 
 const FALLBACK_META: GalleryMeta = {
-  cta: '拆解项目',
+  cta: '深入案卷',
   coverCaption: '',
   stats: [],
 }
@@ -136,6 +148,7 @@ const activeCategory = ref<CategoryFilter>('all')
 const activeTech = ref<string | null>(null)
 
 const { navigateWithTransition } = useViewTransition()
+const { lens, option: lensOption, roleIncludes } = useRoleLens()
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0')
@@ -150,6 +163,7 @@ function categoryOf(project: ProjectSummary): string {
 }
 
 const cards = computed(() => {
+  const lensActive = lens.value !== 'all'
   const list = projects.map((project, index) => {
     const meta = GALLERY_META[project.slug] ?? FALLBACK_META
     return {
@@ -161,12 +175,17 @@ const cards = computed(() => {
       evidence: activeTech.value
         ? getTechEvidenceForSlug(activeTech.value, project.slug)
         : undefined,
+      lensMatched: !lensActive || roleIncludes(categoryOf(project)),
     }
   })
   return list
 })
 
 const projectSlugs = computed(() => projects.map((project) => project.slug))
+const isLensActive = computed(() => lens.value !== 'all')
+const lensMatchedCount = computed(
+  () => projects.filter((project) => roleIncludes(categoryOf(project))).length,
+)
 
 const filterItems = computed(() =>
   FILTERS.map((filter) => ({
@@ -218,7 +237,7 @@ function onProjectClick(event: MouseEvent, slug: string) {
   if (event.defaultPrevented) return
   // 外链（GitHub 等 target=_blank）不拦截，交给浏览器默认行为
   const target = event.target as Element | null
-  if (target?.closest?.('a[target="_blank"], .bento-card__repo')) return
+  if (target?.closest?.('a[target="_blank"], .bento-card__repo, .bento-card__lab')) return
   event.preventDefault()
   void navigateWithTransition(`/projects/${slug}`, { slug, type: 'drill-in' })
 }
@@ -235,19 +254,21 @@ function onProjectClick(event: MouseEvent, slug: string) {
       <header class="pg-head">
         <div class="pg-head__main">
           <p class="pg-eyebrow mono">
-            <span class="section-num">02</span>
-            <span class="pg-eyebrow__rule" aria-hidden="true"></span>
-            <span>Selected Work / 项目画廊</span>
+            <span class="pg-eyebrow__text">
+              <span class="section-num">02</span>{{ ' ' }}<span class="pg-eyebrow__sep" aria-hidden="true">//</span>{{ ' ' }}<span>VERIFIED ARCHIVES · 实证案卷</span>
+            </span>
           </p>
-          <h2 id="projects-title" class="pg-title">核心项目</h2>
+          <h2 id="projects-title" class="pg-title">四个真实交付</h2>
           <p class="pg-lede">
-            四个真实交付，四组能核对的工程结论：并发派单不锁死、班线库存不超卖、AI 超时 3
-            秒必降级、万题离线 ~0.2 秒冷加载。点开卡片拆解，或用 X-Ray 按技术反查源码证据。
+            每一项都带着硬约束落地，也坦诚写下尚未验证的边界。按方向筛选，或打开下方 X-Ray
+            反查某项技术究竟落在哪一行证据里。
           </p>
         </div>
         <div class="pg-head__seal" aria-hidden="true">
-          <span class="pg-head__seal-num mono">{{ pad2(cards.length) }}</span>
-          <span class="pg-head__seal-text">个项目<br />12 项技术证据<br />真实指标可核对</span>
+          <span class="pg-head__seal-text">
+            <strong class="pg-head__seal-num mono">{{ pad2(projects.length) }}</strong>
+            项交付 / {{ TECH_ITEMS.length }} 条技术证据 / 0 虚构指标
+          </span>
         </div>
       </header>
 
@@ -258,12 +279,17 @@ function onProjectClick(event: MouseEvent, slug: string) {
           aria-label="按项目方向筛选"
           size="md"
           tone="ink"
+          role="group"
           @change="onFilterChange"
         />
         <p class="pg-controls__meta" aria-live="polite" aria-atomic="true">
           {{ resultLabel }}
         </p>
       </div>
+
+      <p v-if="isLensActive" class="lens-badge pg-lens" data-gallery-lens>
+        当前视角：{{ lensOption.label }} · 已高亮 {{ lensMatchedCount }} 个项目
+      </p>
 
       <TechXRay
         :active-tech="activeTech"
@@ -293,12 +319,17 @@ function onProjectClick(event: MouseEvent, slug: string) {
             :class="[
               `bento-card--${card.project.slug}`,
               {
+                'lens-matched': card.lensMatched && isLensActive,
+                'lens-dim': !card.lensMatched && isLensActive,
+              },
+              {
                 'is-dimmed': Boolean(activeTech) && !card.evidence,
                 'is-evidence': Boolean(activeTech) && Boolean(card.evidence),
               },
             ]"
             :data-slug="card.project.slug"
             :data-category="categoryOf(card.project)"
+            :data-tech="card.project.tags?.join(' ') ?? ''"
             :data-featured="card.project.featured ? 'true' : 'false'"
             v-pointer-glow
             v-tilt
@@ -308,11 +339,17 @@ function onProjectClick(event: MouseEvent, slug: string) {
               <!-- 标题 / 一句话价值 -->
               <div class="bento-card__lead">
                 <div class="bento-card__meta">
-                  <span v-if="card.meta.badge" class="bento-card__badge">
-                    <Briefcase :size="12" :stroke-width="1.9" aria-hidden="true" />
-                    <span>{{ card.meta.badge }}</span>
+                  <span class="bento-card__meta-main">
+                    <span v-if="card.meta.badge" class="bento-card__badge">
+                      <Briefcase :size="12" :stroke-width="1.9" aria-hidden="true" />
+                      <span>{{ card.meta.badge }}</span>
+                    </span>
+                    <span v-else class="bento-card__kicker mono">{{ card.project.date }}</span>
+                    <span v-if="card.meta.accentTag" class="bento-card__accent-tag">
+                      <ShieldCheck :size="12" :stroke-width="1.9" aria-hidden="true" />
+                      <span>{{ card.meta.accentTag }}</span>
+                    </span>
                   </span>
-                  <span v-else class="bento-card__kicker mono">{{ card.project.date }}</span>
                   <span class="bento-card__index mono" aria-hidden="true">
                     {{ pad2(card.index + 1) }} / {{ pad2(cards.length) }}
                   </span>
@@ -403,21 +440,6 @@ function onProjectClick(event: MouseEvent, slug: string) {
                 </ul>
 
                 <ul
-                  v-if="card.project.metrics?.length"
-                  class="bento-card__metrics"
-                  :aria-label="`${card.project.title} 关键指标`"
-                >
-                  <li
-                    v-for="metric in card.project.metrics"
-                    :key="metric.label"
-                    class="bento-metric"
-                  >
-                    <span class="bento-metric__label">{{ metric.label }}</span>
-                    <span class="bento-metric__value">{{ metric.value }}</span>
-                  </li>
-                </ul>
-
-                <ul
                   v-if="card.project.tags?.length"
                   class="bento-card__tags"
                   :aria-label="`${card.project.title} 技术栈`"
@@ -443,6 +465,17 @@ function onProjectClick(event: MouseEvent, slug: string) {
                     {{ card.meta.cta }} <span class="bento-card__arrow" aria-hidden="true">→</span>
                   </span>
                 </a>
+                <RouterLink
+                  v-if="card.meta.demo"
+                  class="bento-card__lab"
+                  :to="{ path: '/', query: { demo: card.meta.demo } }"
+                  :data-demo-link="card.meta.demo"
+                  :aria-label="`直达 ${card.project.title} 对应演练台`"
+                >
+                  <span class="bento-card__lab-label">
+                    直达演练 <span class="bento-card__lab-arrow" aria-hidden="true">↻</span>
+                  </span>
+                </RouterLink>
                 <a
                   v-if="card.project.github"
                   class="bento-card__repo"
@@ -452,7 +485,7 @@ function onProjectClick(event: MouseEvent, slug: string) {
                   :aria-label="`在 GitHub 查看 ${card.project.title} 源码`"
                 >
                   <span class="bento-card__repo-label">
-                    GitHub <span class="bento-card__repo-arrow" aria-hidden="true">↗</span>
+                    源码 <span class="bento-card__repo-arrow" aria-hidden="true">↗</span>
                   </span>
                 </a>
               </div>
@@ -489,7 +522,6 @@ function onProjectClick(event: MouseEvent, slug: string) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 9px;
   margin: 0 0 11px;
   color: var(--color-text-muted);
   font-size: 0.66rem;
@@ -498,10 +530,10 @@ function onProjectClick(event: MouseEvent, slug: string) {
   line-height: 1.4;
 }
 
-.pg-eyebrow__rule {
-  width: 22px;
-  height: 1px;
-  background: var(--color-border-strong);
+.pg-eyebrow__sep {
+  color: var(--color-accent);
+  letter-spacing: -0.02em;
+  opacity: 0.7;
 }
 
 .pg-title {
@@ -523,26 +555,28 @@ function onProjectClick(event: MouseEvent, slug: string) {
 
 .pg-head__seal {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   flex: 0 0 auto;
-  gap: 11px;
   padding-bottom: 6px;
 }
 
-.pg-head__seal-num {
-  color: var(--color-accent);
-  font-size: clamp(2.5rem, 4.2vw, 3.3rem);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.07em;
-  line-height: 0.9;
-}
-
 .pg-head__seal-text {
+  max-width: 19rem;
   color: var(--color-text-muted);
   font-size: 0.64rem;
   letter-spacing: 0.03em;
   line-height: 1.7;
+  text-align: right;
+}
+
+.pg-head__seal-num {
+  color: var(--color-accent);
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  margin-right: 0.12em;
 }
 
 /* ============================================================
@@ -565,6 +599,11 @@ function onProjectClick(event: MouseEvent, slug: string) {
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   white-space: nowrap;
+}
+
+.pg-lens {
+  display: inline-flex;
+  margin: 0 0 12px;
 }
 
 /* ============================================================
@@ -717,6 +756,14 @@ function onProjectClick(event: MouseEvent, slug: string) {
   margin-bottom: 9px;
 }
 
+.bento-card__meta-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
 .bento-card__badge {
   display: inline-flex;
   align-items: flex-start;
@@ -741,6 +788,26 @@ function onProjectClick(event: MouseEvent, slug: string) {
 .bento-card__badge > span {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.bento-card__accent-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--color-accent);
+  border-radius: 7px;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.bento-card__accent-tag svg {
+  flex: 0 0 auto;
 }
 
 .bento-card__kicker {
@@ -991,40 +1058,6 @@ function onProjectClick(event: MouseEvent, slug: string) {
   line-height: 1.45;
 }
 
-/* ---------- 真实 metrics 摘要 ---------- */
-.bento-card__metrics {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin: 0;
-  padding: 10px 0 0;
-  border-top: 1px dashed var(--color-border);
-  list-style: none;
-}
-
-.bento-metric {
-  display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
-  font-size: 0.73rem;
-  line-height: 1.55;
-}
-
-.bento-metric__label {
-  color: var(--color-text-muted);
-  font-size: 0.64rem;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.bento-metric__value {
-  min-width: 0;
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
 /* ---------- 技术栈标签 ---------- */
 .bento-card__tags {
   display: flex;
@@ -1126,8 +1159,46 @@ function onProjectClick(event: MouseEvent, slug: string) {
   transform: translate(1.5px, -1.5px);
 }
 
+.bento-card__lab {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 9px;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+  font-size: 0.74rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.bento-card__lab:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.bento-card__lab-arrow {
+  display: inline-block;
+  line-height: 1;
+  transition: transform 180ms var(--ease-out);
+}
+
+.bento-card__lab:hover .bento-card__lab-arrow {
+  transform: rotate(180deg);
+}
+
 .bento-card__cta:focus-visible,
-.bento-card__repo:focus-visible {
+.bento-card__repo:focus-visible,
+.bento-card__lab:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
@@ -1305,10 +1376,6 @@ function onProjectClick(event: MouseEvent, slug: string) {
     max-width: calc(100% - 14px);
   }
 
-  .bento-metric {
-    grid-template-columns: 62px minmax(0, 1fr);
-    gap: 8px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1319,8 +1386,14 @@ function onProjectClick(event: MouseEvent, slug: string) {
   .bento-card__cta,
   .bento-card__arrow,
   .bento-card__repo,
-  .bento-card__repo-arrow {
+  .bento-card__repo-arrow,
+  .bento-card__lab,
+  .bento-card__lab-arrow {
     transition: none;
+  }
+
+  .bento-card__lab:hover .bento-card__lab-arrow {
+    transform: none;
   }
 
 }

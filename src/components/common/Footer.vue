@@ -4,12 +4,13 @@ import { RouterLink } from 'vue-router'
 import { Check, Copy } from 'lucide-vue-next'
 import { useCommandBar } from '@/composables/useCommandBar'
 import { useSound } from '@/composables/useSound'
+import { SELF_PROMO_TEXT } from '@/data/self-promo'
 import LogoMark from './LogoMark.vue'
 
 const EMAIL = '535304334@qq.com'
 const lastUpdated = __LAST_UPDATED__.substring(0, 10)
 
-const copied = ref(false)
+const copied = ref<'email' | 'promo' | null>(null)
 let copyTimer: number | null = null
 
 const { open: openCommandBar } = useCommandBar()
@@ -26,22 +27,30 @@ function scrollToTop() {
   window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
 
-async function copyEmail() {
+async function copyText(text: string, target: 'email' | 'promo') {
   if (copyTimer !== null) {
     window.clearTimeout(copyTimer)
     copyTimer = null
   }
   try {
-    await navigator.clipboard.writeText(EMAIL)
-    copied.value = true
+    await navigator.clipboard.writeText(text)
+    copied.value = target
     playSound('copy')
     copyTimer = window.setTimeout(() => {
-      copied.value = false
+      copied.value = null
       copyTimer = null
     }, 1500)
   } catch {
-    copied.value = false
+    copied.value = null
   }
+}
+
+function copyEmail(): Promise<void> {
+  return copyText(EMAIL, 'email')
+}
+
+function copyPromo(): Promise<void> {
+  return copyText(SELF_PROMO_TEXT, 'promo')
 }
 
 onUnmounted(() => {
@@ -62,17 +71,25 @@ onUnmounted(() => {
           <button
             type="button"
             class="footer__btn"
-            :class="{ 'is-copied': copied }"
+            :class="{ 'is-copied': copied === 'email' }"
             :aria-label="`点击复制邮箱 ${EMAIL}`"
             :title="`点击复制邮箱 ${EMAIL}`"
             @click="copyEmail"
           >
             <span class="footer__btn-stack">
-              <span class="footer__btn-item" :class="{ 'is-hidden': copied }" aria-hidden="true">
+              <span
+                class="footer__btn-item"
+                :class="{ 'is-hidden': copied === 'email' }"
+                aria-hidden="true"
+              >
                 <Copy :size="13" :stroke-width="2" aria-hidden="true" />
                 {{ EMAIL }}
               </span>
-              <span class="footer__btn-item" :class="{ 'is-hidden': !copied }" aria-hidden="true">
+              <span
+                class="footer__btn-item"
+                :class="{ 'is-hidden': copied !== 'email' }"
+                aria-hidden="true"
+              >
                 <Check :size="13" :stroke-width="2" aria-hidden="true" />
                 已复制邮箱
               </span>
@@ -90,29 +107,58 @@ onUnmounted(() => {
           </a>
           <span class="footer__sep" aria-hidden="true">·</span>
           <RouterLink to="/resume" class="footer__link plain-link">简历</RouterLink>
+          <span class="footer__sep" aria-hidden="true">·</span>
+          <button
+            type="button"
+            class="footer__action footer__promo"
+            :class="{ 'is-copied': copied === 'promo' }"
+            :aria-label="copied === 'promo' ? '已复制 100 字自荐语' : '复制 100 字自荐语'"
+            :title="SELF_PROMO_TEXT"
+            @click="copyPromo"
+          >
+            <span class="footer__btn-stack">
+              <span
+                class="footer__btn-item"
+                :class="{ 'is-hidden': copied === 'promo' }"
+                aria-hidden="true"
+              >
+                <Copy :size="12" :stroke-width="2" aria-hidden="true" />
+                复制 100 字自荐语
+              </span>
+              <span
+                class="footer__btn-item"
+                :class="{ 'is-hidden': copied !== 'promo' }"
+                aria-hidden="true"
+              >
+                <Check :size="12" :stroke-width="2" aria-hidden="true" />
+                已复制自荐语
+              </span>
+            </span>
+          </button>
         </div>
 
-        <p class="footer__colophon mono" data-colophon>Vue 3 · TypeScript · 0 UI 框架 · 3 运行时依赖 · 219+ 门禁</p>
+        <p class="footer__colophon mono" data-colophon>Vue 3 · TypeScript · 0 UI 框架 · 3 运行时依赖 · 818+ 门禁 · v7.0</p>
       </div>
 
       <div class="footer__meta">
-        <span class="footer__date mono">更新于 {{ lastUpdated }}</span>
+        <span class="footer__date mono">构建于 {{ lastUpdated }}</span>
         <button
           type="button"
           class="footer__action"
-          title="返回顶部"
+          title="回到首屏"
           @click="scrollToTop"
         >
-          ↑ 返回顶部
+          ↑ 回到首屏
         </button>
         <button
           type="button"
           class="footer__kbd-btn"
-          aria-label="打开快捷搜索（Ctrl K）"
-          title="快捷搜索（Ctrl K）"
+          aria-label="检索页面、技术证据与演练（Ctrl 或 Command K）"
+          title="检索页面、技术证据与演练（Ctrl / ⌘ K）"
           @click="openCommandBar"
         >
-          <kbd class="kbd">Ctrl K</kbd>
+          <kbd class="kbd">⌘/Ctrl K</kbd>
+          <span class="footer__kbd-label">检索</span>
         </button>
       </div>
     </div>
@@ -247,16 +293,33 @@ onUnmounted(() => {
   background-color: var(--color-accent-subtle);
 }
 
+.footer__action.is-copied {
+  color: var(--color-accent);
+}
+
+.footer__promo {
+  min-width: 8.75rem;
+  justify-content: flex-start;
+  font-size: var(--text-xs);
+}
+
 .footer__kbd-btn {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   padding: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
   border-radius: var(--radius-xs);
   transition: opacity var(--transition-fast);
 }
 
 .footer__kbd-btn:hover {
   opacity: 0.75;
+}
+
+.footer__kbd-label {
+  white-space: nowrap;
 }
 
 @media (max-width: 640px) {

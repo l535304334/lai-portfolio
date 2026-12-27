@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { ArrowUpRight, Check, ChevronDown, Copy } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onUnmounted, ref, watch } from 'vue'
+import { Check, ChevronDown, Copy } from 'lucide-vue-next'
 import { personal } from 'virtual:personal-content'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
 import { useSound } from '@/composables/useSound'
 import {
   ABOUT_TIMELINE,
   ABOUT_TIMELINE_NOTE,
+  ABOUT_VALUE_LINKS,
   ABOUT_VALUES_FALLBACK,
   type AboutCommit,
 } from '@/data/about-timeline'
+import { SELF_PROMO_TEXT } from '@/data/self-promo'
 
 const { playSound } = useSound()
 
@@ -19,8 +21,17 @@ const GITHUB = 'https://github.com/l535304334'
 const COPIED_HOLD_MS = 2400
 const COPY_DEBOUNCE_MS = 400
 
-const copied = ref(false)
+type CopyTarget = 'email' | 'promo'
+
+const copied = ref<CopyTarget | null>(null)
+const copyNotice = ref('')
+const fallback = ref<{ label: string; text: string } | null>(null)
+const fallbackField = ref<HTMLTextAreaElement | null>(null)
+const fallbackDialogRef = ref<HTMLElement | null>(null)
+let lastFocusedEl: HTMLElement | null = null
+let previousBodyOverflow = ''
 let copiedTimer: ReturnType<typeof setTimeout> | undefined
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
 let lastCopyAt = 0
 
 function clearCopiedTimer() {
@@ -30,7 +41,17 @@ function clearCopiedTimer() {
   }
 }
 
-onBeforeUnmount(clearCopiedTimer)
+function clearNoticeTimer() {
+  if (noticeTimer) {
+    clearTimeout(noticeTimer)
+    noticeTimer = undefined
+  }
+}
+
+onBeforeUnmount(() => {
+  clearCopiedTimer()
+  clearNoticeTimer()
+})
 
 async function writeClipboard(text: string): Promise<boolean> {
   try {
@@ -60,31 +81,159 @@ async function writeClipboard(text: string): Promise<boolean> {
   }
 }
 
-async function copyEmail() {
-  const now = Date.now()
-  if (now - lastCopyAt < COPY_DEBOUNCE_MS) return
-  lastCopyAt = now
-  const ok = await writeClipboard(EMAIL)
-  if (!ok) return
-  copied.value = true
-  playSound('copy')
+function scheduleReset() {
   clearCopiedTimer()
+  clearNoticeTimer()
   copiedTimer = setTimeout(() => {
-    copied.value = false
+    copied.value = null
     copiedTimer = undefined
+  }, COPIED_HOLD_MS)
+  noticeTimer = setTimeout(() => {
+    copyNotice.value = ''
+    noticeTimer = undefined
   }, COPIED_HOLD_MS)
 }
 
-/* ---------- 时间轴：单项展开手风琴 + 键盘 ---------- */
+function openFallback(label: string, text: string) {
+  if (!fallback.value) {
+    lastFocusedEl =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+  }
+  fallback.value = { label, text }
+  copied.value = null
+  copyNotice.value = '剪贴板不可用，已打开手动复制面板'
+  clearCopiedTimer()
+  clearNoticeTimer()
+  noticeTimer = setTimeout(() => {
+    copyNotice.value = ''
+    noticeTimer = undefined
+  }, COPIED_HOLD_MS)
+  void nextTick(() => {
+    fallbackField.value?.focus()
+    fallbackField.value?.select()
+  })
+}
+
+function closeFallback() {
+  fallback.value = null
+  fallbackField.value = null
+}
+
+function fallbackFocusables(): HTMLElement[] {
+  const root = fallbackDialogRef.value
+  if (!root) return []
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  )
+}
+
+function onFallbackKeydown(event: KeyboardEvent) {
+  if (!fallback.value) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    closeFallback()
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusables = fallbackFocusables()
+  if (!focusables.length) return
+  event.preventDefault()
+  const current =
+    document.activeElement instanceof HTMLElement ? focusables.indexOf(document.activeElement) : -1
+  const step = event.shiftKey ? -1 : 1
+  const nextIndex = (current + step + focusables.length) % focusables.length
+  focusables[nextIndex]?.focus()
+}
+
+watch(
+  () => fallback.value !== null,
+  async (open) => {
+    if (open) {
+      window.addEventListener('keydown', onFallbackKeydown, true)
+      previousBodyOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+      await nextTick()
+      fallbackField.value?.focus()
+      fallbackField.value?.select()
+    } else {
+      window.removeEventListener('keydown', onFallbackKeydown, true)
+      document.body.style.overflow = previousBodyOverflow
+      previousBodyOverflow = ''
+      await nextTick()
+      const target = lastFocusedEl
+      lastFocusedEl = null
+      if (target?.isConnected) target.focus()
+    }
+  },
+)
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onFallbackKeydown, true)
+  if (fallback.value) {
+    document.body.style.overflow = previousBodyOverflow
+    previousBodyOverflow = ''
+  }
+  lastFocusedEl = null
+})
+
+function selectFallback() {
+  fallbackField.value?.focus()
+  fallbackField.value?.select()
+}
+
+async function copyText(target: CopyTarget, text: string, fallbackLabel: string) {
+  const now = Date.now()
+  if (now - lastCopyAt < COPY_DEBOUNCE_MS) return
+  lastCopyAt = now
+  const ok = await writeClipboard(text)
+  if (!ok) {
+    openFallback(fallbackLabel, text)
+    return
+  }
+  copied.value = target
+  copyNotice.value = '✓ 已写入剪贴板，可直接粘贴'
+  playSound('copy')
+  scheduleReset()
+}
+
+function copyEmail() {
+  return copyText('email', EMAIL, '邮箱')
+}
+
+function copyPromo() {
+  return copyText('promo', SELF_PROMO_TEXT, '自荐语')
+}
+
+/* ---------- 时间轴：单条手风琴 + 全部展开 / 仅看最新 + 键盘 ---------- */
 const timelineRef = ref<HTMLOListElement | null>(null)
-const openHash = ref<string | null>(ABOUT_TIMELINE[0]?.hash ?? null)
+const initialHash = ABOUT_TIMELINE[0]?.hash ?? null
+const openHashes = ref<string[]>(initialHash ? [initialHash] : [])
+
+const allOpen = computed(() => ABOUT_TIMELINE.every((item) => openHashes.value.includes(item.hash)))
+const onlyLatest = computed(
+  () => openHashes.value.length === 1 && openHashes.value[0] === initialHash,
+)
 
 function toggleCommit(item: AboutCommit) {
-  const next = openHash.value === item.hash ? null : item.hash
-  if (next !== openHash.value) {
-    openHash.value = next
-    playSound('tick')
-  }
+  openHashes.value = openHashes.value.includes(item.hash)
+    ? openHashes.value.filter((hash) => hash !== item.hash)
+    : [item.hash]
+  playSound('tick')
+}
+
+function expandAll() {
+  if (allOpen.value) return
+  openHashes.value = ABOUT_TIMELINE.map((item) => item.hash)
+  playSound('tick')
+}
+
+function showLatest() {
+  if (onlyLatest.value) return
+  openHashes.value = initialHash ? [initialHash] : []
+  playSound('tick')
 }
 
 function focusNode(index: number) {
@@ -104,7 +253,7 @@ function onNodeKeydown(event: KeyboardEvent, index: number) {
 }
 
 function isOpen(hash: string) {
-  return openHash.value === hash
+  return openHashes.value.includes(hash)
 }
 
 /* ---------- 信条：about.md values 为主，schema 缺失时用兜底 ---------- */
@@ -112,14 +261,21 @@ const values = computed(() => {
   const fromMd = personal?.values
   return fromMd && fromMd.length > 0 ? fromMd : ABOUT_VALUES_FALLBACK
 })
+
+const valuesWithSource = computed(() =>
+  values.value.map((value) => ({
+    ...value,
+    source: ABOUT_VALUE_LINKS[value.num] ?? null,
+  })),
+)
 </script>
 
 <template>
   <div v-if="personal" class="about container container--article">
     <!-- 顶部自述 -->
     <header class="about__head">
-      <p class="about__eyebrow mono">ABOUT / EVIDENCE OVER ADJECTIVES</p>
-      <h1 class="about__title">{{ personal.title }}</h1>
+      <p class="about__eyebrow mono">EVOLUTION // GIT LOG -P</p>
+      <h1 class="about__title">工程演进与原则</h1>
       <p v-if="personal.subtitle" class="about__sub">{{ personal.subtitle }}</p>
 
       <ul v-if="personal.facts?.length" class="about__facts" aria-label="基本信息">
@@ -134,13 +290,35 @@ const values = computed(() => {
       </div>
     </header>
 
-    <!-- 01 · git log --graph 风格时间轴 -->
+    <!-- 01 · git diff 风格时间轴 -->
     <section class="about__section" aria-labelledby="timeline-title">
       <div class="about__sec-head">
         <p class="about__eyebrow mono">01 / GIT LOG --GRAPH</p>
-        <h2 id="timeline-title" class="about__sec-title">项目跃迁时间轴</h2>
+        <div class="about__sec-row">
+          <h2 id="timeline-title" class="about__sec-title">项目跃迁时间轴</h2>
+          <div class="timeline__controls" role="group" aria-label="时间轴展开方式">
+            <button
+              type="button"
+              class="timeline__control"
+              :class="{ 'is-active': allOpen }"
+              :aria-pressed="allOpen"
+              @click="expandAll"
+            >
+              全部展开
+            </button>
+            <button
+              type="button"
+              class="timeline__control"
+              :class="{ 'is-active': onlyLatest }"
+              :aria-pressed="onlyLatest"
+              @click="showLatest"
+            >
+              仅看最新
+            </button>
+          </div>
+        </div>
         <p class="about__sec-sub">
-          倒序回看四个项目：每个节点记下当时卡住的地方（瓶颈）与真正起作用的机制（关键跃迁）。
+          倒序回看四个项目：每个节点用 Git Diff 记下当时卡住的地方（- 瓶颈）与真正起作用的机制（+ 跃迁）。
           点击 commit 展开详情；↑ ↓ Home End 移动，Enter / Space 展开或收起。
         </p>
       </div>
@@ -197,18 +375,19 @@ const values = computed(() => {
             >
               <div class="timeline__panel-inner">
                 <div class="timeline__content">
+                  <p class="commit__hunk mono" aria-hidden="true">@@ 瓶颈 → 关键跃迁 @@</p>
                   <div class="commit__grid">
-                    <div class="commit__block">
+                    <div class="commit__block commit__block--bottleneck">
                       <h3 class="commit__label">
-                        <span class="commit__mark mono" aria-hidden="true">!?</span>
+                        <span class="commit__mark mono" aria-hidden="true">-</span>
                         瓶颈
                       </h3>
                       <p class="commit__text">{{ item.bottleneck }}</p>
                     </div>
                     <div class="commit__block commit__block--leap">
                       <h3 class="commit__label">
-                        <span class="commit__mark mono" aria-hidden="true">++</span>
-                        关键跃迁
+                        <span class="commit__mark mono" aria-hidden="true">+</span>
+                        跃迁
                       </h3>
                       <p class="commit__text">{{ item.leap }}</p>
                     </div>
@@ -220,8 +399,7 @@ const values = computed(() => {
                       class="btn btn--primary commit__btn"
                       :tabindex="isOpen(item.hash) ? undefined : -1"
                     >
-                      查看项目详情
-                      <span aria-hidden="true">→</span>
+                      打开案卷 →
                     </RouterLink>
                     <a
                       :href="item.repo"
@@ -230,9 +408,15 @@ const values = computed(() => {
                       class="btn btn--secondary commit__btn"
                       :tabindex="isOpen(item.hash) ? undefined : -1"
                     >
-                      仓库
-                      <ArrowUpRight :size="14" :stroke-width="2" aria-hidden="true" />
+                      源码 ↗
                     </a>
+                    <RouterLink
+                      :to="{ path: '/', query: { demo: item.demo } }"
+                      class="btn btn--secondary commit__btn"
+                      :tabindex="isOpen(item.hash) ? undefined : -1"
+                    >
+                      去演练 ↻
+                    </RouterLink>
                   </div>
                 </div>
               </div>
@@ -253,10 +437,18 @@ const values = computed(() => {
       </div>
 
       <div class="values">
-        <article v-for="value in values" :key="`${value.num}-${value.title}`" class="value-card surface-card">
+        <article
+          v-for="value in valuesWithSource"
+          :key="`${value.num}-${value.title}`"
+          class="value-card surface-card"
+        >
           <span class="value-card__num mono" aria-hidden="true">{{ value.num }}</span>
           <h3 class="value-card__title">{{ value.title }}</h3>
           <p class="value-card__desc">{{ value.description }}</p>
+          <RouterLink v-if="value.source" :to="value.source.to" class="value-card__source">
+            <span class="value-card__source-ctx">{{ value.source.label }}</span>
+            <span class="value-card__source-label">真实出处 →</span>
+          </RouterLink>
         </article>
       </div>
     </section>
@@ -267,66 +459,104 @@ const values = computed(() => {
         <p class="about__eyebrow mono">03 / CONTACT</p>
         <h2 id="contact-title" class="contact__title">有合适的春招机会，或想聊聊项目？</h2>
         <p class="contact__text">
-          邮箱点击即可复制，也可以用邮件客户端直接写信；更多提交记录与源码在 GitHub，简历支持
-          Java 后端 / 全栈 · AI 两种视角与打印导出。
+          复制后可直接粘贴到邮件或内推表单；两个入口分别通往源码仓库与在线履历，A4 导出在履历页内。
         </p>
 
         <div class="contact__actions">
           <button
             type="button"
             class="btn btn--primary contact__copy"
-            :class="{ 'is-copied': copied }"
-            :aria-label="copied ? '邮箱已复制' : '复制邮箱 535304334@qq.com'"
+            :class="{ 'is-copied': copied === 'email' }"
+            :aria-label="copied === 'email' ? '邮箱已复制' : '复制邮箱 535304334@qq.com'"
             @click="copyEmail"
           >
-            <Check v-if="copied" :size="15" :stroke-width="2.4" aria-hidden="true" />
+            <Check v-if="copied === 'email'" :size="15" :stroke-width="2.4" aria-hidden="true" />
             <Copy v-else :size="15" :stroke-width="2" aria-hidden="true" />
-            {{ copied ? '已复制邮箱' : '复制邮箱' }}
+            {{ copied === 'email' ? '✓ 已复制邮箱' : '复制邮箱' }}
           </button>
-          <a :href="`mailto:${EMAIL}`" class="contact__mail mono plain-link">{{ EMAIL }}</a>
-          <a
-            :href="GITHUB"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn--secondary contact__btn"
+          <button
+            type="button"
+            class="btn btn--secondary contact__promo"
+            :class="{ 'is-copied': copied === 'promo' }"
+            :title="SELF_PROMO_TEXT"
+            :aria-label="copied === 'promo' ? '自荐语已复制' : '复制 100 字自荐语'"
+            @click="copyPromo"
           >
-            GitHub
-            <ArrowUpRight :size="14" :stroke-width="2" aria-hidden="true" />
-          </a>
-          <RouterLink to="/resume" class="btn btn--secondary contact__btn">查看简历</RouterLink>
+            <Check v-if="copied === 'promo'" :size="15" :stroke-width="2.4" aria-hidden="true" />
+            <Copy v-else :size="15" :stroke-width="2" aria-hidden="true" />
+            {{ copied === 'promo' ? '✓ 已复制自荐语' : '复制 100 字自荐语' }}
+          </button>
         </div>
+        <p class="contact__promo-hint">约 100 字，微信 / 内推开场可直接粘贴。</p>
 
-        <p class="contact__toast" :class="{ 'is-visible': copied }" role="status" aria-live="polite">
-          <template v-if="copied">
+        <p class="contact__toast" :class="{ 'is-visible': copyNotice }" role="status" aria-live="polite">
+          <template v-if="copyNotice">
             <Check :size="14" :stroke-width="2.4" aria-hidden="true" />
-            <span>已复制邮箱 · {{ EMAIL }}</span>
+            <span>{{ copyNotice }}</span>
           </template>
         </p>
       </div>
 
-      <dl class="contact__list">
-        <div class="contact__row">
-          <dt class="mono">邮箱</dt>
-          <dd><a :href="`mailto:${EMAIL}`" class="contact__link plain-link">{{ EMAIL }}</a></dd>
-        </div>
-        <div class="contact__row">
-          <dt class="mono">GitHub</dt>
-          <dd>
-            <a :href="GITHUB" target="_blank" rel="noopener noreferrer" class="contact__link plain-link">
-              github.com/l535304334
-            </a>
-          </dd>
-        </div>
-        <div class="contact__row">
-          <dt class="mono">简历</dt>
-          <dd><RouterLink to="/resume" class="contact__link plain-link">/resume · 在线简历 / 打印 PDF</RouterLink></dd>
-        </div>
-        <div class="contact__row">
-          <dt class="mono">状态</dt>
-          <dd>2027 届春招 · 意向 Java 后端 / 全栈 / AI 应用</dd>
-        </div>
-      </dl>
+      <ul class="contact__channels" aria-label="联系与查看入口">
+        <li>
+          <a :href="`mailto:${EMAIL}`" class="contact__channel">
+            <span class="contact__channel-label mono">EMAIL</span>
+            <span class="contact__channel-value mono">{{ EMAIL }}</span>
+          </a>
+        </li>
+        <li>
+          <a
+            :href="GITHUB"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="contact__channel"
+          >
+            <span class="contact__channel-label mono">REPO</span>
+            <span class="contact__channel-value">GitHub <span aria-hidden="true">↗</span></span>
+          </a>
+        </li>
+        <li>
+          <RouterLink to="/resume" class="contact__channel">
+            <span class="contact__channel-label mono">CV</span>
+            <span class="contact__channel-value">在线简历 / 打印 PDF <span aria-hidden="true">→</span></span>
+          </RouterLink>
+        </li>
+      </ul>
+
+      <p class="contact__status">
+        <span class="mono">STATUS</span>
+        2027 届春招 · 意向 Java 后端 / 全栈 / AI 应用
+      </p>
     </section>
+
+    <!-- 剪贴板降级面板 -->
+    <div
+      v-if="fallback"
+      ref="fallbackDialogRef"
+      class="copy-fallback"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="about-fallback-title"
+      @click.self="closeFallback"
+      @keydown.esc="closeFallback"
+    >
+      <div class="copy-fallback__card">
+        <p id="about-fallback-title" class="copy-fallback__title">手动复制{{ fallback.label }}</p>
+        <p class="copy-fallback__hint">当前浏览器不允许直接写入剪贴板，请全选后按 Ctrl / Cmd + C。</p>
+        <textarea
+          ref="fallbackField"
+          class="copy-fallback__text mono"
+          readonly
+          rows="7"
+          :value="fallback.text"
+          aria-label="待复制文本"
+        />
+        <div class="copy-fallback__actions">
+          <button type="button" class="btn btn--primary" @click="selectFallback">全选文本</button>
+          <button type="button" class="btn btn--secondary" @click="closeFallback">关闭</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -379,6 +609,7 @@ const values = computed(() => {
   align-items: center;
   gap: 7px;
   min-width: 0;
+  max-width: 100%;
   padding: 5px 10px;
   border-radius: 9999px;
   border: 1px solid var(--color-border);
@@ -443,8 +674,17 @@ const values = computed(() => {
   margin-bottom: var(--space-5);
 }
 
+.about__sec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
 .about__sec-title {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   letter-spacing: -0.01em;
@@ -458,6 +698,47 @@ const values = computed(() => {
   font-size: var(--text-sm);
   line-height: var(--leading-prose);
   color: var(--color-text-secondary);
+}
+
+.timeline__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.timeline__control {
+  appearance: none;
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.timeline__control:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface-hover);
+}
+
+.timeline__control:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.timeline__control.is-active {
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
 }
 
 /* ---------- 时间轴 ---------- */
@@ -641,6 +922,13 @@ const values = computed(() => {
   padding: var(--space-4) 2px 4px;
 }
 
+.commit__hunk {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
 .commit__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -652,11 +940,18 @@ const values = computed(() => {
   padding: var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
+  border-left-width: 3px;
+  background-color: var(--color-card);
+}
+
+.commit__block--bottleneck {
+  border-left-color: var(--color-danger-border);
   background-color: var(--color-card);
 }
 
 .commit__block--leap {
   border-color: var(--color-accent-border);
+  border-left-color: var(--color-accent);
   background-color: var(--color-accent-subtle);
 }
 
@@ -671,6 +966,10 @@ const values = computed(() => {
   color: var(--color-text-secondary);
 }
 
+.commit__block--bottleneck .commit__label {
+  color: var(--color-danger);
+}
+
 .commit__block--leap .commit__label {
   color: var(--color-accent);
 }
@@ -679,19 +978,12 @@ const values = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  padding: 1px 5px;
-  border-radius: var(--radius-xs);
-  background-color: var(--color-bg);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
+  width: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
   letter-spacing: 0;
-}
-
-.commit__block--leap .commit__mark {
-  border-color: var(--color-accent-border);
-  color: var(--color-accent);
-  background-color: var(--color-card);
+  color: inherit;
 }
 
 .commit__text {
@@ -762,12 +1054,49 @@ const values = computed(() => {
   overflow-wrap: break-word;
 }
 
+.value-card__source {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  border-top: 1px dashed var(--color-border);
+  text-decoration: none;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.value-card__source-ctx {
+  overflow-wrap: anywhere;
+}
+
+.value-card__source-label {
+  color: var(--color-accent);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--color-accent-border);
+}
+
+.value-card__source:hover .value-card__source-label {
+  color: var(--color-accent-hover);
+}
+
+.value-card__source:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-xs);
+}
+
 /* ---------- 联系卡 ---------- */
 .about__contact {
   margin-top: var(--space-10);
   padding: var(--space-6);
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: var(--space-6);
   scroll-margin-top: var(--space-16);
 }
@@ -800,33 +1129,23 @@ const values = computed(() => {
   gap: var(--space-2);
 }
 
-.contact__copy {
+.contact__copy,
+.contact__promo {
   gap: 6px;
 }
 
-.contact__copy.is-copied {
-  background-color: var(--color-accent);
-  color: var(--color-accent-contrast);
-}
-
-.contact__mail {
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-  padding: 0 4px;
-  overflow-wrap: anywhere;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--color-border-strong);
-}
-
-.contact__mail:hover {
+.contact__copy.is-copied,
+.contact__promo.is-copied {
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
   color: var(--color-accent);
 }
 
-.contact__btn {
-  gap: 5px;
-  font-size: var(--text-xs);
-  padding: 8px 13px;
+.contact__promo-hint {
+  margin: var(--space-2) 0 0;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
 }
 
 .contact__toast {
@@ -849,58 +1168,131 @@ const values = computed(() => {
   transform: none;
 }
 
-.contact__list {
+.contact__channels {
+  list-style: none;
   margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  border-left: 1px dashed var(--color-border);
-  padding-left: var(--space-5);
+  gap: var(--space-2);
   min-width: 0;
 }
 
-.contact__row {
+.contact__channel {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 9px 0;
-  border-bottom: 1px dashed var(--color-border);
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-left: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-card);
+  text-decoration: none;
+  color: var(--color-text-primary);
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+  min-width: 0;
 }
 
-.contact__row:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
+.contact__channel:hover {
+  border-left-color: var(--color-accent);
+  background-color: var(--color-surface-hover);
 }
 
-.contact__row:first-child {
-  padding-top: 0;
+.contact__channel:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.contact__row dt {
+.contact__channel-label {
+  flex-shrink: 0;
   font-size: 10px;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--color-accent);
 }
 
-.contact__row dd {
+.contact__channel-value {
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.contact__status {
+  grid-column: 1 / -1;
   margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border);
   font-size: var(--text-xs);
   line-height: 1.65;
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
 
-.contact__link {
-  color: var(--color-text-primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--color-border-strong);
+.contact__status .mono {
+  margin-right: 10px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--color-brass);
 }
 
-.contact__link:hover {
-  color: var(--color-accent);
-  text-decoration-color: var(--color-accent-border);
+/* ---------- 剪贴板降级面板 ---------- */
+.copy-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background-color: rgba(19, 19, 17, 0.5);
+}
+
+.copy-fallback__card {
+  width: min(100%, 520px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-card);
+  box-shadow: 0 18px 48px rgba(19, 19, 17, 0.28);
+}
+
+.copy-fallback__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.copy-fallback__hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.copy-fallback__text {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+}
+
+.copy-fallback__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 /* ---------- 响应式 ---------- */
@@ -909,15 +1301,9 @@ const values = computed(() => {
     grid-template-columns: 1fr;
   }
 
-  .contact__list {
-    border-left: 0;
+  .contact__channels {
     border-top: 1px dashed var(--color-border);
-    padding-left: 0;
     padding-top: var(--space-4);
-  }
-
-  .contact__row:first-child {
-    padding-top: 9px;
   }
 }
 
@@ -974,6 +1360,9 @@ const values = computed(() => {
   .timeline__chev,
   .timeline__dot,
   .timeline__node,
+  .timeline__control,
+  .value-card__source-label,
+  .contact__channel,
   .contact__toast {
     transition: none;
   }
@@ -993,7 +1382,12 @@ const values = computed(() => {
   }
 
   .contact__copy,
-  .contact__toast {
+  .contact__promo,
+  .contact__promo-hint,
+  .contact__toast,
+  .timeline__controls,
+  .copy-fallback,
+  .value-card__source {
     display: none !important;
   }
 
@@ -1007,7 +1401,8 @@ const values = computed(() => {
 
   .timeline__node,
   .commit__block,
-  .value-card {
+  .value-card,
+  .contact__channel {
     background-color: #ffffff !important;
     border-color: #d4d4d4 !important;
     color: #222222 !important;
@@ -1024,10 +1419,11 @@ const values = computed(() => {
 
   .commit__label,
   .commit__text,
+  .commit__hunk,
   .value-card__desc,
   .about__sub,
   .about__intro :deep(p),
-  .contact__row dd {
+  .contact__channel-value {
     color: #222222 !important;
   }
 

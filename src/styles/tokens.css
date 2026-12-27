@@ -102,6 +102,16 @@
   --color-danger-bg: rgba(154, 63, 47, 0.1);
   --color-danger-border: rgba(154, 63, 47, 0.35);
 
+  /* v7 暖铜仪标：排队等待、α·σ 探索红利、实验基线、刻度编号 */
+  --color-brass: #8a5a18;
+  --color-brass-hover: #6f4611;
+  --color-brass-subtle: rgba(138, 90, 24, 0.09);
+  --color-brass-border: rgba(138, 90, 24, 0.28);
+
+  /* 仪器纸面点阵与角标 */
+  --color-dot: rgba(25, 24, 21, 0.12);
+  --color-mark: rgba(25, 24, 21, 0.42);
+
   --color-link: #1e4e3d;
   --color-link-underline: rgba(30, 78, 61, 0.3);
   --color-link-underline-hover: #1e4e3d;
@@ -143,6 +153,14 @@
   --color-danger: #e08a76;
   --color-danger-bg: rgba(224, 138, 118, 0.12);
   --color-danger-border: rgba(224, 138, 118, 0.4);
+
+  --color-brass: #dfb05c;
+  --color-brass-hover: #ecc47c;
+  --color-brass-subtle: rgba(223, 176, 92, 0.13);
+  --color-brass-border: rgba(223, 176, 92, 0.32);
+
+  --color-dot: rgba(243, 239, 232, 0.1);
+  --color-mark: rgba(243, 239, 232, 0.36);
 
   --color-link: #6eb89b;
   --color-link-underline: rgba(110, 184, 155, 0.35);

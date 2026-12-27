@@ -7,7 +7,10 @@ import {
   Briefcase,
   Code2,
   Copy,
+  Cpu,
+  Eye,
   FileText,
+  Fingerprint,
   FolderKanban,
   Heart,
   Home,
@@ -15,6 +18,8 @@ import {
   Lock,
   MonitorSmartphone,
   Search,
+  Send,
+  ShieldCheck,
   SlidersHorizontal,
   SunMoon,
   Timer,
@@ -23,11 +28,14 @@ import {
   VolumeX,
 } from 'lucide-vue-next'
 import { useCommandBar } from '@/composables/useCommandBar'
+import { useRoleLens, type RoleLens } from '@/composables/useRoleLens'
 import { useSound } from '@/composables/useSound'
 import { useTheme } from '@/composables/useTheme'
+import { COMMAND_EVIDENCE } from '@/data/command-index'
+import { SELF_PROMO_TEXT } from '@/data/self-promo'
+import type { DemoKind } from '@/types/demo'
 
-type CommandGroupName = '页面导航' | '项目案例' | '现场演练' | '快捷操作'
-type DemoKind = 'lock' | 'linucb' | 'fallback'
+type CommandGroupName = '页面导航' | '项目案卷' | '现场演练' | '技术证据' | '快捷操作'
 
 interface CommandItem {
   id: string
@@ -35,20 +43,28 @@ interface CommandItem {
   label: string
   hint: string
   icon: Component
+  keywords?: string[]
   action: () => void | Promise<void>
 }
 
-const GROUP_ORDER: CommandGroupName[] = ['页面导航', '项目案例', '现场演练', '快捷操作']
+const GROUP_ORDER: CommandGroupName[] = [
+  '页面导航',
+  '项目案卷',
+  '现场演练',
+  '技术证据',
+  '快捷操作',
+]
 const EMAIL = '535304334@qq.com'
 
 const router = useRouter()
 const { isOpen, close: closeBar, toggle: toggleBar } = useCommandBar()
 const { resolved, setMode } = useTheme()
 const { soundEnabled, toggleSound, playSound } = useSound()
+const { lens, setLens } = useRoleLens()
 
 const query = ref('')
 const selectedIndex = ref(0)
-const copied = ref(false)
+const copiedId = ref('')
 const inputRef = ref<HTMLInputElement | null>(null)
 const listRef = ref<HTMLElement | null>(null)
 const dialogRef = ref<HTMLElement | null>(null)
@@ -99,17 +115,17 @@ function toggleSoundFromBar() {
   dismiss(true)
 }
 
-async function copyEmail() {
+async function copyText(text: string, commandId: string) {
   if (copyTimer !== null) {
     window.clearTimeout(copyTimer)
     copyTimer = null
   }
   try {
-    await navigator.clipboard.writeText(EMAIL)
-    copied.value = true
+    await navigator.clipboard.writeText(text)
+    copiedId.value = commandId
     playSound('copy')
     copyTimer = window.setTimeout(() => {
-      copied.value = false
+      copiedId.value = ''
       copyTimer = null
       dismiss(true)
     }, 600)
@@ -118,7 +134,21 @@ async function copyEmail() {
   }
 }
 
-/* ---------- 命令清单（四组，严格按契约） ---------- */
+function copyEmail(): Promise<void> {
+  return copyText(EMAIL, 'act-email')
+}
+
+function copyPromo(): Promise<void> {
+  return copyText(SELF_PROMO_TEXT, 'act-promo')
+}
+
+function applyRoleLensFromBar(next: RoleLens) {
+  playSound('relay')
+  setLens(next)
+  dismiss(true)
+}
+
+/* ---------- 命令清单（五组，40+ 条目） ---------- */
 
 const commands = computed<CommandItem[]>(() => [
   // 页面导航
@@ -142,9 +172,10 @@ const commands = computed<CommandItem[]>(() => [
     id: 'nav-resume',
     group: '页面导航',
     label: '在线简历',
-    hint: '/resume',
+    hint: lens.value === 'all' ? '/resume' : `/resume?lens=${lens.value}`,
     icon: FileText,
-    action: () => navigateTo('/resume'),
+    action: () =>
+      navigateTo(lens.value === 'all' ? '/resume' : { path: '/resume', query: { lens: lens.value } }),
   },
   {
     id: 'nav-about',
@@ -154,10 +185,10 @@ const commands = computed<CommandItem[]>(() => [
     icon: UserRound,
     action: () => navigateTo('/about'),
   },
-  // 项目案例
+  // 项目案卷
   {
     id: 'proj-jiangnan',
-    group: '项目案例',
+    group: '项目案卷',
     label: '江南出行智慧服务平台',
     hint: '/projects/jiangnan-travel',
     icon: FolderKanban,
@@ -165,7 +196,7 @@ const commands = computed<CommandItem[]>(() => [
   },
   {
     id: 'proj-adaptive',
-    group: '项目案例',
+    group: '项目案卷',
     label: '自适应刷题系统',
     hint: '/projects/adaptive-quiz-system',
     icon: LineChart,
@@ -173,7 +204,7 @@ const commands = computed<CommandItem[]>(() => [
   },
   {
     id: 'proj-love',
-    group: '项目案例',
+    group: '项目案卷',
     label: '两地 Love 微信小程序',
     hint: '/projects/love-letter',
     icon: Heart,
@@ -181,7 +212,7 @@ const commands = computed<CommandItem[]>(() => [
   },
   {
     id: 'proj-interactive',
-    group: '项目案例',
+    group: '项目案卷',
     label: '通用离线刷题系统',
     hint: '/projects/interactive-quiz-system',
     icon: MonitorSmartphone,
@@ -212,6 +243,31 @@ const commands = computed<CommandItem[]>(() => [
     icon: Timer,
     action: () => launchDemo('fallback'),
   },
+  {
+    id: 'demo-sandbox',
+    group: '现场演练',
+    label: '演练离线安全沙箱',
+    hint: '/?demo=sandbox',
+    icon: ShieldCheck,
+    keywords: ['sandbox', 'zip slip', 'xxe', '压缩炸弹', '载荷'],
+    action: () => launchDemo('sandbox'),
+  },
+  // 技术证据直达
+  ...COMMAND_EVIDENCE.map((entry): CommandItem => ({
+    id: entry.id,
+    group: '技术证据',
+    label: entry.label,
+    hint: entry.demo ? `LIVE · ${entry.demo}` : `CASE · #${entry.anchor ?? 'challenge-1'}`,
+    icon: Fingerprint,
+    keywords: [entry.description, ...entry.keywords, entry.demo ?? '', entry.slug ?? ''],
+    action: () =>
+      entry.demo
+        ? launchDemo(entry.demo)
+        : navigateTo({
+            path: `/projects/${entry.slug ?? ''}`,
+            hash: `#${entry.anchor ?? 'challenge-1'}`,
+          }),
+  })),
   // 快捷操作
   {
     id: 'act-theme',
@@ -230,12 +286,31 @@ const commands = computed<CommandItem[]>(() => [
     action: toggleSoundFromBar,
   },
   {
-    id: 'act-resume-lens',
+    id: 'act-lens-all',
     group: '快捷操作',
-    label: '切换简历为 Java 后端聚焦',
-    hint: '/resume?lens=backend',
+    label: '切换全站视角为全览',
+    hint: 'LENS ALL',
+    icon: Eye,
+    keywords: ['视角', '全览', 'role lens'],
+    action: () => applyRoleLensFromBar('all'),
+  },
+  {
+    id: 'act-lens-backend',
+    group: '快捷操作',
+    label: '切换全站视角为 Java 后端',
+    hint: 'LENS BACKEND',
     icon: Briefcase,
-    action: () => navigateTo({ path: '/resume', query: { lens: 'backend' } }),
+    keywords: ['视角', 'java 后端', 'backend', 'role lens'],
+    action: () => applyRoleLensFromBar('backend'),
+  },
+  {
+    id: 'act-lens-ai',
+    group: '快捷操作',
+    label: '切换全站视角为全栈 · AI',
+    hint: 'LENS AI',
+    icon: Cpu,
+    keywords: ['视角', '全栈', 'ai', 'role lens'],
+    action: () => applyRoleLensFromBar('ai'),
   },
   {
     id: 'act-email',
@@ -245,6 +320,15 @@ const commands = computed<CommandItem[]>(() => [
     icon: Copy,
     action: copyEmail,
   },
+  {
+    id: 'act-promo',
+    group: '快捷操作',
+    label: '复制 100 字自荐语',
+    hint: 'SELF INTRO',
+    icon: Send,
+    keywords: ['自荐', '内推', '复制自荐语', '100 字'],
+    action: copyPromo,
+  },
 ])
 
 /* ---------- 搜索、分组与键盘选择 ---------- */
@@ -252,12 +336,11 @@ const commands = computed<CommandItem[]>(() => [
 const filteredCommands = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return commands.value
-  return commands.value.filter(
-    (c) =>
-      c.label.toLowerCase().includes(q) ||
-      c.hint.toLowerCase().includes(q) ||
-      c.group.toLowerCase().includes(q),
-  )
+  const tokens = q.split(/\s+/).filter(Boolean)
+  return commands.value.filter((c) => {
+    const haystack = [c.label, c.hint, c.group, ...(c.keywords ?? [])].join(' ').toLowerCase()
+    return tokens.every((token) => haystack.includes(token))
+  })
 })
 
 interface GroupedCommand extends CommandItem {
@@ -375,7 +458,7 @@ watch(isOpen, (open) => {
     document.body.style.overflow = 'hidden'
     query.value = ''
     selectedIndex.value = 0
-    copied.value = false
+    copiedId.value = ''
     nextTick(() => {
       inputRef.value?.focus()
       inputRef.value?.select()
@@ -388,7 +471,7 @@ watch(isOpen, (open) => {
       window.clearTimeout(copyTimer)
       copyTimer = null
     }
-    copied.value = false
+    copiedId.value = ''
     const target = previousFocus
     previousFocus = null
     if (shouldRestoreFocus && target?.isConnected) target.focus()
@@ -425,13 +508,13 @@ onUnmounted(() => {
         class="cmdbar"
         role="dialog"
         aria-modal="true"
-        aria-label="Action Palette · 快捷跳转与操作"
+        aria-label="Command & Evidence Palette · 全局检索与快捷操作"
         @keydown="onDialogKeyDown"
       >
         <div class="cmdbar__head">
-          <span class="cmdbar__eyebrow mono">Action Palette</span>
+          <span class="cmdbar__eyebrow mono">COMMAND &amp; EVIDENCE PALETTE</span>
           <span class="cmdbar__count mono" aria-live="polite">
-            {{ flatVisibleCommands.length }} / {{ commands.length }} 动作
+            {{ flatVisibleCommands.length }} / {{ commands.length }} 条目
           </span>
         </div>
 
@@ -442,7 +525,7 @@ onUnmounted(() => {
             v-model="query"
             type="text"
             class="cmdbar__input"
-            placeholder="搜索页面、项目、演练或操作..."
+            placeholder="搜页面、演练，或输入 SKIP LOCKED / Cholesky / Zip Slip..."
             aria-label="搜索命令"
             role="combobox"
             aria-expanded="true"
@@ -489,21 +572,22 @@ onUnmounted(() => {
                 <component :is="item.icon" :size="15" :stroke-width="1.8" />
               </span>
               <span class="cmdbar__label">{{
-                copied && item.id === 'act-email' ? '已复制邮箱' : item.label
+                copiedId === item.id ? '已复制' : item.label
               }}</span>
               <span class="cmdbar__hint mono">{{ item.hint }}</span>
             </button>
           </div>
 
           <p v-if="flatVisibleCommands.length === 0" class="cmdbar__empty">
-            没有匹配「{{ query.trim() }}」的动作，试试搜索“自适应”或“演练”。
+            未检索到「{{ query.trim() }}」。试试输入：SKIP LOCKED、LinUCB、Zip Slip、msgSecCheck 或 简历
           </p>
         </div>
 
         <div class="cmdbar__footer" aria-hidden="true">
-          <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
-          <span><kbd class="kbd">↵</kbd> 打开</span>
-          <span><kbd class="kbd">ESC</kbd> 关闭</span>
+          <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 移动</span>
+          <span><kbd class="kbd">↵</kbd> 直达</span>
+          <span><kbd class="kbd">ESC</kbd> 退出</span>
+          <span>支持中文与技术词条模糊穿透</span>
         </div>
       </div>
     </div>

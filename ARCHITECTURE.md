@@ -1,142 +1,174 @@
-# Architecture — Portfolio v6.0.0
+# ARCHITECTURE.md · v7.0 精密工程实证台
 
-> 本文件为系统架构唯一权威来源（SSOT），以当前代码实现为准。最后同步：2026-12-27。
-> 交互契约细节见 [docs/V6_CONTRACT.md](docs/V6_CONTRACT.md)；设计令牌见 [src/styles/tokens.css](src/styles/tokens.css)。
+> 当前版本 v7.0.0（`feat/v7-atelier-instrument`）。本文以当前代码实现为准；视觉与交互约定见 [docs/design-system.md](docs/design-system.md)，实施计划与验收口径见 [docs/V7_OPTIMIZATION_PLAN.md](docs/V7_OPTIMIZATION_PLAN.md)。
 
-## 1. 总览
+## 1. 概览
 
-纯前端静态 SPA：**Vue 3.5 + TypeScript 5.6 strict + Vite 6 + Vue Router 4 + Lucide Vue**。运行时依赖严格 3 项，无后端、无数据库、无 UI/CSS/状态库。所有高阶动效由原生能力实现：View Transitions API、Web Audio API、IntersectionObserver、Pointer Events、ResizeObserver 与 CSS 弹簧曲线。
+- **定位**：2027 届春招的个人作品集，不是被排版的简历，而是可以在浏览器里拆解机制、注入故障、核对证据的工程仪器。
+- **栈**：Vue 3.5（`<script setup>` + Composition API，无状态管理库）+ Vue Router 4 + Vite 6 + TypeScript 5.6 strict + lucide-vue-next；`markdown-it` + `gray-matter` + `shiki` 仅在构建期使用（devDependencies）。
+- **红线**：运行时依赖严格为 `vue` / `vue-router` / `lucide-vue-next` **3 项**；无外部字体/CDN/API 请求（除 GitHub 与邮箱链接），所有演练、检索与动画在客户端完成。
 
 ```
-Markdown SSOT (src/content) ──构建期──▶ 虚拟模块 ──▶ 页面/组件
-                                              │
-                    ┌─────────────────────────┴─────────────────────────┐
-                    │  v6 引擎层                                         │
-                    │  useViewTransition · useSound · useScrollChoreography │
-                    │  usePointerCraft · SlidingPill · SoundToggle         │
-                    └─────────────────────────┬─────────────────────────┘
-                                              │
-         Home（演练台/Bento/X-Ray）· ProjectDetail（rail/手风琴/数据流/灯箱）
-         Resume（Recruiter Lens）· AiEngineering（8 模式/矩阵）· About（git-log）
-         NotFound（HTTP 诊断）· 404 保留真实路径与关键词推荐
+浏览器
+  DefaultLayout.vue（Theme / Sound / Role Lens / Skip link / Main）
+    ├─ NavBar.vue           顶栏 5 链接 + Role Lens 按钮 + ⌘K 搜索 + SoundToggle + ThemeToggle
+    ├─ CommandBar.vue       5 组命令 / 34 条技术证据直达（懒加载，不占首屏包）
+    ├─ <RouterView>         共享元素转场 useViewTransition
+    └─ Footer.vue           Colophon（0 UI 框架 · 3 运行时依赖 · v7.0）
+
+Home.vue
+  ├─ Hero + 4 句导语轮换（3200ms）
+  ├─ EngineeringWorkbench  ← LockOrderLab / LinucbLab / CircuitBreakerLab / OfflineSandboxLab
+  ├─ ProjectGallery        ← 去重 Bento 画廊 + TechXRay 证据索引单
+  └─ Tech stack / 亮点 / 联系
+
+ProjectDetail.vue
+  ├─ 左 sticky rail（阅读进度 + 6 节目录）
+  └─ 正文：工程概览 · 核心难点（ChallengeAccordion）· 机制蓝图（CodeBlueprint）· 面试追问（InterviewDrawer）· 图版证据（ProjectCover）· 系统分层（ArchitectureDiagram + 故障注入）
 ```
 
-## 2. 构建时内容管线
+## 2. 构建时内容管道
 
-`src/utils/content.ts` 在构建期用 `gray-matter`、`markdown-it`、`Shiki` 将 Markdown 编译为虚拟模块：
+`vite.config.ts` 只注册 `contentPlugin()`（`src/utils/content.ts`），把本地 Markdown 与数据模块编译成虚拟模块，运行时零 Markdown 解析、零 Shiki 解析：
 
-| 虚拟模块 | 数据源 | 消费方 |
+| 虚拟模块 | 内容 | 消费方 |
 |---|---|---|
-| `virtual:content` | `src/content/projects/*.md`（摘要） | Home · ProjectGallery |
-| `virtual:project-detail` | `src/content/projects/*.md`（全文 + 挑战/图库/架构） | ProjectDetail · ChallengeAccordion · ArchitectureDiagram |
-| `virtual:ai-engineering-content` | `src/content/ai-engineering/index.md` | AiEngineering |
-| `virtual:skills-content` | `src/content/skills/index.md` | 技术栈/证据（遗留兼容） |
-| `virtual:resume-content` | `src/content/resume/index.md` | Resume |
-| `virtual:personal-content` | `src/content/personal/about.md` | About |
+| `virtual:content` | 4 个项目 frontmatter + 渲染后的 HTML + v7 字段（`caseCode` / `demoKey` / `constraints` / `codeBlueprints` / `interviewQas`） | 首页、项目列表、Command 面板 |
+| `virtual:project-detail` | 按需的项目详情正文 | `ProjectDetail.vue` |
+| `virtual:ai-engineering-content` | 门禁挑战回合、攻击样本、状态机与 `ai-governance` / `ai-workflow` 内容 | `AiEngineering.vue` |
+| `virtual:skills-content` / `virtual:resume-content` / `virtual:personal-content` | 技能、简历、个人信息 | 对应页面 |
 
-- 项目详情在渲染全文 `html` 的同时，解析出 `introHtml`、`outroHtml`、`challenges[]`（`id / number / title / badge / problemHtml / solutionHtml / resultHtml`）；`challengeBadges` 来自 frontmatter，缺失时从「结果」首句截断兜底。
-- `docs/V6_CONTRACT.md` §8 定义了精确解析边界：不破坏 `html / gallery / abstract` 既有字段。
-- v6 新增数据模块（非 Markdown、强类型静态数据）：`src/data/tech-evidence.ts`（12 项技术→项目证据）、`src/data/architecture/index.ts`（`dataFlow` 脉冲链路）、`src/data/ai-workflow.ts`（8 模式）、`src/data/ai-governance.ts`（4 行治理矩阵）、`src/data/about-timeline.ts`（4 个演进节点 + 3 信条）。
-- `vite.config.ts` 注入 `__LAST_UPDATED__` 与 `__GIT_COMMIT__` 供页脚展示。
+- Shiki 在**构建期**把 `codeBlueprints[].code` 渲染成带 token 的 HTML 字符串；`CodeBlueprint.vue` 只做展示、复制（`navigator.clipboard.writeText`，失败回退 `textarea + execCommand`）与角标，不引入 Shiki 运行时。
+- `vite.config.ts` 另通过 `define` 注入 `__LAST_UPDATED__`（优先 `git log -1 --format=%cI`，无 git 时回退构建时间）。
+- 内容字段全部可选：缺失 `caseCode` / `constraints` / `codeBlueprints` / `interviewQas` 时对应章节自动省略，旧 Markdown 仍可构建。
 
-## 3. 路由结构（`src/router/index.ts`）
+## 3. 路由
 
-| 路由 | 页面 | 关键交互 |
+`src/router/index.ts`：`/`、`/projects/:slug`、`/ai-engineering`、`/resume`、`/about`、`/:pathMatch(.*)*`（404）。
+
+- 重定向：`/ai-practice` → `/ai-engineering`；`/skills` → `/#stack`；`/interview` → `/#projects`；`/projects/exam-system` → `/projects/interactive-quiz-system`。
+- 导航统一用 `router.push`；页面切换通过 `useViewTransition` 在支持 View Transitions 且非 reduced-motion 时启用 `drill-in` / `drill-back`，失败回退普通跳转。
+
+## 4. v7 引擎层
+
+### 4.1 全局 Role Lens（`useRoleLens`）
+
+- 单例状态 `RoleLens = 'all' | 'backend' | 'ai'`，选项标签为「全览 / Java 后端 / 全栈 · AI」。
+- 初始化优先级：URL `?lens=` → `localStorage['site-lens']` → `'all'`；别名归一：`java` / `java-backend` → `backend`，`fullstack` / `fullstack-ai` → `ai`。
+- 副作用：写入 `document.documentElement.dataset.lens` 供 CSS 视角高亮；`setLens` 持久化 localStorage、`history.replaceState` 同步 `?lens=`（`all` 时删除参数）、派发 `role-lens-change` 事件；`syncLensFromQuery` 供路由与 `popstate` 同步（空值不重置）。
+- 使用范围：NavBar 视角按钮（`nav__lens`，≤920px 收进 CommandBar）、首页导语与项目高亮、Command 面板、简历页 `?lens=` 预选视角。
+- `roleIncludes(category)` 判断分类是否属于当前视角证据范围（`backend` 匹配 backend/java/server；`ai` 匹配 ai/fullstack/frontend/offline/cross-platform）。
+
+### 4.2 Command Palette 证据直达
+
+- 入口：顶栏搜索按钮或 `⌘K` / `Ctrl+K`；Esc 关闭，焦点被困在弹层内。
+- 5 组：`页面导航`、`项目案卷`、`现场演练`、`技术证据`、`快捷操作`；数据来自 `src/data/command-index.ts`（34 条技术证据词条）。
+- 技术证据条目带 `slug` 与 `challengeAnchor`，选中后跳转 `/projects/<slug>#<anchor>` 直达对应难点（例如 SKIP LOCKED → 江南出行 `#challenge-1`）；演练条目带 `demoKey`，在首页触发 `workbench:demo` 事件切换象限。
+- 懒加载：`CommandBar.vue` 异步挂载，不进入首屏关键包。
+
+### 4.3 4 象限演练台（恒深炭黑仪器面板）
+
+`EngineeringWorkbench.vue` + `src/components/home/workbench/*`，`DemoKind = 'lock' | 'linucb' | 'fallback' | 'sandbox'`（`src/types/demo.ts`）：
+
+| 象限 | 组件 | 机制 |
 |---|---|---|
-| `/` | Home | Hero + 微演练台 `#workbench` + `ProjectGallery`（Bento + X-Ray）；`?demo=lock\|linucb\|fallback` |
-| `/projects/:slug` | ProjectDetail | 左栏 sticky rail、手风琴、灯箱、架构脉冲；未知 slug → 404 且保留原路径 |
-| `/ai-engineering` | AiEngineering | 8 模式状态机 `#workflow`、治理矩阵 |
-| `/resume` | Resume | Recruiter Lens；`?lens=full\|backend\|ai` |
-| `/about` | About | `git log --graph` 时间轴、3 信条、`#contact` |
-| `/:pathMatch(.*)*` | NotFound | HTTP 诊断终端、关键词推荐、搜索面板 |
-| 重定向 | `/ai-practice` → `/ai-engineering`、`/skills` → `/#stack`、`/interview` → `/#projects`、`/projects/exam-system` → `/projects/interactive-quiz-system` | 兼容旧外链 |
+| LAB 01 并发锁序 | `LockOrderLab.vue` | SVG 锁等待图（3 方并发、循环等待 → DEADLOCK 闭环）对比统一锁序派单（有序 + 取消等待边 → COMMITTED）；DB 行锁队列与 SKIP LOCKED 演示 |
+| LAB 02 LinUCB 调参 | `LinucbLab.vue` | 4 臂 7 维 LinUCB，堆叠条显示 μ + α·σ，标出 Random 10.1pp 与 Weakest-first 10.7pp 基线；α 0.25 / 1.0 / 2.0 滑杆与随机反馈/混合反馈切换 |
+| LAB 03 AI 3s 熔断 | `CircuitBreakerLab.vue` | 白名单 4 字段 `{idx, price, duration, seats}` 校验；模型 3.0s 未返还 → 熔断器 OPEN → 确定性降级 FALLBACK |
+| LAB 04 离线安全沙箱 | `OfflineSandboxLab.vue` | 4 个载荷（`../evil.json` ZIP Slip、50MB 炸弹、XXE ENTITY、5,909 题合法 JSON）过 4 道关：路径白名单、大小限制 2MB/8MB、XML 线性解析、离线 CSP & IndexedDB |
 
-- `router.afterEach` 同步 `document.title`、`meta description`、canonical 与 Open Graph/Twitter 文本。
-- 详情页在 `onMounted` 与 `watch(project)` 中用 `notFoundLocation()` 转到 `name: 'not-found'`，并把 `pathMatch` 设为 `route.path` 的段数组，保证 404 终端卡显示真实请求路径、关键词推荐正确。
+- 象限切换用 `SlidingPill`；支持 `?demo=lock|linucb|fallback|sandbox` 直达，Home 监听 `workbench:demo` 同步 URL。
+- 面板内所有颜色走 scoped 仪器 token（`--wb-bg #1a1815`、`--wb-pine #7cc3a4`、`--wb-amber #e0b15c`、`--wb-danger #e9a08b`），**不随 `site-theme` 反转**。
+- 所有演练本地实时演算、零外部请求；数值口径标注为“源自真实仓库源码与离线仿真记录”。
 
-## 4. v6 交互引擎层
+### 4.4 Bento 去重与 X-Ray 证据索引
 
-| 模块 | 职责 | 关键实现 |
+- Home 不再渲染 `TechXRay.vue`；`ProjectGallery.vue` 同时承载按分类筛选的去重 Bento 项目卡与 X-Ray 证据索引单，避免首页项目内容重复。
+- 技术条目证据来自 `src/data/tech-evidence.ts`：`TechEvidenceItem { slug, note, challengeAnchor? }`，命中时在卡内显示 `.bento-card__evidence` 微标；点击直达项目对应难点锚点。
+- 同一份证据数据同时驱动 Command 面板的 `技术证据` 组（证据直达），保证首页索引与命令检索指向同一批仓库实现，不出现第二份手写证据。
+
+### 4.5 项目案卷 6 节
+
+`ProjectDetail.vue` 按 frontmatter 渲染，缺失自动省略：
+
+1. **工程概览**：`constraints` 约束速览（硬约束/指标/边界）。
+2. **核心难点**：`ChallengeAccordion.vue`（数据驱动手风琴，`#challenge-N` 锚点，`aria-expanded`，支持全部展开）。
+3. **机制蓝图**：`CodeBlueprint.vue`，Shiki 构建期预渲染代码、`figure.blueprint` 角标、复制按钮。
+4. **面试追问**：`InterviewDrawer.vue`，每项目 3 道追问（`interviewQas`），默认折叠，`aria-expanded` / `aria-controls`，含“诚实边界”。
+5. **图版证据**：`ProjectCover.vue` 主图版 + 胶片缩略图带 + 可缩放灯箱（100%/200%，键盘 Esc/方向键），点击主图可放大。
+6. **系统分层**：`ArchitectureDiagram.vue`，数据流脉冲（650ms/节点、上一步/下一步/重播/停止）+ 故障注入视角（`faultInjection`：`origin` / `guard` / `blocked` / `fallback` / `bypass`）。
+
+左 sticky rail 宽 `210px`（≥1080px），含阅读进度与 6 节目录；≤920px 改为顶部可折叠目录。打印时 rail 隐藏、手风琴全展开。
+
+### 4.6 其余页面交互
+
+- **简历 `/resume`**：三角色视角预选（`?lens=`）、复制纯文本简历、A4 打印（白底 `#111`，深色主题同样生效）；打印隐藏 `.no-print` 与 Toast、清零 `.lens-faded`。
+- **开源 `/ai-engineering`**：门禁挑战回合、攻击样本（`GuardrailTester.vue` 越界故障注入器：4 种攻击 + 自检日志）、`CorpusDiffCard.vue`（“旧命题 → 新反例 → 留痕修订”示例，明确标注“虚构”）、8 模式流水线、状态机 SVG。
+- **关于 `/about`**：Git Diff 时间线（`git log` 快照）、全部展开/收起与“最新”切换、复制 100 字自荐语（`src/data/self-promo.ts`）。
+- **404**：终端风格，支持 `help` / `ls` / `open` / `demo` / `clear` 命令与关键词建议，可直达演练台与项目。
+
+## 5. 主题与视觉
+
+- Tokens 唯一来源：`src/styles/tokens.css`；全局样式 `src/styles/global.css`。配色为 Warm Stone × Charcoal Ink × Deep Forest Pine + Warm Brass（`--color-brass #8a5a18` / 深色 `#dfb05c`）。
+- `site-theme`：`light` / `dark` / `system`；`document.documentElement.dataset.theme` 驱动主题，跟随 `prefers-color-scheme`。
+- 首页 LAB 01–04 恒深色仪器面板；纸面点阵仅用于演练台、项目封面、架构图画布等视口。
+- 禁止蓝紫渐变、玻璃拟态 / `backdrop-filter`、粒子背景、霓虹光晕。
+
+## 6. 可访问性、响应式、打印
+
+- 视口矩阵：375 / 768 / 1280 / 1440；关键断点 1080（案卷 rail）、920（Role Lens 收进 CommandBar）、900（Bento 筛选）、479（移动端收口）。
+- 键盘：所有交互控件可 Tab/Enter/Space 操作；Command 面板焦点陷阱 + Esc；抽屉 `aria-expanded`；手风琴与筛选带 `aria-*`；skip link。
+- 动效：`prefers-reduced-motion: reduce` 下入场、计数、视差、按压与脉冲均可降级，功能按钮仍可手动操作。
+- 打印：`@media print` 白底黑字，隐藏导航/面板/工具，简历与项目详情按 A4 输出。
+
+## 7. 状态与存储契约
+
+| 位置 | 键值 | 说明 |
 |---|---|---|
-| `composables/useViewTransition.ts` | 共享元素路由转场 | 仅在 `startViewTransition` 存在且非 reduced-motion 时启用；动态设置 `view-transition-name: project-cover-<slug>`，`drill-in` / `drill-back` 方向属性；`finally` 清理；失败回退 `router.push` |
-| `components/common/SlidingPill.vue` | 分段控件滑动指示块 | `ResizeObserver` + `offsetLeft/offsetWidth`；`transform` + `width`；弹簧曲线 `cubic-bezier(0.34, 1.4, 0.64, 1)`；`role=tablist/tab`、方向键/Home/End；切 Tab 播放 `tick` |
-| `composables/useSound.ts` + `components/common/SoundToggle.vue` | 静音默认的 Web Audio 微音 | 单例状态；`localStorage('site-sound')` 为 `on/off`；`tick/confirm/copy/alert` 25–90ms、gain ≤ 0.06；懒创建 `AudioContext`；异常静默 |
-| `composables/useScrollChoreography.ts` | 错峰入场 + 数字计数 | 全局注册 `vReveal`/`vCount`（`main.ts`）；`IntersectionObserver threshold .12`；延迟 ≤ 220ms；600ms `easeOutQuart` 计数；`data-counted="1"`；reduced-motion 直接终态 |
-| `composables/usePointerCraft.ts` | 指针高光 + 设备画框视差 | 仅 `(hover:hover) and (pointer:fine)` 且非 reduced-motion；写 `--mx/--my` 与 `--tilt-*` 变量；触屏与减少动效直接跳过 |
-| `components/home/EngineeringWorkbench.vue` | 首页 3 场景微演练台 | 锁序：150ms 起步、480ms/步、300ms settle；LinUCB：α 与混合反馈切换 8 章柱状与三组真实结果；AI：700ms `MODEL` / 3000ms `FALLBACK`，入参仅 `idx/price/duration/seats` |
-| `components/home/TechXRay.vue` + `ProjectGallery.vue` | Bento + X-Ray 聚光灯 | 12 项技术、4 组；点击激活/取消；`.is-dimmed` / `.is-evidence`；`Esc` 与空白退出；筛选 `all/backend/fullstack/offline` 与计数 |
-| `components/project/ArchitectureDiagram.vue` | 架构数据流脉冲 | 650ms/步；`dataFlow` 节点顺序；上一步/下一步/重播/停止；`aria-live`；reduced-motion 可手动逐步 |
-| `components/project/ChallengeAccordion.vue` | 难点手风琴 | `grid-template-rows: 0fr → 1fr`；默认首项；整组展开/收起；打印强制全展开 |
-| `components/project/ProjectCover.vue` | 封面与灯箱 | 封面 + gallery 去重合并；`←/→`、计数器、`FIG. 0X`、Esc、焦点还原、滚动锁；桌面 zoom hint hover/focus 显现、触屏常显 |
-| `components/project/ProjectDetail.vue` | 案卷阅读布局 | ≥1080px 左栏 210px sticky rail（缩略、3 指标、3 节目录、进度、返回/GitHub、展开开关）；移动端折叠为紧凑栏 |
-| `components/common/NavBar.vue` / `CommandBar.vue` / `BackToTop.vue` / `Footer.vue` | 全站外壳 | 导航共享细线指示器（`aria-current` + 隐藏当前项指示线）；SoundToggle 位于 ThemeToggle 左侧；CommandBar 4 组 15 动作 + 搜索；环形阅读进度（`data-progress`）；Footer Colophon 与 `Ctrl K` 入口 |
+| `localStorage` | `site-theme` = `light` / `dark` / `system` | 主题偏好（兼容旧 `dark` / `light`） |
+| `localStorage` | `site-sound` = `on` / `off` | 微音开关，默认 `off` |
+| `localStorage` | `site-lens` = `all` / `backend` / `ai` | Role Lens 视角 |
+| URL | `?lens=all` / `backend` / `ai` | 显式视角（`all` 时省略） |
+| URL | `?demo=lock` / `linucb` / `fallback` / `sandbox` | 首页演练象限 |
+| Hash | `#workbench`、`#projects`、`#stack`、`#challenge-N`、`#architecture`、`#workflow`、`#contact` | 锚点直达 |
 
-## 5. 主题与设计系统
+无登录、无后端、无持久化证据数据；所有演示状态位于内存。
 
-- **视觉 SSOT**：`src/styles/tokens.css` —— Warm Stone × Charcoal Ink × Deep Forest Pine，60-30-10：
-  - 浅色：画布 `#f3efe8`、卡片 `#fcfbf8`、墨炭 `#191815`、深松绿 `#1e4e3d`、危险语义 `#9a3f2f`。
-  - 深色：画布 `#131311`、卡片 `#1b1a17`、象牙 `#f3efe8`、鼠尾草绿 `#6eb89b`、危险语义 `#e08a76`。
-- 动效令牌：`--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1)`、`--ease-spring-soft`、`--duration-spring: 420ms`；`--transition-fast/normal`。
-- 主题存储：`site-theme ∈ light | dark | system`（`useTheme`；`index.html` 内联脚本防首帧闪烁；`system` 跟随 `prefers-color-scheme`）。循环顺序 `light → dark → system`。
-- 字体自托管于 `public/fonts/`，`font-display: optional` 与关键 preload 控制 CLS。
-- 禁止：蓝紫渐变、粒子背景、玻璃拟态/`backdrop-filter`、发光边框、悬浮光球、霓虹光晕。门禁源码扫描对此有拦截。
+## 8. 门禁、测试与产物
 
-## 6. 无障碍、响应式与打印
-
-- 全站：skip-link、`main` 唯一、`h1` 每页唯一、焦点可见、`aria-expanded/aria-selected/aria-pressed/aria-live`、Esc 关闭弹层。
-- 视口矩阵：`375 / 768 / 1280` 无横向溢出；375 导航单行（链接/搜索/SoundToggle 全部保留可见），CommandBar 与演练台不撑破页面。
-- `prefers-reduced-motion: reduce`：入场直接终态、计数直接终值、视图转场/指针视差/按压动效关闭；演练台仍可完成死锁与统一锁序演示。
-- 打印：
-  - 简历：`@media print` 白底 `#fff`、正文 `#111`、`.lens-faded` 与 `.lens-mark` 强制还原为不透明/透明底黑字、工具栏隐藏；深色主题下同样成立。
-  - 详情：打印时隐藏 rail 与阅读进度条；手风琴 `grid-template-rows: 1fr !important` 全部展开。
-- 触屏：`@media (hover: none)` 下封面放大角标常显；悬停专属交互不成为唯一入口。
-
-## 7. 状态与存储
-
-| Key | 值 | 说明 |
-|---|---|---|
-| `site-theme` | `light \| dark \| system` | 主题偏好；缺省 `light`（与 `index.html` 一致） |
-| `site-sound` | `on \| off` | 微音开关；缺省 `off`（默认静音） |
-| URL `?demo=` | `lock \| linucb \| fallback` | 首页演练台直达 |
-| URL `?lens=` | `full \| backend \| ai` | 简历透视视角 |
-| URL hash | `#workbench` `#projects` `#details` `#gallery` `#architecture` `#workflow` `#contact` | 页内定位与旧路由兼容 |
-
-无其他持久状态；无后台请求、无分析脚本、无 Cookie。
-
-## 8. 门禁、资产与部署
-
-- `npm run build`：`vue-tsc --noEmit && vite build`，0 错误门槛。
-- `npm test`：`node release-gate-v6.mjs`，覆盖：
-  1. 静态：依赖 3 项、版本 `6.0.0`、4 篇副标题、8 模式/4 行治理/4 节点时间轴、禁用 AI 模板色/玻璃拟态/粒子扫描、关键文件存在。
-  2. 构建与 preview（4173；`--skip-build` 可复用已有 dist）。
-  3. 9 路由 × 375/768/1280 的 HTTP、`h1`、meta、title、横向溢出、`main` 唯一、空 href、内部黑话、禁词（考研/408）、AI 模板口号与 JS 错误。
-  4. 首页、项目详情、简历、开源/关于、404/外壳、响应式/reduced-motion/触屏 的交互断言。
-  5. 截图矩阵：`test-results/v6/*.png`（10 张）+ `project-print.pdf` / `resume-dark-print.pdf` + `report.md`。
-  6. 门槛：`passed ≥ 219`。当前 v6 实测 **683 passed / 0 failed**（以 `report.md` 为准）。截图阶段会对 `[data-reveal]` 元素做揭示断言，并对全页截图检查连续页面底色空白带（必须 <300px），避免“DOM 已渲染但截图为空”的假绿。
-- 门禁运行环境需允许 esbuild 启动子进程与 Chromium 启动；若在受限沙箱出现 `spawn EPERM`，使用完整权限终端执行。
-- 部署：Vercel（`vercel.json` SPA rewrites）。`push` 到 `master` 触发自动部署；由仓库所有者确认后手动执行，不自动推送。
-- 历史门禁 `release-gate-v5.mjs` 保留作回归参考，不再作为 `npm test` 入口。
+- 命令：`npm run typecheck`（vue-tsc）、`npm run build`（vite build）、`npm run og`（生成 OG 图）、`node release-gate-v7.mjs`（`npm test` 等价）。
+- `release-gate-v6.mjs` 为 v6 门禁（683/683 通过，保留作回归基线，但不再是 `npm test` 目标）；`release-gate-v7.mjs` 覆盖源码禁用词与隐私扫描、依赖红线、构建、路由交互、v7 页面行为、375/768/1280/1440 零溢出与截图矩阵。
+- 验收产物：`test-results/v7/report.md` 与截图；2026-12-27 最终完整运行 **818 PASS / 0 FAIL / 0 BLOCKED / 0 NOT_RUN**，门禁的 v7 断言已与当前文案和交互对齐。
+- 部署：`vercel.json` 静态构建（`npm run build` → `dist/`），无运行时后端。
 
 ## 9. 目录职责
 
-| 目录 | 职责 |
-|---|---|
-| `src/pages/` | 6 个路由页面 |
-| `src/components/common/` | 外壳与可复用控件（Nav/Command/BackToTop/Footer/SlidingPill/SoundToggle/ThemeToggle/LogoMark） |
-| `src/components/home/` | 首页专属：EngineeringWorkbench / ProjectGallery / TechXRay |
-| `src/components/project/` | 案卷专属：ProjectDetail 子组件 + MarkdownContent |
-| `src/composables/` | 交互引擎与共享状态 |
-| `src/data/` | 强类型视觉/证据数据（非 Markdown） |
-| `src/content/` | 唯一内容源 Markdown |
-| `src/types/` | 内容/项目/简历/个人/AI/架构类型 |
-| `src/utils/` | content 管线与 markdown 渲染 |
-| `docs/` | 契约、设计系统、内容模型、开发/部署/维护手册与归档 |
-| `public/` | 自托管字体、og 图、favicon、图片资源 |
-| `test-results/v6/` | 门禁报告与截图/PDF（不入库） |
+```
+src/
+├── pages/            Home / ProjectDetail / AiEngineering / Resume / About / NotFound
+├── layouts/          DefaultLayout（NavBar + CommandBar + Footer + skip link）
+├── components/
+│   ├── common/       NavBar、Footer、CommandBar、SlidingPill、SoundToggle、ThemeToggle、BackToTop、LogoMark
+│   ├── home/         EngineeringWorkbench、workbench/*（4 个 Lab）、ProjectGallery、TechXRay
+│   ├── project/      ChallengeAccordion、ArchitectureDiagram、ProjectCover、CodeBlueprint、InterviewDrawer、MarkdownContent
+│   └── ai/           GuardrailTester、CorpusDiffCard
+├── composables/      useRoleLens、useCommandBar、useViewTransition、useSound、useScrollChoreography、usePointerCraft、useTheme
+├── data/             architecture/、tech-evidence、command-index、self-promo、ai-governance、ai-workflow、about-timeline
+├── content/projects/ 4 个项目 Markdown（frontmatter 为唯一内容源）
+├── styles/           tokens.css、global.css、fonts.css、code-theme.css
+├── utils/            content.ts（虚拟模块/Shiki/markdown-it）、markdown.ts
+└── types/            project.ts、demo.ts、ai-engineering.ts 等
+
+release-gate-v*.mjs：版本门禁（根目录，无 scripts/ 目录）
+generate-og-image.mjs：OG 图脚本
+test-results/：各版本验收产物
+docs/：计划、契约、设计手册与归档
+```
 
 ## 10. 已知边界
 
-- 演练台是**前端机制演示**，不连接真实后端；数值来自离线仿真/仓库实现，页面已注明。
-- 关于页短哈希为可视化模拟标识，不宣称是真实 git commit。
-- 浏览器不支持 View Transitions 时退化为瞬时导航，不影响阅读与交互。
-- 项目历史数据与结论口径以对应 Markdown 的边界说明为准；门禁只验证呈现与交互，不重新运行离线实验。
+- 不接真实后端：演练台与 AI 门禁均为离线仿真，数值为离线记录/本地演算，不冒充线上指标。
+- Shiki 代码蓝图与 Markdown 渲染在构建期完成，构建时间随内容增长但运行时包不增加。
+- 未做 i18n、SSR、PWA；字体为本地自托管 Geist Sans / Geist Mono（`public/fonts/geist-*.woff2`，由 `index.html` 预加载）。
+- v7 门禁通过数、截图与最终验证结论在 lead 集成 Phase 2/3 后更新；在此之前不要把规划中的门禁检查项写成已通过。
+- `Site 主题` 的 `system` 模式依赖 `matchMedia`，极老浏览器回退浅色。

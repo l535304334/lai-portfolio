@@ -28,10 +28,16 @@ const props = withDefaults(
     'aria-label'?: string
     size?: 'sm' | 'md'
     tone?: 'ink' | 'accent'
+    /** tablist 用于真正的 Tab 面板；筛选/视角切换用 group 或 toolbar。 */
+    role?: 'tablist' | 'toolbar' | 'group'
+    /** 仅 tablist 使用：为每个 tab 生成 aria-controls="<prefix><value>"。 */
+    panelPrefix?: string
   }>(),
   {
     size: 'sm',
     tone: 'ink',
+    role: 'tablist',
+    panelPrefix: '',
   },
 )
 
@@ -59,6 +65,8 @@ const activeIndex = computed(() => {
  * Vue 运行时会把 `aria-label` 归一到 `ariaLabel` prop；这里再兜底一次，保证两者都生效。
  */
 const resolvedAriaLabel = computed(() => props.ariaLabel ?? props['aria-label'] ?? '')
+const resolvedRole = computed(() => props.role)
+const isTablist = computed(() => resolvedRole.value === 'tablist')
 
 function hasCount(item: PillItem): boolean {
   return item.count !== undefined && item.count !== null && item.count !== ''
@@ -350,7 +358,7 @@ watch(
     ref="rootRef"
     class="sliding-pill"
     :class="[`sliding-pill--${size}`, `sliding-pill--${tone}`, { 'is-ready': ready }]"
-    role="tablist"
+    :role="resolvedRole"
     :aria-label="resolvedAriaLabel"
     @keydown="onKeydown"
   >
@@ -366,9 +374,11 @@ watch(
       type="button"
       class="sliding-pill__item"
       :class="{ 'is-active': item.value === modelValue }"
-      role="tab"
+      :role="isTablist ? 'tab' : undefined"
       :data-value="item.value"
-      :aria-selected="item.value === modelValue ? 'true' : 'false'"
+      :aria-selected="isTablist ? (item.value === modelValue ? 'true' : 'false') : undefined"
+      :aria-pressed="!isTablist ? (item.value === modelValue ? 'true' : 'false') : undefined"
+      :aria-controls="isTablist && panelPrefix ? `${panelPrefix}${item.value}` : undefined"
       :tabindex="index === activeIndex ? 0 : -1"
       @click="choose(index)"
     >

@@ -6,7 +6,7 @@ import BackToTop from '@/components/common/BackToTop.vue'
 
 <template>
   <div class="layout">
-    <a class="skip-link" href="#main">跳到主内容</a>
+    <a class="skip-link" href="#main">跳至正文内容</a>
     <NavBar />
     <main id="main" class="layout__main" tabindex="-1">
       <RouterView v-slot="{ Component }">

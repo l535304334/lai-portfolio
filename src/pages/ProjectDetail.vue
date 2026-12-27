@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, ArrowUpRight, RefreshCw } from 'lucide-vue-next'
 import { projectDetails } from 'virtual:project-detail'
 import ProjectCover from '@/components/project/ProjectCover.vue'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
 import ChallengeAccordion from '@/components/project/ChallengeAccordion.vue'
 import ArchitectureDiagram from '@/components/project/ArchitectureDiagram.vue'
+import CodeBlueprint from '@/components/project/CodeBlueprint.vue'
+import InterviewDrawer from '@/components/project/InterviewDrawer.vue'
 import { useViewTransition } from '@/composables/useViewTransition'
 
 const route = useRoute()
@@ -36,9 +38,24 @@ const unifiedGallery = computed<Array<{ src: string; caption: string }>>(() => {
 
 const tocItems = computed(() => {
   if (!project.value) return []
-  const items: Array<{ id: string; label: string }> = [{ id: 'details', label: '核心难点' }]
-  if (unifiedGallery.value.length) items.push({ id: 'gallery', label: '补充图表' })
-  if (project.value.architecture) items.push({ id: 'architecture', label: '系统分层' })
+  const items: Array<{ id: string; no: string; label: string }> = [
+    { id: 'overview', no: '01', label: '工程概览' },
+  ]
+  if (project.value.challenges?.length) {
+    items.push({ id: 'details', no: '02', label: '核心难点' })
+  }
+  if (project.value.codeBlueprints?.length) {
+    items.push({ id: 'blueprints', no: '03', label: '机制蓝图' })
+  }
+  if (project.value.interviewQas?.length) {
+    items.push({ id: 'interview', no: '04', label: '面试追问' })
+  }
+  if (unifiedGallery.value.length) {
+    items.push({ id: 'gallery', no: '05', label: '图版证据' })
+  }
+  if (project.value.architecture) {
+    items.push({ id: 'architecture', no: '06', label: '系统分层' })
+  }
   return items
 })
 
@@ -48,7 +65,20 @@ const openChallenges = ref<string[]>([])
 function firstChallengeIds(): string[] {
   const list = project.value?.challenges ?? []
   const first = list[0]
-  return first ? [first.id] : []
+  const ids = first ? [first.id] : []
+  // 直接打开 #challenge-N 时，父组件重置状态后仍保留该难点展开
+  if (typeof window !== 'undefined') {
+    let hashId = window.location.hash.replace(/^#/, '')
+    try {
+      hashId = decodeURIComponent(hashId)
+    } catch {
+      // 保留原始 hash 尝试匹配
+    }
+    if (hashId && list.some((challenge) => challenge.id === hashId) && !ids.includes(hashId)) {
+      ids.push(hashId)
+    }
+  }
+  return ids
 }
 
 const allOpen = computed(() => {
@@ -64,7 +94,7 @@ function toggleAll() {
 
 /* ===== 滚动进度 / 目录高亮 ===== */
 const readProgress = ref(0)
-const activeSection = ref('details')
+const activeSection = ref('overview')
 let rafId: number | null = null
 
 function updateScrollState() {
@@ -84,7 +114,7 @@ function updateScrollState() {
     return
   }
 
-  let current = items[0]?.id ?? 'details'
+  let current = items[0]?.id ?? 'overview'
   const offset = 140
   for (const item of items) {
     const el = document.getElementById(item.id)
@@ -180,7 +210,7 @@ function syncMeta() {
 function resetProjectState() {
   openChallenges.value = firstChallengeIds()
   readProgress.value = 0
-  activeSection.value = 'details'
+  activeSection.value = 'overview'
 }
 
 /**
@@ -264,7 +294,7 @@ watch(project, (val) => {
                 />
               </div>
               <ul class="rail-toc">
-                <li v-for="(item, index) in tocItems" :key="item.id">
+                <li v-for="item in tocItems" :key="item.id">
                   <a
                     :href="`#${item.id}`"
                     class="rail-toc__link"
@@ -272,7 +302,7 @@ watch(project, (val) => {
                     :aria-current="activeSection === item.id ? 'location' : undefined"
                     @click="onTocClick(item.id)"
                   >
-                    <span class="rail-toc__index mono">{{ String(index + 1).padStart(2, '0') }}</span>
+                    <span class="rail-toc__index mono">{{ item.no }}</span>
                     <span class="rail-toc__label">{{ item.label }}</span>
                   </a>
                 </li>
@@ -287,8 +317,16 @@ watch(project, (val) => {
               @click="onBackClick"
             >
               <ArrowLeft :size="14" :stroke-width="2" aria-hidden="true" />
-              <span>返回项目</span>
+              <span>返回实证台</span>
             </a>
+            <RouterLink
+              v-if="project.demoKey"
+              :to="{ path: '/', query: { demo: project.demoKey } }"
+              class="btn btn--secondary detail-rail__action detail-rail__demo"
+            >
+              <RefreshCw :size="14" :stroke-width="2" aria-hidden="true" />
+              <span>现场演练该机制</span>
+            </RouterLink>
             <a
               v-if="project.github"
               :href="project.github"
@@ -296,25 +334,28 @@ watch(project, (val) => {
               rel="noopener noreferrer"
               class="btn btn--secondary detail-rail__action"
             >
-              <span>GitHub 源码</span>
+              <span>查看 GitHub 源码</span>
               <ArrowUpRight :size="14" :stroke-width="2" aria-hidden="true" />
             </a>
             <button
+              v-if="project.challenges?.length"
               type="button"
               class="btn btn--secondary detail-rail__action detail-rail__toggle"
               :aria-pressed="allOpen ? 'true' : 'false'"
               @click="toggleAll"
             >
-              {{ allOpen ? '仅看结论' : '全部展开' }}
+              {{ allOpen ? '收起仅看结论' : '展开全部难点' }}
             </button>
           </div>
         </div>
       </aside>
 
-      <!-- 右栏：标题 → 核心难点（开篇 + 手风琴 + 边界）→ 补充图表 → 系统分层 → 相邻项目 -->
+      <!-- 右栏：案卷头 → 工程概览 → 核心难点 → 机制蓝图 → 面试追问 → 图版证据 → 系统分层 -->
       <div class="detail__main">
         <header class="detail__head">
           <div class="detail__meta">
+            <span v-if="project.caseCode" class="detail__case mono">{{ project.caseCode }}</span>
+            <span v-if="project.caseCode" class="detail__case-sep mono" aria-hidden="true">//</span>
             <span class="detail__date mono">{{ project.date }}</span>
             <ul v-if="project.tags.length" class="detail__tags mono" aria-label="技术标签">
               <li v-for="tag in project.tags" :key="tag" class="detail__tag">{{ tag }}</li>
@@ -322,35 +363,85 @@ watch(project, (val) => {
           </div>
           <h1 class="detail__title">{{ project.title }}</h1>
           <p v-if="project.subtitle" class="detail__subtitle">{{ project.subtitle }}</p>
+          <div v-if="project.constraints?.length" class="detail__constraints">
+            <p class="detail__constraints-label mono">15 秒约束速览</p>
+            <dl class="constraint-strip" aria-label="15 秒约束速览">
+              <div
+                v-for="constraint in project.constraints"
+                :key="constraint.label"
+                class="constraint-strip__item"
+              >
+                <dt class="constraint-strip__label mono">{{ constraint.label }}</dt>
+                <dd class="constraint-strip__text">{{ constraint.text }}</dd>
+              </div>
+            </dl>
+          </div>
         </header>
 
-        <section id="details" class="detail__details" aria-label="核心难点">
-          <template v-if="project.challenges?.length">
-            <div v-if="project.introHtml" class="detail__intro">
-              <MarkdownContent :html="project.introHtml" />
-            </div>
-            <ChallengeAccordion v-model="openChallenges" :challenges="project.challenges" />
-            <div v-if="project.outroHtml" class="detail__outro">
-              <MarkdownContent :html="project.outroHtml" />
-            </div>
-          </template>
+        <section
+          id="overview"
+          class="detail__section detail__section--first"
+          aria-label="工程概览"
+        >
+          <h2 class="section-title detail__section-title">工程概览</h2>
+          <div v-if="project.challenges?.length" class="detail__intro">
+            <MarkdownContent :html="project.introHtml" />
+          </div>
           <MarkdownContent v-else :html="project.html" />
         </section>
 
-        <section v-if="unifiedGallery.length" id="gallery" class="detail__gallery">
-          <h2 class="section-title detail__gallery-title">补充图表与截图</h2>
+        <section
+          v-if="project.challenges?.length"
+          id="details"
+          class="detail__section detail__details"
+          aria-label="核心难点"
+        >
+          <h2 class="section-title detail__section-title">核心难点</h2>
+          <ChallengeAccordion v-model="openChallenges" :challenges="project.challenges" />
+          <div v-if="project.outroHtml" class="detail__outro">
+            <MarkdownContent :html="project.outroHtml" />
+          </div>
+        </section>
+
+        <section
+          v-if="project.codeBlueprints?.length"
+          id="blueprints"
+          class="detail__section"
+          aria-label="机制蓝图"
+        >
+          <h2 class="section-title detail__section-title">机制蓝图</h2>
+          <div class="detail__blueprints">
+            <CodeBlueprint
+              v-for="(blueprint, index) in project.codeBlueprints"
+              :key="`${blueprint.filename}-${index}`"
+              :blueprint="blueprint"
+              :index="index + 1"
+            />
+          </div>
+        </section>
+
+        <section
+          v-if="project.interviewQas?.length"
+          id="interview"
+          class="detail__section"
+          aria-label="面试追问"
+        >
+          <h2 class="section-title detail__section-title">面试追问</h2>
+          <InterviewDrawer :qas="project.interviewQas" />
+        </section>
+
+        <section v-if="unifiedGallery.length" id="gallery" class="detail__section detail__gallery">
+          <h2 class="section-title detail__section-title">图版证据</h2>
           <ProjectCover
-            v-for="(item, index) in unifiedGallery"
-            :key="item.src"
-            :cover="item.src"
+            :cover="unifiedGallery[0]?.src"
             :title="project.title"
-            :caption="item.caption"
+            :caption="unifiedGallery[0]?.caption"
             variant="detail"
-            :fig-index="String(index + 1).padStart(2, '0')"
-            :eager="index === 0"
+            fig-index="01"
+            :eager="true"
             :vt-slug="project.slug"
             :gallery="unifiedGallery"
-            :lightbox-index="index"
+            :lightbox-index="0"
           />
         </section>
 
@@ -599,6 +690,18 @@ watch(project, (val) => {
   margin-bottom: var(--space-3);
 }
 
+.detail__case {
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  color: var(--color-accent);
+}
+
+.detail__case-sep {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
 .detail__date {
   padding: 2px 8px;
   border-radius: var(--radius-xs);
@@ -640,8 +743,83 @@ watch(project, (val) => {
   overflow-wrap: anywhere;
 }
 
-.detail__details {
+.detail__constraints {
+  margin-top: var(--space-5);
+}
+
+.detail__constraints-label {
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+}
+
+.constraint-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 8px;
+}
+
+.constraint-strip__item {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-left: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-surface);
+}
+
+.constraint-strip__item:first-child {
+  border-left-color: var(--color-danger);
+}
+
+.constraint-strip__item:nth-child(2) {
+  border-left-color: var(--color-accent);
+}
+
+.constraint-strip__item:nth-child(3) {
+  border-left-color: var(--color-ink);
+}
+
+.constraint-strip__label {
+  margin-bottom: 3px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.constraint-strip__text {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* ===== 正文分节 ===== */
+.detail__section {
+  min-width: 0;
+  margin-top: var(--space-10);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
   scroll-margin-top: 5.5rem;
+}
+
+.detail__section--first {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.detail__section-title {
+  margin-bottom: var(--space-5);
+}
+
+.detail__blueprints {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
 }
 
 .detail__intro {
@@ -652,17 +830,6 @@ watch(project, (val) => {
   margin-top: var(--space-8);
   padding-top: var(--space-6);
   border-top: 1px solid var(--color-border);
-}
-
-.detail__gallery {
-  scroll-margin-top: 5.5rem;
-  margin-top: var(--space-10);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--color-border);
-}
-
-.detail__gallery-title {
-  margin-bottom: var(--space-4);
 }
 
 /* ===== 相邻项目 ===== */

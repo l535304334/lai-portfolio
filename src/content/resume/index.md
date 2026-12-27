@@ -2,7 +2,7 @@
 slug: resume
 title: 赖睿轩 · 简历
 date: 2026-12
-subtitle: Java 后端 / 全栈开发 · 2027 届春招
+subtitle: Java 后端 / 全栈开发 / AI 应用 · 2027 届春招
 callout: 2027 届春招
 target: 意向岗位：Java 后端开发 / 全栈开发 / AI 应用开发（2027 届春招）
 email: 535304334@qq.com
@@ -35,7 +35,7 @@ projects:
     achievements:
       - '在 Spring Boot 3.5 后端用 Java 17 原生实现 7 维 LinUCB（Apache Commons Math Cholesky 求解），消除跨服务事务边界，并与 Python 离线脚本交叉核验数值精度。'
       - '将作答落库、进度推进、模型矩阵更新（乐观锁）与幂等记录放入同一事务原子提交；用 MySQL 8 生成列唯一索引限制单活跃会话与单待答题项，在途题项按发题快照判分。'
-      - '完成 72 万次离线仿真，定位纯 LinUCB 章节覆盖收缩问题；通过调高探索系数（均衡提升约 7.1% → 8.9%）与引入混合反馈（再提升约 1.1%）完成调优验证，240+ 项离线测试通过。'
+      - '完成 72 万次离线仿真，定位纯 LinUCB 章节覆盖收缩问题；通过调高探索系数（均衡提升 7.1% → 8.9%）与引入混合反馈（再提升 +1.1 pp，约 10.0%）完成调优验证，240+ 项离线测试通过。'
     stack: Java 17 / Spring Boot 3.5 / Spring Security / Spring JDBC / MySQL 8 / Vue 3.5 / TypeScript / Python
   - title: 两地 Love 微信小程序
     slug: love-letter
@@ -54,7 +54,7 @@ projects:
     achievements:
       - '将 5,909 题单文件 HTML 演进为 Windows WebView2 与 Android WebView 双端复用的同一离线核心，阻断外部网络并禁用高危桥接，一处修复双端生效。'
       - '实现 JSON/CSV/XLSX/DOCX/PDF/文本六格式离线解析：ZIP Slip 路径白名单、解压体积上限（单条 ≤2MB / 总 ≤8MB）、XXE 与宏拦截、线性防正则回溯；主流程外链请求为零。'
-      - '采用 IndexedDB 分段存储支撑万题规模（开发机冷加载约 0.2s、全文搜索约 15ms）；桌面端故障恢复用例与离线校验工具单元测试全部通过。'
+      - '采用 IndexedDB 分段存储支撑万题规模（开发机冷加载 ~0.2s、全文搜索 ~15ms）；桌面端故障恢复用例与离线校验工具单元测试全部通过。'
     stack: Vanilla JS / IndexedDB / C# WinForms / WebView2 / Android WebView / node:sqlite
 openSource:
   - name: academic-report-workflow-skill

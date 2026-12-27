@@ -8,14 +8,16 @@ const { soundEnabled, toggleSound, playSound } = useSound()
 const icon = computed(() => (soundEnabled.value ? Volume2 : VolumeX))
 
 const label = computed(() =>
-  soundEnabled.value ? '关闭微触感音效' : '开启微触感音效',
+  soundEnabled.value
+    ? '微触感音效已开（机械继电器 / 确认音 · 点击静音）'
+    : '开启微触感音效',
 )
 
 function onToggle(): void {
   const wasEnabled = soundEnabled.value
   toggleSound()
-  // 仅在「开启」这一下播放一次 confirm 作为试听确认；关闭时不发声
-  if (!wasEnabled) playSound('confirm')
+  // 仅在「开启」这一下播放一次 relay 作为试听确认；关闭时不发声
+  if (!wasEnabled) playSound('relay')
 }
 </script>
 

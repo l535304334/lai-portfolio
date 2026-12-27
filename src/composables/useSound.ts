@@ -12,7 +12,14 @@ import { ref, type Ref } from 'vue'
  *   document.documentElement.dataset.sound = 'on' | 'off'。
  */
 
-export type SoundKind = 'tick' | 'confirm' | 'copy' | 'alert'
+export type SoundKind =
+  | 'tick'
+  | 'confirm'
+  | 'copy'
+  | 'alert'
+  | 'relay'
+  | 'switch'
+  | 'gate-block'
 
 export const SOUND_STORAGE_KEY = 'site-sound'
 
@@ -157,6 +164,20 @@ export function playSound(kind: SoundKind): void {
         // 克制低沉双脉冲：约 G3 → F3，两段共 90ms
         playTone(ctx, { freq: 196, endFreq: 185, start: 0, duration: 0.04, gain: 0.052, type: 'triangle' })
         playTone(ctx, { freq: 174.6, endFreq: 164, start: 0.048, duration: 0.042, gain: 0.056, type: 'triangle' })
+        break
+      case 'relay':
+        // 机械继电器：极短两段触点，约 55ms
+        playTone(ctx, { freq: 320, endFreq: 210, start: 0, duration: 0.024, gain: 0.04, type: 'square' })
+        playTone(ctx, { freq: 190, endFreq: 145, start: 0.03, duration: 0.026, gain: 0.032, type: 'triangle' })
+        break
+      case 'switch':
+        // 拨动开关：单点高频触点，约 28ms
+        playTone(ctx, { freq: 1560, endFreq: 940, start: 0, duration: 0.028, gain: 0.036, type: 'triangle' })
+        break
+      case 'gate-block':
+        // 闸门拦截：低频短促双脉冲，约 80ms
+        playTone(ctx, { freq: 218, endFreq: 184, start: 0, duration: 0.036, gain: 0.052, type: 'triangle' })
+        playTone(ctx, { freq: 184, endFreq: 152, start: 0.042, duration: 0.038, gain: 0.046, type: 'triangle' })
         break
     }
   } catch {

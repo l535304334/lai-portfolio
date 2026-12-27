@@ -2,11 +2,15 @@
 import { computed, nextTick, ref } from 'vue'
 import { ArrowUpRight, Check, FileText, Lock, ShieldAlert } from 'lucide-vue-next'
 import { aiEngineering } from 'virtual:ai-engineering-content'
+import CorpusDiffCard from '@/components/ai/CorpusDiffCard.vue'
+import GuardrailTester from '@/components/ai/GuardrailTester.vue'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
 import { useSound } from '@/composables/useSound'
 import {
   WORKFLOW_MODES,
   WORKFLOW_AUDIT_FIELDS,
+  WORKFLOW_GRID_COLUMNS,
+  WORKFLOW_GRID_COLUMNS_MOBILE,
   WORKFLOW_HASH_NOTES,
   type WorkflowMode,
   type WorkflowModeId,
@@ -16,6 +20,7 @@ import {
   GOVERNANCE_ROWS,
   GOVERNANCE_PRINCIPLES,
 } from '@/data/ai-governance'
+import type { AgentSkillItem } from '@/types/ai-engineering'
 
 const { playSound } = useSound()
 
@@ -30,7 +35,7 @@ const activeMode = computed<WorkflowMode>(
 function selectMode(id: WorkflowModeId, focus = false) {
   if (id !== activeId.value) {
     activeId.value = id
-    playSound('tick')
+    playSound('relay')
   }
   if (focus) {
     void nextTick(() => {
@@ -45,6 +50,14 @@ function onNodeClick(id: WorkflowModeId) {
   selectMode(id)
 }
 
+// 与样式里 ≤900px 折为 2 列的断点一致，上下键按当前网格列数跨行
+const MOBILE_TRACK_QUERY = '(max-width: 900px)'
+function workflowColumns(): number {
+  return typeof window !== 'undefined' && window.matchMedia(MOBILE_TRACK_QUERY).matches
+    ? WORKFLOW_GRID_COLUMNS_MOBILE
+    : WORKFLOW_GRID_COLUMNS
+}
+
 function onTrackKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
   const button = target?.closest<HTMLButtonElement>('button.workflow__node')
@@ -53,10 +66,16 @@ function onTrackKeydown(event: KeyboardEvent) {
   if (current < 0) return
 
   let next: number | null = null
-  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+  if (event.key === 'ArrowRight') {
     next = (current + 1) % WORKFLOW_MODES.length
-  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+  } else if (event.key === 'ArrowLeft') {
     next = (current - 1 + WORKFLOW_MODES.length) % WORKFLOW_MODES.length
+  } else if (event.key === 'ArrowDown') {
+    // 桌面 4×2 / 窄屏 2 列：向下跨一行
+    next = (current + workflowColumns()) % WORKFLOW_MODES.length
+  } else if (event.key === 'ArrowUp') {
+    const columns = workflowColumns()
+    next = (current - columns + WORKFLOW_MODES.length) % WORKFLOW_MODES.length
   } else if (event.key === 'Home') {
     next = 0
   } else if (event.key === 'End') {
@@ -67,6 +86,23 @@ function onTrackKeydown(event: KeyboardEvent) {
   if (!nextMode) return
   event.preventDefault()
   selectMode(nextMode.id, true)
+}
+
+/* ---------- Skill 许可状态：只依据内容里的版本 / platform / 边界事实推导 ---------- */
+type LicenseStatus = 'mit' | 'unlicensed' | 'unknown'
+
+function licenseStatus(skill: Pick<AgentSkillItem, 'platform' | 'boundaries'>): LicenseStatus {
+  const facts = `${skill.platform} ${skill.boundaries ?? ''}`
+  if (/\bMIT\b/i.test(facts)) return 'mit'
+  if (/未声明开源许可证|未声明许可证|无许可证/.test(facts)) return 'unlicensed'
+  return 'unknown'
+}
+
+function licenseLabel(skill: Pick<AgentSkillItem, 'platform' | 'boundaries'>): string {
+  const status = licenseStatus(skill)
+  if (status === 'mit') return 'MIT'
+  if (status === 'unlicensed') return '无许可证待补'
+  return '许可证未标注'
 }
 
 /* ---------- 治理矩阵：把反引号片段安全渲染为 <code> ---------- */
@@ -92,7 +128,7 @@ function renderCell(text: string): string {
 <template>
   <div v-if="aiEngineering" class="oss container container--article">
     <header class="oss__head">
-      <p class="oss__eyebrow mono">OPEN SOURCE × CONTROLLED AI</p>
+      <p class="oss__eyebrow mono">OPEN SOURCE × GUARDRAILS</p>
       <h1 class="section-title oss__title">{{ aiEngineering.title }}</h1>
       <p v-if="aiEngineering.subtitle" class="oss__sub">{{ aiEngineering.subtitle }}</p>
     </header>
@@ -108,7 +144,12 @@ function renderCell(text: string): string {
       </div>
 
       <div class="oss__list" aria-label="开源 Agent Skill 列表">
-        <article v-for="skill in aiEngineering.skills" :key="skill.name" class="oss-card surface-card">
+        <article
+          v-for="skill in aiEngineering.skills"
+          :key="skill.name"
+          class="oss-card surface-card"
+          :data-skill="skill.name"
+        >
           <div class="oss-item__top">
             <h3 class="oss-item__heading">
               <a
@@ -121,7 +162,23 @@ function renderCell(text: string): string {
                 <ArrowUpRight :size="15" :stroke-width="2" aria-hidden="true" />
               </a>
             </h3>
-            <span class="oss-item__ver mono">{{ skill.version }} · {{ skill.platform }}</span>
+            <span class="oss-item__ver mono" :class="`is-${licenseStatus(skill)}`">
+              {{ skill.version }} · {{ licenseLabel(skill) }}
+            </span>
+          </div>
+
+          <div class="oss-item__meta">
+            <span class="oss-item__platform mono">{{ skill.platform }}</span>
+            <a
+              :href="skill.repo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="oss-item__repo plain-link"
+              :aria-label="`查看 ${skill.name} 仓库（新窗口打开）`"
+            >
+              <span>查看仓库</span>
+              <span class="oss-item__repo-arrow" aria-hidden="true"> ↗</span>
+            </a>
           </div>
 
           <p class="oss-item__summary">{{ skill.summary }}</p>
@@ -145,7 +202,7 @@ function renderCell(text: string): string {
         <h2 id="workflow-title" class="oss__sec-title">报告工作流 · 8 模式状态机</h2>
         <p class="oss__sec-sub">
           来自 <code class="mono">academic-report-workflow-skill</code>：每个模式只做自己边界内的事。
-          点击或键盘（← → Home End）切换，查看核心职责、允许动作、硬性禁区与验收产物。
+          点击或键盘（← → ↑ ↓ Home End）切换，查看核心职责、允许动作、硬性禁区与验收产物。
         </p>
       </div>
 
@@ -171,7 +228,12 @@ function renderCell(text: string): string {
             <span class="workflow__id mono">{{ mode.id }}</span>
             <span class="workflow__name">{{ mode.name }}</span>
           </button>
-          <span v-if="index < WORKFLOW_MODES.length - 1" class="workflow__arrow mono" aria-hidden="true">→</span>
+          <span
+            v-if="index < WORKFLOW_MODES.length - 1"
+            class="workflow__arrow mono"
+            :class="{ 'workflow__arrow--turn': index === WORKFLOW_GRID_COLUMNS - 1 }"
+            aria-hidden="true"
+          >{{ index === WORKFLOW_GRID_COLUMNS - 1 ? '↳' : '→' }}</span>
         </li>
       </ol>
 
@@ -286,10 +348,36 @@ function renderCell(text: string): string {
       </div>
     </section>
 
-    <!-- 03 · 业务项目 AI 治理矩阵 -->
+    <!-- 03 · 越界故障注入器 -->
+    <section id="guardrail" class="oss__section" aria-labelledby="guardrail-section-title">
+      <div class="oss__sec-head">
+        <p class="oss__eyebrow mono">03 / GUARDRAIL TESTER</p>
+        <h2 id="guardrail-section-title" class="oss__sec-title">越界故障注入器</h2>
+        <p class="oss__sec-sub">
+          三个越界动作只打到本页状态机，不发起任何真实外网请求；被 REVIEW / FORMAT / AUDIT
+          闸门拦截的经过会实时写进终端日志。
+        </p>
+      </div>
+      <GuardrailTester />
+    </section>
+
+    <!-- 04 · 语料命题修订 Diff 卡 -->
+    <section id="corpus" class="oss__section" aria-labelledby="corpus-section-title">
+      <div class="oss__sec-head">
+        <p class="oss__eyebrow mono">04 / CORPUS REVISION</p>
+        <h2 id="corpus-section-title" class="oss__sec-title">语料命题修订 Diff 卡</h2>
+        <p class="oss__sec-sub">
+          <code class="mono">literary-corpus-review-skill</code> 的留痕机制：新证据推翻旧判断时，
+          旧命题、新反例与修订记录同时保留，不静默覆盖。
+        </p>
+      </div>
+      <CorpusDiffCard />
+    </section>
+
+    <!-- 05 · 业务项目 AI 治理矩阵 -->
     <section id="governance" class="oss__section governance" aria-labelledby="governance-title">
       <div class="oss__sec-head">
-        <p class="oss__eyebrow mono">03 / GOVERNANCE MATRIX</p>
+        <p class="oss__eyebrow mono">05 / GOVERNANCE MATRIX</p>
         <h2 id="governance-title" class="oss__sec-title">业务项目 AI 治理矩阵</h2>
         <p class="oss__sec-sub">
           江南出行的 BusAgent 与两地 Love 的 9 个 DeepSeek AI 云函数，按四个维度对照：
@@ -313,7 +401,8 @@ function renderCell(text: string): string {
                 <span class="gov__brand">
                   {{ col.brand }}
                   <RouterLink :to="col.route" class="gov__route plain-link mono">
-                    详情 <ArrowUpRight :size="12" :stroke-width="2" aria-hidden="true" />
+                    {{ col.detailLabel }}
+                    <span class="gov__route-arrow" aria-hidden="true">↗</span>
                   </RouterLink>
                 </span>
                 <span class="gov__col-title">{{ col.title }}</span>
@@ -477,6 +566,68 @@ function renderCell(text: string): string {
   overflow-wrap: break-word;
 }
 
+.oss-item__ver.is-mit {
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
+}
+
+.oss-item__ver.is-unlicensed {
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+}
+
+.oss-item__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.oss-item__platform {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.oss-item__repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 9999px;
+  background-color: var(--color-bg);
+  color: var(--color-accent);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.oss-item__repo:hover {
+  background-color: var(--color-accent-subtle);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.oss-item__repo:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.oss-item__repo-arrow {
+  font-size: 11px;
+  line-height: 1;
+}
+
 .oss-item__summary {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
@@ -527,8 +678,8 @@ function renderCell(text: string): string {
   margin: 0 0 var(--space-5);
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 18px;
 }
 
 .workflow__step {
@@ -544,8 +695,8 @@ function renderCell(text: string): string {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: var(--space-3) var(--space-3);
+  gap: 3px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-bg);
@@ -615,6 +766,14 @@ function renderCell(text: string): string {
   color: var(--color-text-muted);
   pointer-events: none;
   z-index: 1;
+}
+
+.workflow__arrow--turn {
+  top: auto;
+  right: 50%;
+  bottom: -18px;
+  transform: translateX(50%);
+  font-size: 14px;
 }
 
 .workflow__detail {
@@ -1005,6 +1164,10 @@ function renderCell(text: string): string {
   background-color: var(--color-accent-subtle);
 }
 
+.gov__route-arrow {
+  line-height: 1;
+}
+
 .gov__col-title {
   display: block;
   font-size: var(--text-xs);
@@ -1105,10 +1268,10 @@ function renderCell(text: string): string {
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 1080px) {
+@media (max-width: 900px) {
   .workflow__track {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: var(--space-3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 10px;
   }
 
   .workflow__arrow {
@@ -1170,8 +1333,12 @@ function renderCell(text: string): string {
 
   .gov__cell {
     margin-top: var(--space-3);
-    padding-left: 11px !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--color-border) !important;
     border-left: 2px solid var(--color-accent-border) !important;
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0 !important;
+    background-color: var(--color-surface);
+    overflow-wrap: anywhere;
   }
 
   .gov__cell::before {
@@ -1181,7 +1348,7 @@ function renderCell(text: string): string {
     font-size: 10px;
     letter-spacing: 0.04em;
     color: var(--color-accent);
-    margin-bottom: 4px;
+    margin-bottom: 5px;
   }
 }
 
@@ -1216,11 +1383,11 @@ function renderCell(text: string): string {
 
   .workflow__track {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 12px 10px;
   }
 
   .workflow__node {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3);
   }
 
   .workflow__next {
@@ -1269,7 +1436,8 @@ function renderCell(text: string): string {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workflow__node {
+  .workflow__node,
+  .oss-item__repo {
     transition: none;
   }
 
@@ -1296,6 +1464,7 @@ function renderCell(text: string): string {
   }
 
   .oss-item__ver,
+  .oss-item__repo,
   .oss-item__note,
   .workflow__node,
   .workflow__col,
@@ -1304,6 +1473,10 @@ function renderCell(text: string): string {
   .workflow__hash-label {
     background-color: #ffffff !important;
     border-color: #d4d4d4 !important;
+    color: #222222 !important;
+  }
+
+  .oss-item__repo-arrow {
     color: #222222 !important;
   }
 

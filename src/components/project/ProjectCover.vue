@@ -39,13 +39,6 @@ const props = withDefaults(
   },
 )
 
-const isChart = computed(() => Boolean(props.cover?.startsWith('adaptive-')))
-const isMobileShot = computed(() => props.cover === 'ldr-app-home')
-const isSquareShot = computed(() =>
-  props.cover === 'interactive-quiz-system-main-interface' ||
-  props.cover === 'jiangnan-bus-plan' ||
-  props.cover === 'jiangnan-passenger-home',
-)
 const isThumb = computed(() => props.variant === 'thumb')
 const loadingMode = computed(() => {
   if (typeof props.eager === 'boolean') return props.eager ? 'eager' : 'lazy'
@@ -68,8 +61,6 @@ function resolveImage(name?: string): string | undefined {
 }
 
 const imgSrc = computed(() => resolveImage(props.cover))
-
-const captionText = computed(() => props.caption || props.title || '')
 
 const altText = computed(
   () => props.caption || (props.title ? `${props.title} 配图` : '项目配图'),
@@ -103,6 +94,77 @@ const lightboxItems = computed<LightboxItem[]>(() => {
 
 const hasMultiple = computed(() => lightboxItems.value.length > 1)
 
+/* ===== 主图版 + 胶片缩略图带 ===== */
+const selectedIndex = ref(0)
+const zoomed = ref(false)
+
+function clampIndex(index: number): number {
+  const total = lightboxItems.value.length
+  if (total === 0) return 0
+  return Math.min(Math.max(Math.round(index), 0), total - 1)
+}
+
+function initialSelectedIndex(): number {
+  const items = lightboxItems.value
+  if (!items.length) return 0
+  const coverIndex = props.cover ? items.findIndex((item) => item.key === props.cover) : -1
+  if (coverIndex >= 0) return coverIndex
+  return typeof props.lightboxIndex === 'number' && Number.isFinite(props.lightboxIndex)
+    ? clampIndex(props.lightboxIndex)
+    : 0
+}
+
+const displayItem = computed<LightboxItem | undefined>(() => {
+  if (isThumb.value) return undefined
+  return lightboxItems.value[selectedIndex.value] ?? lightboxItems.value[0]
+})
+
+/** 当前展示图（胶片切换时随之变化） */
+const displayKey = computed(() => displayItem.value?.key ?? props.cover)
+const isChart = computed(() => Boolean(displayKey.value?.startsWith('adaptive-')))
+const isMobileShot = computed(
+  () =>
+    displayKey.value === 'ldr-app-home' ||
+    displayKey.value === 'ldr-app-mailbox' ||
+    displayKey.value === 'ldr-app-letter-compose',
+)
+const isSquareShot = computed(
+  () =>
+    displayKey.value === 'interactive-quiz-system-main-interface' ||
+    displayKey.value === 'jiangnan-bus-plan' ||
+    displayKey.value === 'jiangnan-passenger-home',
+)
+const displaySrc = computed(() => displayItem.value?.src ?? imgSrc.value)
+const displayAlt = computed(
+  () =>
+    displayItem.value?.caption ||
+    props.caption ||
+    (props.title ? `${props.title} 配图` : '项目配图'),
+)
+const displayCaption = computed(() => {
+  if (isThumb.value) return props.caption || props.title || ''
+  return displayItem.value?.caption || props.caption || props.title || ''
+})
+const displayFig = computed(() =>
+  hasMultiple.value
+    ? String(selectedIndex.value + 1).padStart(2, '0')
+    : props.figIndex,
+)
+
+function selectImage(index: number): void {
+  selectedIndex.value = clampIndex(index)
+}
+
+watch(
+  () => `${props.cover ?? ''}|${(props.gallery ?? []).map((entry) => entry.src).join('|')}`,
+  () => {
+    selectedIndex.value = initialSelectedIndex()
+    zoomed.value = false
+  },
+  { immediate: true },
+)
+
+/* ===== 灯箱 ===== */
 const lightboxOpen = ref(false)
 const activeIndex = ref(0)
 const triggerRef = ref<HTMLButtonElement | null>(null)
@@ -119,7 +181,11 @@ function openLightbox() {
   if (isThumb.value || !imgSrc.value) return
   const items = lightboxItems.value
   if (!items.length) return
-  let index = props.cover ? items.findIndex((item) => item.key === props.cover) : -1
+  // 优先打开胶片带当前选中的图；没有胶片带时再按 cover / lightboxIndex 推断
+  let index = props.gallery?.length ? clampIndex(selectedIndex.value) : -1
+  if (index < 0 && props.cover) {
+    index = items.findIndex((item) => item.key === props.cover)
+  }
   if (index < 0) {
     const fallback =
       typeof props.lightboxIndex === 'number' && Number.isFinite(props.lightboxIndex)
@@ -128,6 +194,7 @@ function openLightbox() {
     index = Math.min(Math.max(Math.round(fallback), 0), items.length - 1)
   }
   activeIndex.value = index
+  zoomed.value = false
   lastFocusedEl =
     document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.value
   lightboxOpen.value = true
@@ -141,6 +208,11 @@ function showAt(index: number) {
   const total = lightboxItems.value.length
   if (total === 0) return
   activeIndex.value = ((index % total) + total) % total
+  zoomed.value = false
+}
+
+function toggleZoom() {
+  zoomed.value = !zoomed.value
 }
 
 function prevImage() {
@@ -270,18 +342,18 @@ onUnmounted(() => {
     </div>
   </figure>
 
-  <!-- 详情页图版（支持点击放大灯箱） -->
-  <figure v-else-if="imgSrc" class="figure cover" :data-vt-detail="vtSlug || undefined">
+  <!-- 详情页图版：主图版 + 胶片缩略图带（支持点击放大灯箱） -->
+  <figure v-else-if="displaySrc" class="figure cover" :data-vt-detail="vtSlug || undefined">
     <button
       ref="triggerRef"
       type="button"
       class="cover__trigger"
-      :aria-label="`放大查看：${altText}`"
+      :aria-label="`放大查看：${displayAlt}`"
       @click="openLightbox"
     >
       <img
-        :src="imgSrc"
-        :alt="altText"
+        :src="displaySrc"
+        :alt="displayAlt"
         class="figure__body cover__img"
         :class="{
           'cover__img--chart': isChart,
@@ -296,10 +368,27 @@ onUnmounted(() => {
         <span>点击放大</span>
       </span>
     </button>
-    <figcaption v-if="captionText" class="figure__caption cover__caption">
-      <span class="cover__fig-num mono">FIG. {{ figIndex }}</span>
-      <span class="cover__caption-text">{{ captionText }}</span>
+    <figcaption v-if="displayCaption" class="figure__caption cover__caption">
+      <span class="cover__fig-num mono">FIG. {{ displayFig }}</span>
+      <span class="cover__caption-text">{{ displayCaption }}</span>
     </figcaption>
+    <ul v-if="lightboxItems.length > 1" class="filmstrip no-print" aria-label="图版缩略图带">
+      <li v-for="(item, index) in lightboxItems" :key="item.key">
+        <button
+          type="button"
+          class="filmstrip__item"
+          :class="{ 'is-active': index === selectedIndex }"
+          :aria-pressed="index === selectedIndex ? 'true' : 'false'"
+          :aria-label="`查看 FIG. ${String(index + 1).padStart(2, '0')}：${item.caption || displayAlt}`"
+          @click="selectImage(index)"
+        >
+          <span class="filmstrip__thumb">
+            <img :src="item.src" :alt="item.caption || displayAlt" loading="lazy" decoding="async" />
+          </span>
+          <span class="filmstrip__label mono">FIG. {{ String(index + 1).padStart(2, '0') }}</span>
+        </button>
+      </li>
+    </ul>
   </figure>
 
   <Teleport to="body">
@@ -339,13 +428,31 @@ onUnmounted(() => {
       >
         <ChevronRight :size="22" :stroke-width="2" aria-hidden="true" />
       </button>
-      <figure class="lightbox__figure">
-        <img :src="currentItem.src" :alt="lightboxAlt" class="lightbox__img" />
+      <figure class="lightbox__figure" :class="{ 'is-zoomed': zoomed }">
+        <div class="lightbox__viewport" :class="{ 'is-zoomed': zoomed }">
+          <button
+            type="button"
+            class="lightbox__zoom-target"
+            :aria-label="zoomed ? '切换到 100% 视图' : '点击图片放大到 200%'"
+            @click="toggleZoom"
+          >
+            <img :src="currentItem.src" :alt="lightboxAlt" class="lightbox__img" />
+          </button>
+        </div>
         <figcaption class="lightbox__caption">
           <span class="lightbox__fig-num mono">FIG. {{ currentFig }}</span>
           <span class="lightbox__counter mono" aria-live="polite">
             {{ activeIndex + 1 }} / {{ lightboxItems.length }}
           </span>
+          <button
+            type="button"
+            class="lightbox__zoom-btn mono"
+            :aria-pressed="zoomed ? 'true' : 'false'"
+            :aria-label="zoomed ? '当前 200%，点击切换到 100%' : '当前 100%，点击切换到 200%'"
+            @click="toggleZoom"
+          >
+            {{ zoomed ? '200%' : '100%' }}
+          </button>
           <span v-if="currentItem.caption" class="lightbox__caption-text">
             {{ currentItem.caption }}
           </span>
@@ -535,6 +642,85 @@ onUnmounted(() => {
   color: var(--color-text-secondary);
 }
 
+/* 胶片缩略图带：横向滚动，不撑破页面宽度 */
+.filmstrip {
+  display: flex;
+  gap: 8px;
+  margin: var(--space-3) 0 0;
+  padding: 0 0 2px;
+  list-style: none;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.filmstrip li {
+  flex: 0 0 auto;
+}
+
+.filmstrip__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px 5px 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-card);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.filmstrip__item:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.filmstrip__item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.filmstrip__item.is-active {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+}
+
+.filmstrip__thumb {
+  display: block;
+  width: 72px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-surface);
+  flex-shrink: 0;
+}
+
+.filmstrip__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.filmstrip__label {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
 /* 放大提示：放在右上角，避免遮住图表底部的 X 轴标签；
    桌面端仅 hover / 键盘 focus-visible 时出现，触屏（hover:none）常显柔和提示 */
 .cover__zoom-hint {
@@ -593,7 +779,9 @@ onUnmounted(() => {
   .device-phone,
   .cover__zoom-hint,
   .lightbox__close,
-  .lightbox__nav {
+  .lightbox__nav,
+  .lightbox__zoom-btn,
+  .filmstrip__item {
     transition: none;
   }
 }
@@ -681,13 +869,80 @@ onUnmounted(() => {
   min-width: 0;
 }
 
+.lightbox__viewport {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: min(1120px, 94vw);
+  max-height: 78vh;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.lightbox__zoom-target {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  cursor: zoom-in;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.lightbox__zoom-target:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.lightbox__viewport.is-zoomed .lightbox__zoom-target {
+  cursor: zoom-out;
+}
+
 .lightbox__img {
   max-width: 100%;
-  max-height: 82vh;
+  max-height: 78vh;
   object-fit: contain;
   border-radius: var(--radius-sm);
   background-color: #ffffff;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.lightbox__viewport.is-zoomed .lightbox__img {
+  max-width: none;
+  max-height: none;
+  width: 200%;
+}
+
+.lightbox__zoom-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  padding: 0 10px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background-color var(--transition-fast);
+}
+
+.lightbox__zoom-btn:hover {
+  background-color: rgba(255, 255, 255, 0.26);
+}
+
+.lightbox__zoom-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .lightbox__caption {
@@ -748,6 +1003,22 @@ onUnmounted(() => {
 
   .lightbox__nav--next {
     right: var(--space-2);
+  }
+
+  .filmstrip__thumb {
+    width: 56px;
+    height: 36px;
+  }
+
+  .lightbox__viewport {
+    max-height: 64vh;
+  }
+}
+
+@media print {
+  .filmstrip,
+  .cover__zoom-hint {
+    display: none !important;
   }
 }
 </style>

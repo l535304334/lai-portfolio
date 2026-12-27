@@ -10,6 +10,7 @@ const visible = ref(false)
 const progress = ref(0)
 
 const dashOffset = computed(() => CIRCUMFERENCE * (1 - progress.value / 100))
+const title = computed(() => `返回顶部（当前阅读进度 ${progress.value}%）`)
 
 let rafId = 0
 let resizeObserver: ResizeObserver | null = null
@@ -85,11 +86,13 @@ onUnmounted(() => {
     :data-progress="progress"
     :aria-hidden="visible ? undefined : 'true'"
     :tabindex="visible ? 0 : -1"
-    aria-label="返回顶部"
-    title="返回顶部"
+    :aria-label="title"
+    :title="title"
     @click="scrollToTop"
   >
     <svg class="back-to-top__ring" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+      <line class="back-to-top__tick" x1="22" y1="2.5" x2="22" y2="7" />
+      <line class="back-to-top__tick" x1="39.5" y1="22" x2="35" y2="22" />
       <circle
         class="back-to-top__track"
         cx="22"
@@ -174,6 +177,11 @@ onUnmounted(() => {
 .back-to-top__track {
   stroke: var(--color-border-strong);
   opacity: 0.7;
+}
+
+.back-to-top__tick {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
 }
 
 /* 实时进度：不使用 CSS 过渡，保证滚动时环形与 data-progress 同步 */

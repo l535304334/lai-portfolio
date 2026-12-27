@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
 const SITE_ORIGIN = 'https://lai-portfolio-xi.vercel.app'
-const DEFAULT_TITLE = '赖睿轩 · Java 后端 / 全栈开发'
+const DEFAULT_TITLE = '赖睿轩 · 可验证的 Java 后端与全栈工程台'
 const DEFAULT_DESC =
   '赖睿轩，南昌大学软件工程本科（2027 届春招），专注并发一致性、事务设计与系统工程落地。'
 

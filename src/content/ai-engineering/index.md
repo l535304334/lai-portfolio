@@ -1,7 +1,7 @@
 ---
 slug: ai-engineering
-title: 开源与 Agent Skills
-subtitle: 两个日常使用的开源 Agent Skill，以及业务项目里接入大模型时的降级与安全防护实践。
+title: 开源与可控 AI 护栏
+subtitle: 两个日常使用的开源 Agent Skill，以及业务项目里接入大模型时的降级边界、校验与安全防护。
 date: 2026-12
 skills:
   - name: academic-report-workflow-skill

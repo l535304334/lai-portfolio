@@ -2,7 +2,7 @@
 slug: resume
 title: 赖睿轩 · 简历
 date: 2026-12
-subtitle: Java 后端 / 全栈开发 · 2027 届春招
+subtitle: Java 后端 / 全栈开发 / AI 应用 · 2027 届春招
 callout: 2027 届春招
 target: 意向岗位：Java 后端开发 / 全栈开发 / AI 应用开发（2027 届春招）
 email: 535304334@qq.com

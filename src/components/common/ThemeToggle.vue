@@ -19,11 +19,11 @@ const icon = computed(() => {
 const label = computed(() => {
   switch (mode.value) {
     case 'light':
-      return '浅色模式（点击切换深色）'
+      return '暖纸浅色 · 点击切换至炭黑深色'
     case 'dark':
-      return '深色模式（点击跟随系统）'
+      return '炭黑深色 · 点击切换至跟随系统'
     case 'system':
-      return '跟随系统（点击切换浅色）'
+      return '跟随系统 · 点击切换至暖纸浅色'
   }
 })
 </script>
@@ -32,7 +32,7 @@ const label = computed(() => {
   <button
     type="button"
     class="theme-toggle"
-    :aria-label="label"
+    :aria-label="`主题：${label}（暖纸浅色 → 炭黑深色 → 跟随系统）`"
     :title="label"
     @click="cycleMode"
   >

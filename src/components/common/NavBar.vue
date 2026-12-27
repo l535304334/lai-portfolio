@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Search } from 'lucide-vue-next'
 import { useCommandBar } from '@/composables/useCommandBar'
+import { useRoleLens } from '@/composables/useRoleLens'
 import LogoMark from './LogoMark.vue'
 import SoundToggle from './SoundToggle.vue'
 import ThemeToggle from './ThemeToggle.vue'
@@ -11,17 +12,29 @@ interface NavLink {
   label: string
   to: string
   activePrefix?: string
+  ariaLabel: string
 }
 
 const links: NavLink[] = [
-  { label: '项目', to: '/#projects', activePrefix: '/projects' },
-  { label: '开源', to: '/ai-engineering' },
-  { label: '简历', to: '/resume' },
-  { label: '关于', to: '/about' },
+  { label: '项目', to: '/#projects', activePrefix: '/projects', ariaLabel: '实证项目案例' },
+  { label: '开源', to: '/ai-engineering', ariaLabel: '开源与 AI 护栏' },
+  { label: '简历', to: '/resume', ariaLabel: '在线简历与双视角' },
+  { label: '关于', to: '/about', ariaLabel: '工程演进与联系' },
 ]
 
 const route = useRoute()
 const { open: openCommandBar } = useCommandBar()
+const { lens, option: lensOption, cycleLens } = useRoleLens()
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+const searchShortcut = computed(() => (isMac ? '⌘K' : 'Ctrl K'))
+
+function linkTarget(link: NavLink): string | { path: string; query: { lens: string } } {
+  if (link.to === '/resume' && lens.value !== 'all') {
+    return { path: '/resume', query: { lens: lens.value } }
+  }
+  return link.to
+}
 
 function isActive(link: NavLink): boolean {
   if (link.activePrefix) return route.path.startsWith(link.activePrefix)
@@ -119,7 +132,7 @@ onUnmounted(() => {
       <RouterLink to="/" class="nav__brand plain-link">
         <LogoMark size="nav" />
         <span class="nav__name">赖睿轩</span>
-        <span class="nav__role">Java 后端 / 全栈</span>
+        <span class="nav__role">2027 春招 · 后端 / 全栈 / AI</span>
       </RouterLink>
 
       <nav ref="linksRef" class="nav__links" aria-label="主导航">
@@ -133,22 +146,35 @@ onUnmounted(() => {
         <RouterLink
           v-for="link in links"
           :key="link.to"
-          :to="link.to"
+          :to="linkTarget(link)"
           class="nav__link plain-link"
           :class="{ 'nav__link--active': isActive(link) }"
           :aria-current="isActive(link) ? 'page' : undefined"
+          :aria-label="link.ariaLabel"
+          :title="link.ariaLabel"
         >
           {{ link.label }}
         </RouterLink>
         <button
           type="button"
+          class="nav__lens"
+          :aria-label="`当前视角：${lensOption.fullLabel}，点击切换全站视角`"
+          :title="`当前视角：${lensOption.fullLabel} · ${lensOption.description}`"
+          data-role-lens-toggle
+          @click="cycleLens"
+        >
+          <span class="nav__lens-key mono">LENS</span>
+          <span class="nav__lens-value">{{ lensOption.label }}</span>
+        </button>
+        <button
+          type="button"
           class="nav__search"
-          aria-label="快捷搜索跳转（Ctrl+K）"
-          title="快捷搜索（Ctrl+K）"
+          :aria-label="`检索页面、项目难点、技术证据与演练台（${searchShortcut}）`"
+          :title="`检索页面、项目难点、技术证据与演练台（${searchShortcut}）`"
           @click="openCommandBar"
         >
           <Search :size="14" :stroke-width="2" aria-hidden="true" />
-          <span class="nav__search-label mono">Ctrl K</span>
+          <span class="nav__search-label mono">{{ searchShortcut }}</span>
         </button>
         <SoundToggle />
         <ThemeToggle />
@@ -292,6 +318,47 @@ onUnmounted(() => {
 
 .nav__search-label {
   font-size: 11px;
+}
+
+.nav__lens {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 2rem;
+  margin-left: 4px;
+  padding: 0 9px;
+  border: 1px solid var(--color-brass-border);
+  border-radius: 999px;
+  background-color: var(--color-brass-subtle);
+  color: var(--color-brass);
+  white-space: nowrap;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.nav__lens:hover {
+  border-color: var(--color-brass);
+  background-color: var(--color-card);
+  color: var(--color-brass-hover);
+}
+
+.nav__lens-key {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  opacity: 0.75;
+}
+
+.nav__lens-value {
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+}
+
+@media (max-width: 920px) {
+  .nav__lens {
+    display: none;
+  }
 }
 
 /* 721–? 保证品牌区与 7 个控件在 768 视口内仍单行；≤720 收起角色与 Ctrl K 文案 */

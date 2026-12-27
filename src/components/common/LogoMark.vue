@@ -10,24 +10,47 @@ withDefaults(defineProps<{ size?: 'nav' | 'footer' }>(), {
 
 <style scoped>
 .logo-mark {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 5px;
+  border-radius: 7px;
   background-color: var(--color-ink);
   color: var(--color-ink-contrast);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
   flex-shrink: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+}
+
+.logo-mark::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-right: 1px solid var(--color-accent);
+  border-bottom: 1px solid var(--color-accent);
+  pointer-events: none;
 }
 
 .logo-mark--footer {
   width: 22px;
   height: 22px;
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 11px;
+}
+
+.logo-mark--footer::after {
+  right: 3px;
+  bottom: 3px;
+  width: 3px;
+  height: 3px;
 }
 </style>

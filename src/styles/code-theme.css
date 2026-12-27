@@ -38,6 +38,7 @@ pre:not(.shiki) {
   padding: var(--space-4);
   background-color: var(--code-bg);
   color: var(--code-text);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   overflow-x: auto;
   font-family: var(--font-mono);
@@ -52,4 +53,5 @@ pre:not(.shiki) {
   border-radius: 3px;
   font-family: var(--font-mono);
   font-size: 0.87em;
+  overflow-wrap: break-word;
 }

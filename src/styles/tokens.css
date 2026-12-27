@@ -67,7 +67,7 @@
   /* 代码块 */
   --code-bg: #1b1a17;
   --code-text: #f3efe8;
-  --code-line-number: rgba(243, 239, 232, 0.34);
+  --code-line-number: rgba(243, 239, 232, 0.52);
 
   /* 浅色（默认：暖石灰画布 + 暖纸白卡片 + 墨炭黑结构 + 深松石绿点缀） */
   --color-bg: #f3efe8;
@@ -83,7 +83,7 @@
 
   --color-text-primary: #191815;
   --color-text-secondary: #494640;
-  --color-text-muted: #767168;
+  --color-text-muted: #615c54;
 
   --color-accent: #1e4e3d;
   --color-accent-hover: #153a2d;
@@ -119,7 +119,7 @@
 
   --color-text-primary: #f3efe8;
   --color-text-secondary: #c6c0b5;
-  --color-text-muted: #938c80;
+  --color-text-muted: #9f988c;
 
   --color-accent: #6eb89b;
   --color-accent-hover: #8acbb1;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { Maximize2, X } from 'lucide-vue-next'
 
 const props = withDefaults(
@@ -21,6 +21,11 @@ const props = withDefaults(
 
 const isChart = computed(() => Boolean(props.cover?.startsWith('adaptive-')))
 const isMobileShot = computed(() => props.cover === 'ldr-app-home')
+const isSquareShot = computed(() =>
+  props.cover === 'interactive-quiz-system-main-interface' ||
+  props.cover === 'jiangnan-bus-plan' ||
+  props.cover === 'jiangnan-passenger-home',
+)
 const isThumb = computed(() => props.variant === 'thumb')
 const loadingMode = computed(() => {
   if (typeof props.eager === 'boolean') return props.eager ? 'eager' : 'lazy'
@@ -44,9 +49,14 @@ const altText = computed(
 )
 
 const lightboxOpen = ref(false)
+const triggerRef = ref<HTMLButtonElement | null>(null)
+const closeBtnRef = ref<HTMLButtonElement | null>(null)
+let lastFocusedEl: HTMLElement | null = null
 
 function openLightbox() {
   if (isThumb.value || !imgSrc.value) return
+  lastFocusedEl =
+    document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.value
   lightboxOpen.value = true
 }
 
@@ -55,25 +65,38 @@ function closeLightbox() {
 }
 
 function onKeyDown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && lightboxOpen.value) {
+  if (!lightboxOpen.value) return
+  if (e.key === 'Escape') {
     e.stopPropagation()
     closeLightbox()
+  } else if (e.key === 'Tab') {
+    e.preventDefault()
+    closeBtnRef.value?.focus()
   }
 }
 
-watch(lightboxOpen, (open) => {
+watch(lightboxOpen, async (open) => {
   if (open) {
     window.addEventListener('keydown', onKeyDown, true)
     document.body.style.overflow = 'hidden'
+    await nextTick()
+    closeBtnRef.value?.focus()
   } else {
     window.removeEventListener('keydown', onKeyDown, true)
     document.body.style.overflow = ''
+    await nextTick()
+    const target = lastFocusedEl ?? triggerRef.value
+    lastFocusedEl = null
+    if (target && target.isConnected) {
+      target.focus()
+    }
   }
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown, true)
   document.body.style.overflow = ''
+  lastFocusedEl = null
 })
 </script>
 
@@ -100,12 +123,21 @@ onUnmounted(() => {
         <span class="dot" />
         <span class="dot" />
       </div>
-      <div class="device-browser__viewport" :class="{ 'device-browser__viewport--chart': isChart }">
+      <div
+        class="device-browser__viewport"
+        :class="{
+          'device-browser__viewport--chart': isChart,
+          'device-browser__viewport--contain': isSquareShot,
+        }"
+      >
         <img
           :src="imgSrc"
           :alt="altText"
           class="device-browser__img"
-          :class="{ 'device-browser__img--chart': isChart }"
+          :class="{
+            'device-browser__img--chart': isChart,
+            'device-browser__img--contain': isSquareShot,
+          }"
           :loading="loadingMode"
           decoding="async"
         />
@@ -116,6 +148,7 @@ onUnmounted(() => {
   <!-- 详情页图版（支持点击放大灯箱） -->
   <figure v-else-if="imgSrc" class="figure cover">
     <button
+      ref="triggerRef"
       type="button"
       class="cover__trigger"
       :aria-label="`放大查看：${altText}`"
@@ -128,11 +161,12 @@ onUnmounted(() => {
         :class="{
           'cover__img--chart': isChart,
           'cover__img--mobile': isMobileShot,
+          'cover__img--square': isSquareShot,
         }"
         :loading="loadingMode"
         decoding="async"
       />
-      <span class="cover__zoom-hint" aria-hidden="true">
+      <span class="cover__zoom-hint no-print" aria-hidden="true">
         <Maximize2 :size="12" :stroke-width="2" />
         <span>点击放大</span>
       </span>
@@ -152,6 +186,7 @@ onUnmounted(() => {
       @click.self="closeLightbox"
     >
       <button
+        ref="closeBtnRef"
         type="button"
         class="lightbox__close"
         aria-label="关闭大图预览"
@@ -226,7 +261,8 @@ onUnmounted(() => {
   background-color: #ffffff;
 }
 
-.device-browser__viewport--chart {
+.device-browser__viewport--chart,
+.device-browser__viewport--contain {
   padding: 6px;
   display: flex;
   align-items: center;
@@ -240,7 +276,8 @@ onUnmounted(() => {
   object-position: top center;
 }
 
-.device-browser__img--chart {
+.device-browser__img--chart,
+.device-browser__img--contain {
   object-fit: contain;
   object-position: center;
 }
@@ -289,27 +326,39 @@ onUnmounted(() => {
   display: block;
   width: 100%;
   padding: 0;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   cursor: zoom-in;
   overflow: hidden;
 }
 
 .cover__img {
   width: 100%;
-  min-height: 180px;
+  aspect-ratio: 16 / 9;
   max-height: 480px;
-  object-fit: cover;
-  object-position: top;
+  object-fit: contain;
+  object-position: center;
+  background-color: #ffffff;
 }
 
 .cover__img--chart {
+  aspect-ratio: 16 / 9;
   object-fit: contain;
   object-position: center;
   background-color: #ffffff;
   padding: var(--space-3);
 }
 
+.cover__img--square {
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  object-position: center;
+  background-color: var(--color-surface);
+  padding: var(--space-2);
+}
+
 .cover__img--mobile {
+  aspect-ratio: 16 / 10;
+  max-height: 500px;
   object-fit: contain;
   object-position: center;
   background-color: var(--color-surface);
@@ -339,6 +388,37 @@ onUnmounted(() => {
 .cover__trigger:focus-visible .cover__zoom-hint {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (hover: none) {
+  .cover__zoom-hint {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+}
+
+[data-theme='dark'] .device-browser__viewport,
+[data-theme='dark'] .cover__trigger,
+[data-theme='dark'] .cover__img,
+[data-theme='dark'] .cover__img--chart,
+[data-theme='dark'] .lightbox__img {
+  background-color: #201f1c;
+}
+
+[data-theme='dark'] .device-browser__img,
+[data-theme='dark'] .device-phone__img,
+[data-theme='dark'] .cover__img,
+[data-theme='dark'] .lightbox__img {
+  filter: brightness(0.9) contrast(1.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-browser,
+  .device-phone,
+  .cover__zoom-hint,
+  .lightbox__close {
+    transition: none;
+  }
 }
 
 .lightbox {
@@ -372,6 +452,11 @@ onUnmounted(() => {
 
 .lightbox__close:hover {
   background-color: rgba(255, 255, 255, 0.26);
+}
+
+.lightbox__close:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .lightbox__figure {

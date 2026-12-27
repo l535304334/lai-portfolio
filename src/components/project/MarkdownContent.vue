@@ -11,6 +11,7 @@ defineProps<{ html: string }>()
   font-size: var(--text-base);
   color: var(--color-text-secondary);
   line-height: var(--leading-prose);
+  overflow-wrap: break-word;
 }
 
 .prose :deep(h2) {
@@ -71,29 +72,71 @@ defineProps<{ html: string }>()
   margin-bottom: var(--space-2);
 }
 
+.prose :deep(:not(pre) > code) {
+  padding: 0.12em 0.42em;
+  margin: 0 0.1em;
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  overflow-wrap: break-word;
+}
+
 .prose :deep(table) {
+  display: table;
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   margin: var(--space-5) 0;
   font-size: var(--text-sm);
-  display: block;
-  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
 .prose :deep(thead th) {
   text-align: left;
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--color-border-strong);
   white-space: nowrap;
 }
 
+.prose :deep(thead th:first-child) {
+  border-top-left-radius: calc(var(--radius-sm) - 1px);
+}
+
+.prose :deep(thead th:last-child) {
+  border-top-right-radius: calc(var(--radius-sm) - 1px);
+}
+
 .prose :deep(tbody td) {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  white-space: nowrap;
+}
+
+.prose :deep(tbody tr:nth-child(even) td) {
+  background-color: var(--color-bg);
+}
+
+.prose :deep(tbody tr:last-child td) {
+  border-bottom: none;
+}
+
+.prose :deep(tbody tr:last-child td:first-child) {
+  border-bottom-left-radius: calc(var(--radius-sm) - 1px);
+}
+
+.prose :deep(tbody tr:last-child td:last-child) {
+  border-bottom-right-radius: calc(var(--radius-sm) - 1px);
 }
 
 .prose :deep(blockquote) {
@@ -118,5 +161,50 @@ defineProps<{ html: string }>()
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   margin: var(--space-5) 0;
+}
+
+@media (max-width: 600px) {
+  .prose :deep(ul),
+  .prose :deep(ol) {
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
+  }
+
+  .prose :deep(table) {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .prose :deep(thead th),
+  .prose :deep(tbody td) {
+    padding: var(--space-2) var(--space-3);
+    white-space: nowrap;
+  }
+}
+
+@media print {
+  .prose :deep(:not(pre) > code) {
+    background-color: #f4f4f4 !important;
+    border-color: #d4d4d4 !important;
+    color: #111111 !important;
+  }
+
+  .prose :deep(table) {
+    display: table;
+    width: 100%;
+    overflow: visible;
+    background-color: #ffffff !important;
+    border-color: #d4d4d4 !important;
+  }
+
+  .prose :deep(thead th) {
+    background-color: #f4f4f4 !important;
+    color: #111111 !important;
+    border-bottom-color: #999999 !important;
+  }
+
+  .prose :deep(tbody tr:nth-child(even) td) {
+    background-color: transparent !important;
+  }
 }
 </style>

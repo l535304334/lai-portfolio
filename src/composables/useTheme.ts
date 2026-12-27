@@ -35,15 +35,17 @@ const resolved = computed<ResolvedTheme>(() => {
 
 let listenerAttached = false
 
-function applyTheme() {
+function applyTheme(withTransition = true) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
 
   // View Transitions API — 平滑主题切换（渐进增强）
-  // 支持的浏览器：Chrome 111+ / Edge 111+ / Safari 18+；其他浏览器直接设置属性
-  const supportsVT = typeof (document as Document & {
-    startViewTransition?: unknown
-  }).startViewTransition === 'function'
+  // 支持的浏览器：Chrome 111+ / Edge 111+ / Safari 18+；其他浏览器或初次挂载直接设置属性
+  const supportsVT =
+    withTransition &&
+    typeof (document as Document & {
+      startViewTransition?: unknown
+    }).startViewTransition === 'function'
 
   const prefersReducedMotion =
     typeof window !== 'undefined' &&
@@ -66,13 +68,14 @@ function ensureListener() {
   if (listenerAttached || typeof window === 'undefined') return
   listenerAttached = true
 
-  applyTheme()
+  // 初次挂载仅直接同步属性，避免首屏触发 ViewTransition
+  applyTheme(false)
 
   const mediaQuery = window.matchMedia(MEDIA_QUERY)
   mediaQuery.addEventListener('change', (e: MediaQueryListEvent) => {
     systemPrefersDark.value = e.matches
     if (mode.value === 'system') {
-      applyTheme()
+      applyTheme(true)
     }
   })
 }
@@ -84,7 +87,7 @@ function setMode(newMode: ThemeMode) {
   } catch {
     // 写入失败可忽略，内存状态仍生效
   }
-  applyTheme()
+  applyTheme(true)
 }
 
 function cycleMode() {

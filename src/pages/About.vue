@@ -20,12 +20,36 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
 .about__title {
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
+  padding-bottom: var(--space-4);
   margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (max-width: 768px) {
+  .about__card {
+    padding: var(--space-6);
+  }
 }
 
 @media (max-width: 600px) {
   .about__card {
     padding: var(--space-5);
+  }
+
+  .about__title {
+    font-size: var(--text-lg);
+    margin-bottom: var(--space-4);
+  }
+}
+
+@media print {
+  .about__card {
+    padding: 0 !important;
+  }
+
+  .about__title {
+    color: #111111 !important;
+    border-bottom-color: #d4d4d4 !important;
   }
 }
 </style>

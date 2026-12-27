@@ -1,23 +1,37 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { Check, Copy } from 'lucide-vue-next'
 import LogoMark from './LogoMark.vue'
 
 const EMAIL = '535304334@qq.com'
 const lastUpdated = __LAST_UPDATED__.substring(0, 10)
 const copied = ref(false)
+let copyTimer: number | null = null
 
 async function copyEmail() {
+  if (copyTimer !== null) {
+    window.clearTimeout(copyTimer)
+    copyTimer = null
+  }
   try {
     await navigator.clipboard.writeText(EMAIL)
     copied.value = true
-    setTimeout(() => {
+    copyTimer = window.setTimeout(() => {
       copied.value = false
+      copyTimer = null
     }, 1500)
   } catch {
     copied.value = false
   }
 }
+
+onUnmounted(() => {
+  if (copyTimer !== null) {
+    window.clearTimeout(copyTimer)
+    copyTimer = null
+  }
+})
 </script>
 
 <template>
@@ -25,8 +39,19 @@ async function copyEmail() {
     <div class="container footer__inner">
       <div class="footer__links">
         <LogoMark size="footer" />
-        <button type="button" class="footer__btn" @click="copyEmail">
-          {{ copied ? '已复制邮箱' : EMAIL }}
+        <button
+          type="button"
+          class="footer__btn"
+          title="点击复制邮箱"
+          aria-label="点击复制邮箱 535304334@qq.com"
+          @click="copyEmail"
+        >
+          <span class="footer__btn-stack">
+            <span class="footer__btn-item" :class="{ 'is-hidden': copied }" :aria-hidden="copied">{{ EMAIL }}</span>
+            <span class="footer__btn-item" :class="{ 'is-hidden': !copied }" :aria-hidden="!copied">已复制邮箱</span>
+          </span>
+          <Check v-if="copied" :size="12" :stroke-width="2.2" aria-hidden="true" />
+          <Copy v-else :size="12" :stroke-width="1.8" aria-hidden="true" />
         </button>
         <span class="footer__sep" aria-hidden="true">·</span>
         <a
@@ -75,6 +100,26 @@ async function copyEmail() {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   transition: color var(--transition-fast);
+}
+
+.footer__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 8.75rem;
+}
+
+.footer__btn-stack {
+  display: inline-grid;
+  place-items: center start;
+}
+
+.footer__btn-item {
+  grid-area: 1 / 1;
+}
+
+.footer__btn-item.is-hidden {
+  visibility: hidden;
 }
 
 .footer__link:hover,

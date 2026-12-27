@@ -160,6 +160,25 @@ try {
         assert(info.hasInternDate, `[${width}] 首页包含真实实习时间 2026.07 – 2026.08`)
       }
 
+      if (route === '/this-route-does-not-exist') {
+        const hasSurfaceCard = (await page.locator('.surface-card').count()) >= 1
+        assert(hasSurfaceCard, `[${width}] 404 页面存在 .surface-card`)
+      }
+
+      if (width === 375 && route === '/') {
+        const searchBtn = page.locator('.nav__search')
+        const isSearchVisible = await searchBtn.isVisible()
+        assert(isSearchVisible, '[375] 移动端 .nav__search 按钮可见')
+        if (isSearchVisible) {
+          await searchBtn.click()
+          await page.waitForSelector('[role="dialog"]', { timeout: 3000 })
+          assert((await page.locator('[role="dialog"]').count()) === 1, '[375] 触屏点击 .nav__search 可打开命令栏')
+          await page.keyboard.press('Escape')
+          await page.waitForTimeout(150)
+          assert((await page.locator('[role="dialog"]').count()) === 0, '[375] 移动端命令栏 Escape 正常关闭')
+        }
+      }
+
       if (width === 1280 && route === '/') {
         await page.waitForTimeout(250)
         await page.evaluate(() => Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {}))))
@@ -200,7 +219,23 @@ try {
     await page.close()
   }
 
-  console.log('[gate-v5.1] 4/4 重定向、默认浅色切换深色、命令栏与 OG meta 检查')
+  // 768px 平板视口无横向溢出
+  const tabletPage = await browser.newPage({ viewport: { width: 768, height: 1024 } })
+  for (const route of ['/', '/projects/adaptive-quiz-system', '/resume']) {
+    const res = await tabletPage.goto(BASE + route, { waitUntil: 'networkidle' })
+    assert(Boolean(res && res.ok()), `[768] ${route} HTTP 200`)
+    const overflowInfo = await tabletPage.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }))
+    assert(
+      overflowInfo.scrollWidth <= overflowInfo.innerWidth + 1,
+      `[768] ${route} 无横向溢出 (${overflowInfo.scrollWidth}/${overflowInfo.innerWidth})`,
+    )
+  }
+  await tabletPage.close()
+
+  console.log('[gate-v5.1] 4/4 重定向、默认浅色切换深色、命令栏、打印与 OG meta 检查')
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
 
   await page.goto(BASE + '/projects/exam-system', { waitUntil: 'networkidle' })
@@ -224,22 +259,66 @@ try {
   assert(switchedTheme === 'dark', `点击后切换至 dark（实际: ${switchedTheme}）`)
   await page.screenshot({ path: path.resolve(SHOT_DIR, 'home-dark-1280.png'), fullPage: true })
 
-  // 首页项目筛选 Tab 检查
-  await page.click('.filter-tab:has-text("Java 后端")')
+  // 深色模式下模拟 print 媒体核验 /resume 标题计算颜色为深色
+  await page.goto(BASE + '/resume', { waitUntil: 'networkidle' })
+  const resumeDarkTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
+  assert(resumeDarkTheme === 'dark', `/resume 保持 dark 主题准备打印检测（实际: ${resumeDarkTheme}）`)
+  await page.emulateMedia({ colorScheme: 'light', media: 'print' })
+  await page.waitForTimeout(150)
+  const printTitleColor = await page.evaluate(() => {
+    const el = document.querySelector('.sheet__name') || document.querySelector('h1')
+    const color = el ? getComputedStyle(el).color : ''
+    const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+    if (!match) return { color, luminance: 1 }
+    const [r, g, b] = [Number(match[1]), Number(match[2]), Number(match[3])]
+    const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+    return { color, luminance }
+  })
+  assert(
+    printTitleColor.luminance < 0.25,
+    `深色模式打印 /resume 标题为深色（color: ${printTitleColor.color}, lum: ${printTitleColor.luminance.toFixed(3)}）`,
+  )
+  await page.emulateMedia({ colorScheme: 'light', media: 'screen' })
+
+  // 返回首页做筛选栏校验
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' })
+  const backendTab = page.locator('.filter-tab:has-text("Java 后端")')
+  const allTab = page.locator('.filter-tab:has-text("全部")')
+  await backendTab.click()
   await page.waitForTimeout(120)
+  const backendActive = await backendTab.evaluate(
+    (el) => el.classList.contains('filter-tab--active') && el.getAttribute('aria-pressed') === 'true',
+  )
   const backendCount = await page.locator('.project-card').count()
+  assert(backendActive, '筛选 "Java 后端" 后具备 .filter-tab--active 且 aria-pressed="true"')
   assert(backendCount === 2, `筛选 "Java 后端" 显示 2 个项目（实际: ${backendCount}）`)
-  await page.click('.filter-tab:has-text("全部")')
+  await allTab.click()
   await page.waitForTimeout(120)
+  const allActive = await allTab.evaluate(
+    (el) => el.classList.contains('filter-tab--active') && el.getAttribute('aria-pressed') === 'true',
+  )
   const allCount = await page.locator('.project-card').count()
+  assert(allActive, '切回 "全部" 后具备 .filter-tab--active 且 aria-pressed="true"')
   assert(allCount === 4, `切回 "全部" 恢复 4 个项目（实际: ${allCount}）`)
 
-  // 项目详情页指标卡、架构要点与灯箱放大检查
+  // 项目详情页指标卡、阅读进度条、架构图例筛选与灯箱放大检查
   await page.goto(BASE + '/projects/adaptive-quiz-system', { waitUntil: 'networkidle' })
   const metricCount = await page.locator('.metric-card').count()
   const noteCount = await page.locator('.arch__note').count()
   assert(metricCount === 3, `详情页渲染 3 个指标卡（实际: ${metricCount}）`)
   assert(noteCount >= 2, `详情页渲染架构要点卡（实际: ${noteCount}）`)
+  assert((await page.locator('.read-progress').count()) === 1, '详情页存在 .read-progress 阅读进度条')
+
+  const legendChip = page.locator('.arch__filter .arch__chip').nth(1)
+  await legendChip.click()
+  await page.waitForTimeout(150)
+  const dimmedCount = await page.locator('.arch__node--dim').count()
+  assert(dimmedCount > 0, `点击架构图例分类后存在被淡化节点（实际: ${dimmedCount}）`)
+  await page.locator('.arch__filter .arch__chip:has-text("全部")').click()
+  await page.waitForTimeout(150)
+  const dimmedAfterReset = await page.locator('.arch__node--dim').count()
+  assert(dimmedAfterReset === 0, `再点 "全部" 恢复所有节点（剩余淡化: ${dimmedAfterReset}）`)
+
   await page.click('.cover__trigger >> nth=0')
   await page.waitForSelector('.lightbox', { timeout: 3000 })
   assert((await page.locator('.lightbox').count()) === 1, '点击封面图打开灯箱大图预览')
@@ -247,9 +326,13 @@ try {
   await page.waitForTimeout(120)
   assert((await page.locator('.lightbox').count()) === 0, '灯箱 Escape 正常关闭')
 
-  // Ctrl+K 命令栏
+  // Ctrl+K 命令栏：分组标题、切换主题命令、精准搜索
   await page.keyboard.press('Control+k')
   await page.waitForSelector('[role="dialog"]', { timeout: 3000 })
+  const groupCount = await page.locator('.cmdbar__group-label').count()
+  assert(groupCount >= 3, `命令栏存在分组标题（实际: ${groupCount}）`)
+  const hasThemeCmd = (await page.locator('.cmdbar__item:has-text("切换")').count()) >= 1
+  assert(hasThemeCmd, '命令栏存在包含 "切换" 的主题切换命令')
   await page.fill('.cmdbar__input', '自适应')
   const matchCount = await page.locator('.cmdbar__item').count()
   assert(matchCount === 1, `命令栏搜索 "自适应" 命中 1 项（实际: ${matchCount}）`)

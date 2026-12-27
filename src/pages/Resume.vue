@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { resume } from 'virtual:resume-content'
 
 const copied = ref(false)
+
+const githubLabel = computed(() => {
+  if (!resume?.github) return ''
+  return resume.github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+})
 
 function printResume() {
   window.print()
@@ -27,7 +32,12 @@ async function copyEmail() {
     <div class="resume__toolbar no-print">
       <RouterLink to="/" class="btn btn--secondary resume__tool-btn">← 返回首页</RouterLink>
       <div class="resume__actions">
-        <button v-if="resume.email" type="button" class="btn btn--secondary resume__tool-btn" @click="copyEmail">
+        <button
+          v-if="resume.email"
+          type="button"
+          class="btn btn--secondary resume__tool-btn resume__copy-btn"
+          @click="copyEmail"
+        >
           {{ copied ? '已复制邮箱' : '复制邮箱' }}
         </button>
         <button type="button" class="btn btn--primary resume__tool-btn" @click="printResume">打印 / 导出 PDF</button>
@@ -48,7 +58,7 @@ async function copyEmail() {
             :href="resume.github"
             target="_blank"
             rel="noopener noreferrer"
-          >github.com/l535304334</a>
+          >{{ githubLabel }}</a>
         </div>
       </header>
 
@@ -131,6 +141,7 @@ async function copyEmail() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-bottom: var(--space-6);
   font-size: var(--text-sm);
@@ -138,6 +149,7 @@ async function copyEmail() {
 
 .resume__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -145,6 +157,10 @@ async function copyEmail() {
   height: 2.125rem;
   padding: 0 var(--space-3);
   font-size: var(--text-xs);
+}
+
+.resume__copy-btn {
+  min-width: 5.5rem;
 }
 
 .sheet {
@@ -186,10 +202,15 @@ async function copyEmail() {
   gap: 4px;
   font-size: var(--text-xs);
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .sheet__contact a {
   color: var(--color-text-secondary);
+}
+
+.sheet__contact a:hover {
+  color: var(--color-accent);
 }
 
 .sec {
@@ -249,6 +270,10 @@ async function copyEmail() {
   color: var(--color-text-muted);
 }
 
+.inline-link:hover {
+  color: var(--color-accent);
+}
+
 .item__sub {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
@@ -285,9 +310,20 @@ async function copyEmail() {
   line-height: 1.7;
 }
 
+@media (max-width: 768px) {
+  .sheet {
+    padding: var(--space-6);
+  }
+}
+
 @media (max-width: 560px) {
   .sheet {
     padding: var(--space-5);
+    gap: var(--space-5);
+  }
+
+  .sheet__name {
+    font-size: 1.5rem;
   }
 
   .sheet__contact {
@@ -299,29 +335,77 @@ async function copyEmail() {
   .sheet {
     gap: 12px !important;
     padding: 0 !important;
-  }
-  .sec__title {
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
     color: #111111 !important;
-    border-bottom-color: #cbd5e1 !important;
   }
+
+  .sec__title {
+    font-size: 9.5pt !important;
+    color: #111111 !important;
+    border-bottom-color: #d4d4d4 !important;
+    break-after: avoid;
+  }
+
   .sheet__head {
-    border-bottom: 1px solid #222 !important;
+    border-bottom: 1px solid #222222 !important;
     padding-bottom: 8px !important;
   }
+
+  .sheet__name {
+    font-size: 18pt !important;
+    color: #111111 !important;
+  }
+
+  .sheet__target {
+    font-size: 10.5pt !important;
+    color: #111111 !important;
+  }
+
+  .row,
+  .item strong {
+    font-size: 10pt !important;
+    color: #111111 !important;
+  }
+
+  .sheet__meta,
+  .sheet__contact,
+  .sheet__contact a,
+  .muted,
+  .secondary {
+    font-size: 9pt !important;
+    color: #444444 !important;
+  }
+
   .sec {
     break-inside: avoid;
     gap: 6px !important;
   }
+
   .item {
     break-inside: avoid;
     padding-bottom: 6px !important;
   }
+
   .bullets li,
-  .item__sub,
-  .stack-text,
-  .date,
-  .item__stack {
+  .stack-text {
+    font-size: 10pt !important;
     color: #333333 !important;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .item__sub,
+  .date {
+    font-size: 9pt !important;
+    color: #333333 !important;
+  }
+
+  .item__stack {
+    font-size: 9.5pt !important;
+    color: #444444 !important;
   }
 }
 </style>

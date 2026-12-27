@@ -43,6 +43,7 @@ function isActive(link: NavLink): boolean {
           :to="link.to"
           class="nav__link plain-link"
           :class="{ 'nav__link--active': isActive(link) }"
+          :aria-current="isActive(link) ? 'page' : undefined"
         >
           {{ link.label }}
         </RouterLink>
@@ -156,7 +157,7 @@ function isActive(link: NavLink): boolean {
 
 @media (max-width: 640px) {
   .nav__role,
-  .nav__search {
+  .nav__search-label {
     display: none;
   }
 
@@ -170,18 +171,38 @@ function isActive(link: NavLink): boolean {
   }
 
   .nav__link {
-    padding: 5px 8px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 8px;
     font-size: 13px;
+  }
+
+  .nav__search {
+    width: 2rem;
+    height: 2rem;
+    margin-left: 2px;
+    padding: 0;
+    justify-content: center;
   }
 }
 
 @media (max-width: 400px) {
+  .nav__brand {
+    gap: 6px;
+  }
+
+  .nav__name {
+    font-size: var(--text-sm);
+  }
+
   .nav__links {
     gap: 2px;
   }
 
   .nav__link {
-    padding: 5px 6px;
+    padding: 0 6px;
+    font-size: 12.5px;
   }
 }
 </style>

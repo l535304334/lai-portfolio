@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-vue-next'
 import { projectDetails } from 'virtual:project-detail'
@@ -15,6 +15,69 @@ const currentIndex = computed(() => projectDetails.findIndex((p) => p.slug === s
 const project = computed(() =>
   currentIndex.value >= 0 ? projectDetails[currentIndex.value] ?? null : null,
 )
+
+const tocItems = computed(() => {
+  if (!project.value) return []
+  const items: Array<{ id: string; label: string }> = [{ id: 'details', label: '核心难点' }]
+  if (project.value.gallery?.length) items.push({ id: 'gallery', label: '补充图表' })
+  if (project.value.architecture) items.push({ id: 'architecture', label: '系统分层' })
+  return items
+})
+
+const readProgress = ref(0)
+const activeSection = ref('details')
+let rafId: number | null = null
+
+function updateScrollState() {
+  rafId = null
+  const scrollTop = window.scrollY
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight
+  readProgress.value = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0
+
+  const items = tocItems.value
+  if (!items.length) return
+
+  const nearBottom = docHeight > 0 && scrollTop + window.innerHeight >= document.documentElement.scrollHeight - 24
+  if (nearBottom) {
+    const last = items[items.length - 1]
+    if (last) activeSection.value = last.id
+    return
+  }
+
+  let current = items[0]?.id ?? 'details'
+  const offset = 140
+  for (const item of items) {
+    const el = document.getElementById(item.id)
+    if (!el) continue
+    if (el.getBoundingClientRect().top <= offset) {
+      current = item.id
+    }
+  }
+  activeSection.value = current
+}
+
+function scheduleScrollUpdate() {
+  if (rafId !== null) return
+  rafId = window.requestAnimationFrame(updateScrollState)
+}
+
+function onTocClick(id: string) {
+  activeSection.value = id
+}
+
+function bindScrollListeners() {
+  window.addEventListener('scroll', scheduleScrollUpdate, { passive: true })
+  window.addEventListener('resize', scheduleScrollUpdate, { passive: true })
+}
+
+function unbindScrollListeners() {
+  window.removeEventListener('scroll', scheduleScrollUpdate)
+  window.removeEventListener('resize', scheduleScrollUpdate)
+  if (rafId !== null) {
+    window.cancelAnimationFrame(rafId)
+    rafId = null
+  }
+}
 
 const prev = computed(() => {
   if (currentIndex.value <= 0) return undefined
@@ -43,10 +106,30 @@ onMounted(() => {
     return
   }
   syncMeta()
+  bindScrollListeners()
+  nextTick(updateScrollState)
+})
+
+onBeforeUnmount(() => {
+  unbindScrollListeners()
+})
+
+watch(slug, async () => {
+  if (rafId !== null) {
+    window.cancelAnimationFrame(rafId)
+    rafId = null
+  }
+  readProgress.value = 0
+  activeSection.value = 'details'
+  await nextTick()
+  if (project.value) {
+    updateScrollState()
+  }
 })
 
 watch(project, (val) => {
   if (!val) {
+    unbindScrollListeners()
     router.replace({ name: 'not-found' })
     return
   }
@@ -56,7 +139,14 @@ watch(project, (val) => {
 
 <template>
   <article v-if="project" class="article container container--article">
-    <div class="article__back">
+    <div class="read-progress no-print" aria-hidden="true">
+      <div
+        class="read-progress__bar"
+        :style="{ transform: `scaleX(${readProgress})` }"
+      />
+    </div>
+
+    <div class="article__back no-print">
       <RouterLink to="/#projects" class="btn btn--secondary article__back-btn">
         <ArrowLeft :size="14" :stroke-width="2" aria-hidden="true" />
         <span>返回项目</span>
@@ -92,10 +182,18 @@ watch(project, (val) => {
         </dl>
       </header>
 
-      <nav class="article__toc" aria-label="页内跳转">
-        <a href="#details" class="article__toc-link plain-link">核心难点</a>
-        <a v-if="project.gallery?.length" href="#gallery" class="article__toc-link plain-link">补充图表</a>
-        <a v-if="project.architecture" href="#architecture" class="article__toc-link plain-link">系统分层</a>
+      <nav class="article__toc no-print" aria-label="页内跳转">
+        <a
+          v-for="item in tocItems"
+          :key="item.id"
+          :href="`#${item.id}`"
+          class="article__toc-link plain-link"
+          :class="{ 'article__toc-link--active': activeSection === item.id }"
+          :aria-current="activeSection === item.id ? 'location' : undefined"
+          @click="onTocClick(item.id)"
+        >
+          {{ item.label }}
+        </a>
       </nav>
 
       <ProjectCover
@@ -132,7 +230,7 @@ watch(project, (val) => {
       />
     </div>
 
-    <nav v-if="prev || next" class="article__nav" aria-label="相邻项目">
+    <nav v-if="prev || next" class="article__nav no-print" aria-label="相邻项目">
       <RouterLink v-if="prev" :to="`/projects/${prev.slug}`" class="article__nav-card surface-card plain-link">
         <span class="article__nav-lbl">
           <ArrowLeft :size="13" :stroke-width="2" aria-hidden="true" />
@@ -157,10 +255,31 @@ watch(project, (val) => {
 </template>
 
 <style scoped>
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.read-progress__bar {
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 80ms linear;
+  will-change: transform;
+}
+
 .article__back {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-bottom: var(--space-5);
 }
@@ -272,10 +391,15 @@ watch(project, (val) => {
   transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.article__toc-link:hover {
+.article__toc-link:hover,
+.article__toc-link--active {
   border-color: var(--color-accent-border);
   background-color: var(--color-accent-subtle);
   color: var(--color-accent);
+}
+
+.article__toc-link--active {
+  font-weight: var(--font-weight-semibold);
 }
 
 .article__prose-wrap {
@@ -334,9 +458,19 @@ watch(project, (val) => {
   color: var(--color-text-primary);
 }
 
+@media (max-width: 768px) {
+  .article__sheet {
+    padding: var(--space-6);
+  }
+}
+
 @media (max-width: 600px) {
   .article__sheet {
     padding: var(--space-5);
+  }
+
+  .article__title {
+    font-size: 1.5rem;
   }
 
   .metric-strip {
@@ -350,6 +484,24 @@ watch(project, (val) => {
   .article__nav-card--right {
     align-items: flex-start;
     text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .read-progress__bar,
+  .article__toc-link,
+  .article__nav-card {
+    transition: none;
+  }
+}
+
+@media print {
+  .read-progress {
+    display: none !important;
+  }
+
+  .article__sheet {
+    padding: 0 !important;
   }
 }
 </style>

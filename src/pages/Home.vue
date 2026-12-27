@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   ArrowRight,
@@ -23,18 +23,31 @@ import ProjectCover from '@/components/project/ProjectCover.vue'
 const EMAIL = '535304334@qq.com'
 const GITHUB = 'https://github.com/l535304334'
 const copied = ref(false)
+let copyTimer: number | null = null
 
 async function copyEmail() {
+  if (copyTimer !== null) {
+    window.clearTimeout(copyTimer)
+    copyTimer = null
+  }
   try {
     await navigator.clipboard.writeText(EMAIL)
     copied.value = true
-    setTimeout(() => {
+    copyTimer = window.setTimeout(() => {
       copied.value = false
-    }, 1500)
+      copyTimer = null
+    }, 1800)
   } catch {
     copied.value = false
   }
 }
+
+onUnmounted(() => {
+  if (copyTimer !== null) {
+    window.clearTimeout(copyTimer)
+    copyTimer = null
+  }
+})
 
 const heroFacts = [
   { label: '教育背景', value: '南昌大学 · 软件工程', note: '2027 届本科 · CET-4 516', icon: GraduationCap },
@@ -67,6 +80,10 @@ const filterTabs = computed(() => [
   },
 ])
 
+const activeCategoryLabel = computed(
+  () => filterTabs.value.find((t) => t.key === activeCategory.value)?.label ?? '全部',
+)
+
 const filteredProjects = computed(() => {
   if (activeCategory.value === 'all') return projectSummaries
   return projectSummaries.filter((p) => p.category === activeCategory.value)
@@ -96,7 +113,7 @@ function splitItems(items: string): string[] {
       <div class="hero-card__left">
         <div class="hero-badge">
           <Code2 :size="14" :stroke-width="2" aria-hidden="true" />
-          <span>2027 届春招 · Java 后端 / 全栈开发</span>
+          <span>赖睿轩 · 2027 届春招 · Java 后端 / 全栈开发</span>
         </div>
 
         <h1 class="hero-card__title">专注高并发一致性、<br />事务设计与工程落地</h1>
@@ -114,10 +131,13 @@ function splitItems(items: string): string[] {
             <span>GitHub 源码</span>
             <ArrowUpRight :size="15" :stroke-width="2" aria-hidden="true" />
           </a>
-          <button type="button" class="btn btn--secondary" @click="copyEmail">
+          <button type="button" class="btn btn--secondary btn--email-hero" @click="copyEmail">
             <Check v-if="copied" :size="15" :stroke-width="2" aria-hidden="true" />
             <Mail v-else :size="15" :stroke-width="2" aria-hidden="true" />
-            <span>{{ copied ? '已复制邮箱' : EMAIL }}</span>
+            <span class="copy-label-stack">
+              <span class="copy-label-stack__item" :class="{ 'is-hidden': copied }" :aria-hidden="copied">{{ EMAIL }}</span>
+              <span class="copy-label-stack__item" :class="{ 'is-hidden': !copied }" :aria-hidden="!copied">已复制邮箱</span>
+            </span>
           </button>
         </div>
       </div>
@@ -191,13 +211,12 @@ function splitItems(items: string): string[] {
         </RouterLink>
       </div>
 
-      <div class="filter-bar" role="tablist" aria-label="项目方向筛选">
+      <div class="filter-bar" role="group" aria-label="项目方向筛选">
         <button
           v-for="tab in filterTabs"
           :key="tab.key"
           type="button"
-          role="tab"
-          :aria-selected="activeCategory === tab.key"
+          :aria-pressed="activeCategory === tab.key"
           class="filter-tab"
           :class="{ 'filter-tab--active': activeCategory === tab.key }"
           @click="activeCategory = tab.key"
@@ -205,17 +224,20 @@ function splitItems(items: string): string[] {
           <span>{{ tab.label }}</span>
           <span class="filter-tab__count mono">{{ tab.count }}</span>
         </button>
+        <span class="sr-only" aria-live="polite">
+          当前筛选：{{ activeCategoryLabel }}，共 {{ filteredProjects.length }} 个项目
+        </span>
       </div>
 
       <ul class="project-grid">
-        <li v-for="project in filteredProjects" :key="project.slug" class="project-card surface-card">
+        <li v-for="(project, idx) in filteredProjects" :key="project.slug" class="project-card surface-card">
           <RouterLink
             v-if="project.cover"
             :to="`/projects/${project.slug}`"
             class="project-card__thumb plain-link"
             :aria-label="`查看 ${project.title} 详情`"
           >
-            <ProjectCover :cover="project.cover" :title="project.title" variant="thumb" />
+            <ProjectCover :cover="project.cover" :title="project.title" variant="thumb" :eager="idx < 2" />
           </RouterLink>
 
           <div class="project-card__body">
@@ -227,6 +249,7 @@ function splitItems(items: string): string[] {
                 target="_blank"
                 rel="noopener noreferrer"
                 class="project-card__repo plain-link"
+                :aria-label="`查看 ${project.title} GitHub 源码`"
               >
                 <span>源码</span>
                 <ArrowUpRight :size="13" :stroke-width="2" aria-hidden="true" />
@@ -305,10 +328,13 @@ function splitItems(items: string): string[] {
           <FileText :size="15" :stroke-width="2" aria-hidden="true" />
           <span>查看 / 导出简历</span>
         </RouterLink>
-        <button type="button" class="btn btn--secondary" @click="copyEmail">
+        <button type="button" class="btn btn--secondary btn--email-banner" @click="copyEmail">
           <Check v-if="copied" :size="15" :stroke-width="2" aria-hidden="true" />
           <Mail v-else :size="15" :stroke-width="2" aria-hidden="true" />
-          <span>{{ copied ? '已复制邮箱' : '复制邮箱' }}</span>
+          <span class="copy-label-stack">
+            <span class="copy-label-stack__item" :class="{ 'is-hidden': copied }" :aria-hidden="copied">复制邮箱</span>
+            <span class="copy-label-stack__item" :class="{ 'is-hidden': !copied }" :aria-hidden="!copied">已复制邮箱</span>
+          </span>
         </button>
         <a :href="GITHUB" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">
           <span>GitHub</span>
@@ -316,6 +342,17 @@ function splitItems(items: string): string[] {
         </a>
       </div>
     </section>
+
+    <Teleport to="body">
+      <div class="copy-toast-wrap" aria-live="polite" aria-atomic="true">
+        <Transition name="toast">
+          <div v-if="copied" class="copy-toast" role="status">
+            <Check :size="14" :stroke-width="2.2" aria-hidden="true" />
+            <span>已复制邮箱：{{ EMAIL }}</span>
+          </div>
+        </Transition>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -388,6 +425,27 @@ function splitItems(items: string): string[] {
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-1);
+}
+
+.btn--email-hero {
+  min-width: 11.75rem;
+}
+
+.btn--email-banner {
+  min-width: 6.75rem;
+}
+
+.copy-label-stack {
+  display: inline-grid;
+  place-items: center;
+}
+
+.copy-label-stack__item {
+  grid-area: 1 / 1;
+}
+
+.copy-label-stack__item.is-hidden {
+  visibility: hidden;
 }
 
 .hero-facts {
@@ -872,14 +930,78 @@ function splitItems(items: string): string[] {
     padding: var(--space-5);
   }
 
-  .hero-facts,
+  .hero-facts {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .fact-tile {
+    padding: var(--space-3);
+  }
+
   .project-metrics {
     grid-template-columns: 1fr;
+    gap: 6px;
   }
 
   .intern-card,
   .contact-banner {
     padding: var(--space-5);
+  }
+}
+
+/* ===== 暖炭黑 Toast ===== */
+.copy-toast-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  z-index: 250;
+  pointer-events: none;
+}
+
+.copy-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  background-color: #191815;
+  color: #fcfbf8;
+  border: 1px solid #3b3831;
+  box-shadow: var(--shadow-card-hover);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+[data-theme='dark'] .copy-toast {
+  background-color: #25231f;
+  color: #f3efe8;
+  border-color: #423e37;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity var(--transition-fast), transform var(--transition-normal);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter-active,
+  .toast-leave-active {
+    transition: none;
+  }
+}
+
+@media print {
+  .copy-toast-wrap {
+    display: none !important;
   }
 }
 </style>

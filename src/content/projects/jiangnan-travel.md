@@ -4,7 +4,15 @@ title: 江南出行智慧服务平台
 subtitle: 面向网约车与城际班线的三端出行系统，解决并发派单防死锁、余票一致性与 AI 推荐超时降级。
 date: 2026.07 – 2026.08
 order: 1
+category: backend
 featured: true
+metrics:
+  - label: 并发派单
+    value: 先订单后司机 + SKIP LOCKED
+  - label: 推荐降级
+    value: 3s 超时无重试切本地
+  - label: 系统形态
+    value: 乘客 / 司机 / 后台三端
 github: https://github.com/l535304334/jiangnan-travel
 cover: jiangnan-bus-plan
 architecture: jiangnan-travel

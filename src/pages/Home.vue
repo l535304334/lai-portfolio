@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   ArrowRight,
@@ -44,6 +44,35 @@ const heroFacts = [
 ]
 
 const internTags = ['Java 17', 'Spring Boot', 'MySQL 8', 'Redis', 'Vue 3', 'DeepSeek']
+
+type CategoryKey = 'all' | 'backend' | 'fullstack' | 'offline'
+const activeCategory = ref<CategoryKey>('all')
+
+const filterTabs = computed(() => [
+  { key: 'all' as CategoryKey, label: '全部', count: projectSummaries.length },
+  {
+    key: 'backend' as CategoryKey,
+    label: 'Java 后端',
+    count: projectSummaries.filter((p) => p.category === 'backend').length,
+  },
+  {
+    key: 'fullstack' as CategoryKey,
+    label: '全栈 / 小程序',
+    count: projectSummaries.filter((p) => p.category === 'fullstack').length,
+  },
+  {
+    key: 'offline' as CategoryKey,
+    label: '跨端 / 离线',
+    count: projectSummaries.filter((p) => p.category === 'offline').length,
+  },
+])
+
+const filteredProjects = computed(() => {
+  if (activeCategory.value === 'all') return projectSummaries
+  return projectSummaries.filter((p) => p.category === activeCategory.value)
+})
+
+const coreSkills = new Set(['Java 17', 'Spring Boot 3.5', 'MySQL 8', 'Redis'])
 
 function getSkillIcon(name: string) {
   if (name.includes('后端')) return Server
@@ -146,7 +175,7 @@ function splitItems(items: string): string[] {
       </article>
     </section>
 
-    <!-- 模块 3：核心项目 2×2 卡片网格 -->
+    <!-- 模块 3：核心项目 2×2 卡片网格 + 方向筛选 -->
     <section id="projects" class="block">
       <div class="section-head">
         <h2 class="section-title">核心项目</h2>
@@ -156,8 +185,24 @@ function splitItems(items: string): string[] {
         </RouterLink>
       </div>
 
+      <div class="filter-bar" role="tablist" aria-label="项目方向筛选">
+        <button
+          v-for="tab in filterTabs"
+          :key="tab.key"
+          type="button"
+          role="tab"
+          :aria-selected="activeCategory === tab.key"
+          class="filter-tab"
+          :class="{ 'filter-tab--active': activeCategory === tab.key }"
+          @click="activeCategory = tab.key"
+        >
+          <span>{{ tab.label }}</span>
+          <span class="filter-tab__count mono">{{ tab.count }}</span>
+        </button>
+      </div>
+
       <ul class="project-grid">
-        <li v-for="project in projectSummaries" :key="project.slug" class="project-card surface-card">
+        <li v-for="project in filteredProjects" :key="project.slug" class="project-card surface-card">
           <RouterLink
             v-if="project.cover"
             :to="`/projects/${project.slug}`"
@@ -188,6 +233,17 @@ function splitItems(items: string): string[] {
 
             <p class="project-card__desc">{{ project.subtitle }}</p>
 
+            <dl v-if="project.metrics?.length" class="project-metrics">
+              <div
+                v-for="m in project.metrics.slice(0, 2)"
+                :key="m.label"
+                class="project-metric"
+              >
+                <dt class="project-metric__lbl">{{ m.label }}</dt>
+                <dd class="project-metric__val">{{ m.value }}</dd>
+              </div>
+            </dl>
+
             <div class="project-card__foot">
               <ul v-if="project.tags.length" class="chip-row mono" aria-label="技术栈">
                 <li v-for="tag in project.tags.slice(0, 4)" :key="tag" class="chip">{{ tag }}</li>
@@ -216,9 +272,39 @@ function splitItems(items: string): string[] {
             <h3 class="stack-card__title">{{ cat.name }}</h3>
           </div>
           <ul class="chip-row">
-            <li v-for="item in splitItems(cat.items)" :key="item" class="skill-chip">{{ item }}</li>
+            <li
+              v-for="item in splitItems(cat.items)"
+              :key="item"
+              class="skill-chip"
+              :class="{ 'skill-chip--core': coreSkills.has(item) }"
+            >
+              {{ item }}
+            </li>
           </ul>
         </div>
+      </div>
+    </section>
+
+    <!-- 模块 5：春招联系横幅闭环 -->
+    <section class="contact-banner surface-card">
+      <div class="contact-banner__copy">
+        <h2 class="contact-banner__title">2027 届春招求职中 · 期待 Java 后端 / 全栈岗位交流</h2>
+        <p class="contact-banner__desc">欢迎查看在线简历或通过邮件联系，可快速响应面试沟通。</p>
+      </div>
+      <div class="contact-banner__actions">
+        <RouterLink to="/resume" class="btn btn--primary">
+          <FileText :size="15" :stroke-width="2" aria-hidden="true" />
+          <span>查看 / 导出简历</span>
+        </RouterLink>
+        <button type="button" class="btn btn--secondary" @click="copyEmail">
+          <Check v-if="copied" :size="15" :stroke-width="2" aria-hidden="true" />
+          <Mail v-else :size="15" :stroke-width="2" aria-hidden="true" />
+          <span>{{ copied ? '已复制邮箱' : '复制邮箱' }}</span>
+        </button>
+        <a :href="GITHUB" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">
+          <span>GitHub</span>
+          <ArrowUpRight :size="15" :stroke-width="2" aria-hidden="true" />
+        </a>
       </div>
     </section>
   </div>
@@ -412,6 +498,50 @@ function splitItems(items: string): string[] {
   color: var(--color-accent);
 }
 
+/* ===== 筛选 Tab ===== */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-card);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.filter-tab:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.filter-tab--active {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.filter-tab--active:hover {
+  color: var(--color-accent-contrast);
+}
+
+.filter-tab__count {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
 /* ===== 模块 2：实习经历独立卡片 ===== */
 .intern-card {
   display: flex;
@@ -514,8 +644,9 @@ function splitItems(items: string): string[] {
   overflow: hidden;
 }
 
-.project-card:hover :deep(.cover__img--thumb) {
-  transform: scale(1.03);
+.project-card:hover :deep(.device-browser),
+.project-card:hover :deep(.device-phone) {
+  transform: translateY(-4px);
 }
 
 .project-card__body {
@@ -562,6 +693,34 @@ function splitItems(items: string): string[] {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: 1.62;
+}
+
+.project-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.project-metric {
+  padding: 7px 10px;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  min-width: 0;
+}
+
+.project-metric__lbl {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.project-metric__val {
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
 .project-card__foot {
@@ -636,6 +795,50 @@ function splitItems(items: string): string[] {
   line-height: 1.4;
 }
 
+.skill-chip--core {
+  background-color: var(--color-accent-subtle);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ===== 模块 5：春招联系横幅闭环 ===== */
+.contact-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-8);
+  overflow: hidden;
+  border-left: 3px solid var(--color-accent);
+}
+
+.contact-banner__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.contact-banner__title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.contact-banner__desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.contact-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
 /* ===== 响应式 ===== */
 @media (max-width: 860px) {
   .hero-card {
@@ -646,6 +849,12 @@ function splitItems(items: string): string[] {
 
   .intern-points {
     grid-template-columns: 1fr;
+  }
+
+  .contact-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-6);
   }
 }
 
@@ -661,11 +870,13 @@ function splitItems(items: string): string[] {
     padding: var(--space-5);
   }
 
-  .hero-facts {
+  .hero-facts,
+  .project-metrics {
     grid-template-columns: 1fr;
   }
 
-  .intern-card {
+  .intern-card,
+  .contact-banner {
     padding: var(--space-5);
   }
 }

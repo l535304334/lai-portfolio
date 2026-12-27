@@ -52,10 +52,10 @@ onUnmounted(() => {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 9999px;
-  background-color: var(--color-bg);
+  background-color: var(--color-card);
   color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-card);
   transition:
     color var(--transition-fast) var(--ease-in-out),
     border-color var(--transition-fast) var(--ease-in-out),

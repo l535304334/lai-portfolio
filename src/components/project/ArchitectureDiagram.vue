@@ -15,6 +15,7 @@ const data = computed(() =>
 <template>
   <section
     v-if="data"
+    id="architecture"
     class="arch"
     :aria-label="projectTitle ? `${projectTitle} 架构图` : '系统架构'"
   >
@@ -38,11 +39,26 @@ const data = computed(() =>
         </ul>
       </div>
     </div>
+
+    <div v-if="data.sideNotes?.length" class="arch__notes">
+      <div
+        v-for="note in data.sideNotes"
+        :key="note.title"
+        class="arch__note"
+        :class="`arch__note--${note.variant}`"
+      >
+        <h3 class="arch__note-title">{{ note.title }}</h3>
+        <ul class="arch__note-list">
+          <li v-for="item in note.items" :key="item">{{ item }}</li>
+        </ul>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .arch {
+  scroll-margin-top: 5rem;
   margin-top: var(--space-10);
   padding-top: var(--space-8);
   border-top: 1px solid var(--color-border);
@@ -132,5 +148,45 @@ const data = computed(() =>
   font-size: 11px;
   color: var(--color-text-secondary);
   overflow-wrap: break-word;
+}
+
+.arch__notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.arch__note {
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-accent);
+}
+
+.arch__note--decision {
+  border-top-color: var(--color-border-strong);
+}
+
+.arch__note-title {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.arch__note-list {
+  padding-left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.arch__note-list li {
+  list-style-type: disc;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
 }
 </style>

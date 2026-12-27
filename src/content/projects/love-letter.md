@@ -4,7 +4,15 @@ title: 两地 Love 微信小程序
 subtitle: Taro + React + 微信云开发全栈小程序，落地前端分层、服务端鉴权与 AI 云函数安全治理。
 date: 2026.09 – 2026.10
 order: 3
+category: fullstack
 featured: true
+metrics:
+  - label: 工程规模
+    value: 20 页面 · 26 云函数 · 22 集合
+  - label: 权限安全
+    value: 服务端 OpenID + 软删除
+  - label: AI 治理
+    value: 9 个 AI 函数统一限流审核
 github: https://github.com/l535304334/Love
 cover: ldr-app-home
 architecture: love-letter

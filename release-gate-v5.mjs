@@ -224,6 +224,29 @@ try {
   assert(switchedTheme === 'dark', `点击后切换至 dark（实际: ${switchedTheme}）`)
   await page.screenshot({ path: path.resolve(SHOT_DIR, 'home-dark-1280.png'), fullPage: true })
 
+  // 首页项目筛选 Tab 检查
+  await page.click('.filter-tab:has-text("Java 后端")')
+  await page.waitForTimeout(120)
+  const backendCount = await page.locator('.project-card').count()
+  assert(backendCount === 2, `筛选 "Java 后端" 显示 2 个项目（实际: ${backendCount}）`)
+  await page.click('.filter-tab:has-text("全部")')
+  await page.waitForTimeout(120)
+  const allCount = await page.locator('.project-card').count()
+  assert(allCount === 4, `切回 "全部" 恢复 4 个项目（实际: ${allCount}）`)
+
+  // 项目详情页指标卡、架构要点与灯箱放大检查
+  await page.goto(BASE + '/projects/adaptive-quiz-system', { waitUntil: 'networkidle' })
+  const metricCount = await page.locator('.metric-card').count()
+  const noteCount = await page.locator('.arch__note').count()
+  assert(metricCount === 3, `详情页渲染 3 个指标卡（实际: ${metricCount}）`)
+  assert(noteCount >= 2, `详情页渲染架构要点卡（实际: ${noteCount}）`)
+  await page.click('.cover__trigger >> nth=0')
+  await page.waitForSelector('.lightbox', { timeout: 3000 })
+  assert((await page.locator('.lightbox').count()) === 1, '点击封面图打开灯箱大图预览')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(120)
+  assert((await page.locator('.lightbox').count()) === 0, '灯箱 Escape 正常关闭')
+
   // Ctrl+K 命令栏
   await page.keyboard.press('Control+k')
   await page.waitForSelector('[role="dialog"]', { timeout: 3000 })

@@ -4,7 +4,15 @@ title: 自适应刷题系统
 subtitle: Spring Boot 后端内置 7 维 LinUCB 推荐引擎，实现单事务原子更新、发题快照隔离与离线仿真调优。
 date: 2026.11 – 2026.12
 order: 2
+category: backend
 featured: true
+metrics:
+  - label: 事务一致性
+    value: Java 进程内单事务提交
+  - label: 仿真调优
+    value: 72 万次决策（7.1% → 8.9%）
+  - label: 质量覆盖
+    value: 240+ 项离线单测通过
 github: https://github.com/l535304334/adaptive-quiz-system
 cover: adaptive-learning-curve
 architecture: adaptive-quiz-system

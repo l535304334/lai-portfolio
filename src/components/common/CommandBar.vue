@@ -152,9 +152,10 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKeyDown))
   max-height: 60vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--color-bg);
+  background-color: var(--color-card);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
   overflow: hidden;
 }
 
@@ -199,8 +200,9 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKeyDown))
 }
 
 .cmdbar__item--active {
-  background-color: var(--color-surface);
-  color: var(--color-text-primary);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-medium);
 }
 
 .cmdbar__hint {

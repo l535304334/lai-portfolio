@@ -4,7 +4,15 @@ title: 通用离线刷题系统
 subtitle: Windows / Android 双端同核离线刷题应用，解决多格式文件导入安全与万题本地存储恢复。
 date: 2026.05
 order: 4
+category: offline
 featured: true
+metrics:
+  - label: 跨端复用
+    value: Windows / Android 同核离线
+  - label: 导入安全
+    value: 6 格式解析 · 0 外网请求
+  - label: 万题性能
+    value: 冷加载 ~0.2s · 搜索 ~15ms
 github: https://github.com/l535304334/interactive-quiz-system
 cover: interactive-quiz-system-main-interface
 architecture: interactive-quiz-system

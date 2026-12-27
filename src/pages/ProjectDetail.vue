@@ -83,7 +83,20 @@ watch(project, (val) => {
         </div>
         <h1 class="article__title">{{ project.title }}</h1>
         <p v-if="project.subtitle" class="article__sub">{{ project.subtitle }}</p>
+
+        <dl v-if="project.metrics?.length" class="metric-strip" aria-label="核心亮点">
+          <div v-for="m in project.metrics" :key="m.label" class="metric-card">
+            <dt class="metric-card__lbl">{{ m.label }}</dt>
+            <dd class="metric-card__val">{{ m.value }}</dd>
+          </div>
+        </dl>
       </header>
+
+      <nav class="article__toc" aria-label="页内跳转">
+        <a href="#details" class="article__toc-link plain-link">核心难点</a>
+        <a v-if="project.gallery?.length" href="#gallery" class="article__toc-link plain-link">补充图表</a>
+        <a v-if="project.architecture" href="#architecture" class="article__toc-link plain-link">系统分层</a>
+      </nav>
 
       <ProjectCover
         v-if="project.cover"
@@ -94,9 +107,11 @@ watch(project, (val) => {
         :eager="true"
       />
 
-      <MarkdownContent :html="project.html" />
+      <div id="details" class="article__prose-wrap">
+        <MarkdownContent :html="project.html" />
+      </div>
 
-      <section v-if="project.gallery?.length" class="article__gallery">
+      <section v-if="project.gallery?.length" id="gallery" class="article__gallery">
         <h2 class="section-title">补充图表与截图</h2>
         <ProjectCover
           v-for="(item, idx) in project.gallery"
@@ -212,7 +227,64 @@ watch(project, (val) => {
   line-height: var(--leading-normal);
 }
 
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.metric-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+}
+
+.metric-card__lbl {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-bottom: 3px;
+}
+
+.metric-card__val {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  line-height: 1.4;
+}
+
+.article__toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--space-4);
+}
+
+.article__toc-link {
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.article__toc-link:hover {
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+
+.article__prose-wrap {
+  scroll-margin-top: 5rem;
+}
+
 .article__gallery {
+  scroll-margin-top: 5rem;
   margin-top: var(--space-10);
   padding-top: var(--space-8);
   border-top: 1px solid var(--color-border);
@@ -266,6 +338,10 @@ watch(project, (val) => {
 @media (max-width: 600px) {
   .article__sheet {
     padding: var(--space-5);
+  }
+
+  .metric-strip {
+    grid-template-columns: 1fr;
   }
 
   .article__nav {

@@ -1,9 +1,30 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
+const SITE_ORIGIN = 'https://lai-portfolio-xi.vercel.app'
 const DEFAULT_TITLE = '赖睿轩 · Java 后端 / 全栈开发'
 const DEFAULT_DESC =
   '赖睿轩，南昌大学软件工程本科（2027 届春招），专注并发一致性、事务设计与系统工程落地。'
+
+function setMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
+  let tag = document.querySelector(`meta[${attrName}="${attrValue}"]`)
+  if (!tag) {
+    tag = document.createElement('meta')
+    tag.setAttribute(attrName, attrValue)
+    document.head.appendChild(tag)
+  }
+  tag.setAttribute('content', content)
+}
+
+function setCanonicalLink(href: string) {
+  let link = document.querySelector('link[rel="canonical"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.setAttribute('rel', 'canonical')
+    document.head.appendChild(link)
+  }
+  link.setAttribute('href', href)
+}
 
 const routes: RouteRecordRaw[] = [
   {
@@ -78,16 +99,19 @@ const router = createRouter({
 
 router.afterEach((to) => {
   const title = to.meta.title as string | undefined
-  document.title = title ? `${title} — 赖睿轩` : DEFAULT_TITLE
+  const pageTitle = title ? `${title} — 赖睿轩` : DEFAULT_TITLE
+  document.title = pageTitle
 
   const description = (to.meta.description as string | undefined) ?? DEFAULT_DESC
-  let tag = document.querySelector('meta[name="description"]')
-  if (!tag) {
-    tag = document.createElement('meta')
-    tag.setAttribute('name', 'description')
-    document.head.appendChild(tag)
-  }
-  tag.setAttribute('content', description)
+  const canonicalUrl = `${SITE_ORIGIN}${to.path === '/' ? '/' : to.path}`
+
+  setMetaTag('name', 'description', description)
+  setCanonicalLink(canonicalUrl)
+  setMetaTag('property', 'og:title', pageTitle)
+  setMetaTag('property', 'og:description', description)
+  setMetaTag('property', 'og:url', canonicalUrl)
+  setMetaTag('name', 'twitter:title', pageTitle)
+  setMetaTag('name', 'twitter:description', description)
 })
 
 export default router

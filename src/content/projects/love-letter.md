@@ -15,6 +15,7 @@ metrics:
     value: 9 个 AI 函数统一限流审核
 github: https://github.com/l535304334/Love
 cover: ldr-app-home
+coverCaption: 小程序首页界面（演示数据：倒数纪念卡片、今日课程与日常记录快捷入口）
 architecture: love-letter
 tags:
   - Taro 4

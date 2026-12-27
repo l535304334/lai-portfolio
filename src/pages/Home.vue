@@ -20,25 +20,63 @@ import { projectSummaries } from 'virtual:content'
 import { skills } from 'virtual:skills-content'
 import ProjectCover from '@/components/project/ProjectCover.vue'
 
+type CopySource = 'hero' | 'banner'
+
 const EMAIL = '535304334@qq.com'
 const GITHUB = 'https://github.com/l535304334'
-const copied = ref(false)
+const copiedSource = ref<CopySource | null>(null)
 let copyTimer: number | null = null
 
-async function copyEmail() {
+function fallbackCopyText(text: string): boolean {
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.setAttribute('aria-hidden', 'true')
+  textarea.style.position = 'fixed'
+  textarea.style.top = '-9999px'
+  textarea.style.left = '-9999px'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.focus()
+  textarea.select()
+  let ok = false
+  try {
+    ok = document.execCommand('copy')
+  } catch {
+    ok = false
+  } finally {
+    document.body.removeChild(textarea)
+    active?.focus()
+  }
+  return ok
+}
+
+async function copyEmail(source: CopySource) {
   if (copyTimer !== null) {
     window.clearTimeout(copyTimer)
     copyTimer = null
   }
+  let ok = false
   try {
-    await navigator.clipboard.writeText(EMAIL)
-    copied.value = true
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(EMAIL)
+      ok = true
+    } else {
+      ok = fallbackCopyText(EMAIL)
+    }
+  } catch {
+    ok = fallbackCopyText(EMAIL)
+  }
+
+  if (ok) {
+    copiedSource.value = source
     copyTimer = window.setTimeout(() => {
-      copied.value = false
+      copiedSource.value = null
       copyTimer = null
     }, 1800)
-  } catch {
-    copied.value = false
+  } else {
+    copiedSource.value = null
   }
 }
 
@@ -131,12 +169,12 @@ function splitItems(items: string): string[] {
             <span>GitHub 源码</span>
             <ArrowUpRight :size="15" :stroke-width="2" aria-hidden="true" />
           </a>
-          <button type="button" class="btn btn--secondary btn--email-hero" @click="copyEmail">
-            <Check v-if="copied" :size="15" :stroke-width="2" aria-hidden="true" />
+          <button type="button" class="btn btn--secondary btn--email-hero" @click="copyEmail('hero')">
+            <Check v-if="copiedSource === 'hero'" :size="15" :stroke-width="2" aria-hidden="true" />
             <Mail v-else :size="15" :stroke-width="2" aria-hidden="true" />
             <span class="copy-label-stack">
-              <span class="copy-label-stack__item" :class="{ 'is-hidden': copied }" :aria-hidden="copied">{{ EMAIL }}</span>
-              <span class="copy-label-stack__item" :class="{ 'is-hidden': !copied }" :aria-hidden="!copied">已复制邮箱</span>
+              <span class="copy-label-stack__item" :class="{ 'is-hidden': copiedSource === 'hero' }" :aria-hidden="copiedSource === 'hero'">{{ EMAIL }}</span>
+              <span class="copy-label-stack__item" :class="{ 'is-hidden': copiedSource !== 'hero' }" :aria-hidden="copiedSource !== 'hero'">已复制邮箱</span>
             </span>
           </button>
         </div>
@@ -328,12 +366,12 @@ function splitItems(items: string): string[] {
           <FileText :size="15" :stroke-width="2" aria-hidden="true" />
           <span>查看 / 导出简历</span>
         </RouterLink>
-        <button type="button" class="btn btn--secondary btn--email-banner" @click="copyEmail">
-          <Check v-if="copied" :size="15" :stroke-width="2" aria-hidden="true" />
+        <button type="button" class="btn btn--secondary btn--email-banner" @click="copyEmail('banner')">
+          <Check v-if="copiedSource === 'banner'" :size="15" :stroke-width="2" aria-hidden="true" />
           <Mail v-else :size="15" :stroke-width="2" aria-hidden="true" />
           <span class="copy-label-stack">
-            <span class="copy-label-stack__item" :class="{ 'is-hidden': copied }" :aria-hidden="copied">复制邮箱</span>
-            <span class="copy-label-stack__item" :class="{ 'is-hidden': !copied }" :aria-hidden="!copied">已复制邮箱</span>
+            <span class="copy-label-stack__item" :class="{ 'is-hidden': copiedSource === 'banner' }" :aria-hidden="copiedSource === 'banner'">复制邮箱</span>
+            <span class="copy-label-stack__item" :class="{ 'is-hidden': copiedSource !== 'banner' }" :aria-hidden="copiedSource !== 'banner'">已复制邮箱</span>
           </span>
         </button>
         <a :href="GITHUB" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">
@@ -346,7 +384,7 @@ function splitItems(items: string): string[] {
     <Teleport to="body">
       <div class="copy-toast-wrap" aria-live="polite" aria-atomic="true">
         <Transition name="toast">
-          <div v-if="copied" class="copy-toast" role="status">
+          <div v-if="copiedSource !== null" class="copy-toast" role="status">
             <Check :size="14" :stroke-width="2.2" aria-hidden="true" />
             <span>已复制邮箱：{{ EMAIL }}</span>
           </div>

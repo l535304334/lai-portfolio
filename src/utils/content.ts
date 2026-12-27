@@ -221,6 +221,7 @@ async function scanProjectDetails(root: string): Promise<ProjectContent[]> {
 
       const detail: ProjectContent = {
         ...base,
+        coverCaption: record.coverCaption ? String(record.coverCaption) : undefined,
         status: record.status ? String(record.status) : undefined,
         role: record.role ? String(record.role) : undefined,
         architecture: record.architecture ? String(record.architecture) : undefined,

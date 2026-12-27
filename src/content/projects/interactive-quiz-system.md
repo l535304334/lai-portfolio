@@ -15,6 +15,7 @@ metrics:
     value: 冷加载 ~0.2s · 搜索 ~15ms
 github: https://github.com/l535304334/interactive-quiz-system
 cover: interactive-quiz-system-main-interface
+coverCaption: 离线刷题主界面（5,909 题库进度条、题目卡片与键盘 / 错题 / 复习工具栏）
 architecture: interactive-quiz-system
 tags:
   - Offline-First

@@ -8,7 +8,7 @@
  * - 最多 2 个字体家族（Geist Sans + Geist Mono）
  * - font-display: optional（v4.0.1：生产实测 swap 在慢网络下 Latin/数字迟到重排
  *   造成 CLS 0.34-0.69（归因 footer 累积位移）；optional = 迟到即不换、零偏移，
- *   配合 index.html preload 三关键字重，正常网络首访仍命中 Geist；
+ *   配合 index.html preload 关键四字重（Sans 400/500/600 + Mono 400），正常网络首访仍命中 Geist；
  *   CJK 正文本就走系统字体栈，不受影响。TECHNICAL_DEBT V-1 既定备选方案）
  * - 仅 woff2 格式（现代浏览器覆盖率高，体积最小）
  * - 自托管（不依赖 Google Fonts CDN，避免第三方请求）
@@ -78,7 +78,7 @@
 
 /*
  * 中文 fallback 说明：
- * Geist Sans 不含中文字形，中文会 fallback 到 'Noto Sans SC'（见 tokens.css --font-body）。
- * 这是预期行为：英文用 Geist（品牌字体），中文用 Noto Sans SC（系统/CDN 字体）。
- * 中英混排时 Geist 的拉丁字符与 Noto Sans SC 的中文字形视觉协调。
+ * Geist Sans 不含中文字形，中文会 fallback 到系统字体栈：
+ * 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif（见 tokens.css --font-body）。
+ * 英文与数字使用自托管 Geist，中文直接使用系统无衬线字体，避免额外中文字体包请求。
  */

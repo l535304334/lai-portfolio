@@ -32,7 +32,7 @@ const loadingMode = computed(() => {
   return isThumb.value ? 'lazy' : 'eager'
 })
 
-const imgModules = import.meta.glob('../../assets/screenshots/*.png', {
+const imgModules = import.meta.glob('../../assets/screenshots/*.{png,webp}', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -40,9 +40,14 @@ const imgModules = import.meta.glob('../../assets/screenshots/*.png', {
 
 const imgSrc = computed(() => {
   if (!props.cover) return undefined
-  const key = Object.keys(imgModules).find((k) => k.endsWith(`/${props.cover}.png`))
-  return key ? imgModules[key] : undefined
+  const keys = Object.keys(imgModules)
+  const webpKey = keys.find((k) => k.endsWith(`/${props.cover}.webp`))
+  if (webpKey) return imgModules[webpKey]
+  const pngKey = keys.find((k) => k.endsWith(`/${props.cover}.png`))
+  return pngKey ? imgModules[pngKey] : undefined
 })
+
+const captionText = computed(() => props.caption || props.title || '')
 
 const altText = computed(
   () => props.caption || (props.title ? `${props.title} 配图` : '项目配图'),
@@ -171,8 +176,9 @@ onUnmounted(() => {
         <span>点击放大</span>
       </span>
     </button>
-    <figcaption v-if="caption || variant === 'detail'" class="figure__caption">
-      {{ caption || `${title ?? '项目'} · 界面或实验图` }}
+    <figcaption v-if="captionText" class="figure__caption cover__caption">
+      <span class="cover__fig-num mono">FIG. {{ figIndex }}</span>
+      <span class="cover__caption-text">{{ captionText }}</span>
     </figcaption>
   </figure>
 
@@ -196,8 +202,9 @@ onUnmounted(() => {
       </button>
       <figure class="lightbox__figure">
         <img :src="imgSrc" :alt="altText" class="lightbox__img" />
-        <figcaption v-if="caption || title" class="lightbox__caption">
-          {{ caption || `${title} · 界面或实验图` }}
+        <figcaption v-if="captionText" class="lightbox__caption">
+          <span class="lightbox__fig-num mono">FIG. {{ figIndex }}</span>
+          <span>{{ captionText }}</span>
         </figcaption>
       </figure>
     </div>
@@ -365,6 +372,25 @@ onUnmounted(() => {
   padding: var(--space-3);
 }
 
+.cover__caption {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  line-height: 1.5;
+}
+
+.cover__fig-num {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+}
+
+.cover__caption-text {
+  color: var(--color-text-secondary);
+}
+
 .cover__zoom-hint {
   position: absolute;
   right: 10px;
@@ -385,13 +411,51 @@ onUnmounted(() => {
 }
 
 .cover__trigger:hover .cover__zoom-hint,
-.cover__trigger:focus-visible .cover__zoom-hint {
+.cover__trigger:focus-visible .cover__caption {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  line-height: 1.5;
+}
+
+.cover__fig-num {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+}
+
+.cover__caption-text {
+  color: var(--color-text-secondary);
+}
+
+.cover__zoom-hint {
   opacity: 1;
   transform: translateY(0);
 }
 
 @media (hover: none) {
-  .cover__zoom-hint {
+  .cover__caption {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  line-height: 1.5;
+}
+
+.cover__fig-num {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+}
+
+.cover__caption-text {
+  color: var(--color-text-secondary);
+}
+
+.cover__zoom-hint {
     opacity: 0.9;
     transform: translateY(0);
   }
@@ -478,8 +542,18 @@ onUnmounted(() => {
 }
 
 .lightbox__caption {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
   font-size: var(--text-xs);
   color: rgba(248, 250, 252, 0.88);
   text-align: center;
+}
+
+.lightbox__fig-num {
+  flex-shrink: 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(248, 250, 252, 0.68);
 }
 </style>

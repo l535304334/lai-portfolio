@@ -35,9 +35,22 @@ const resolved = computed<ResolvedTheme>(() => {
 
 let listenerAttached = false
 
+const THEME_COLORS: Record<ResolvedTheme, string> = {
+  light: '#f3efe8',
+  dark: '#131311',
+}
+
+function syncThemeColor(theme: ResolvedTheme) {
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) {
+    meta.setAttribute('content', THEME_COLORS[theme])
+  }
+}
+
 function applyTheme(withTransition = true) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
+  const nextTheme = resolved.value
 
   // View Transitions API — 平滑主题切换（渐进增强）
   // 支持的浏览器：Chrome 111+ / Edge 111+ / Safari 18+；其他浏览器或初次挂载直接设置属性
@@ -57,10 +70,12 @@ function applyTheme(withTransition = true) {
         startViewTransition: (cb: () => void) => void
       }
     ).startViewTransition(() => {
-      root.setAttribute('data-theme', resolved.value)
+      root.setAttribute('data-theme', nextTheme)
+      syncThemeColor(nextTheme)
     })
   } else {
-    root.setAttribute('data-theme', resolved.value)
+    root.setAttribute('data-theme', nextTheme)
+    syncThemeColor(nextTheme)
   }
 }
 

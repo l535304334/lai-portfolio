@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3efe8" />
 
     <title>赖睿轩 · Java 后端 / 全栈开发</title>
     <meta
@@ -28,8 +29,16 @@
             resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
           }
           document.documentElement.setAttribute('data-theme', resolved)
+          var themeColor = document.querySelector('meta[name="theme-color"]')
+          if (themeColor) {
+            themeColor.setAttribute('content', resolved === 'dark' ? '#131311' : '#f3efe8')
+          }
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'light')
+          var fallbackThemeColor = document.querySelector('meta[name="theme-color"]')
+          if (fallbackThemeColor) {
+            fallbackThemeColor.setAttribute('content', '#f3efe8')
+          }
         }
       })()
     </script>
@@ -37,6 +46,13 @@
     <link
       rel="preload"
       href="/fonts/geist-sans-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/geist-sans-500.woff2"
       as="font"
       type="font/woff2"
       crossorigin

@@ -181,17 +181,35 @@ try {
 
       if (width === 1280 && route === '/') {
         await page.waitForTimeout(250)
+        // 触发懒加载图片滚动入视口后再校验
+        await page.evaluate(async () => {
+          const imgs = Array.from(document.querySelectorAll('.project-card__thumb img'))
+          for (const img of imgs) {
+            img.scrollIntoView({ behavior: 'instant', block: 'center' })
+          }
+          window.scrollTo(0, 0)
+        })
+        await page.waitForTimeout(200)
         await page.evaluate(() => Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {}))))
         const thumbStatus = await page.evaluate(() => {
           const imgs = Array.from(document.querySelectorAll('.project-card__thumb img'))
+          const ldrImg = imgs.find((img) => (img.currentSrc || img.src || '').includes('ldr-app-home'))
           return {
             count: imgs.length,
             loaded: imgs.filter((img) => img.complete && img.naturalWidth > 0).length,
+            ldrLoaded: Boolean(
+              ldrImg && ldrImg.complete && ldrImg.naturalWidth > 0 && ldrImg.currentSrc.includes('.webp'),
+            ),
+            ldrSrc: ldrImg?.currentSrc || '',
           }
         })
         assert(
           thumbStatus.count === 4 && thumbStatus.loaded === 4,
           `[1280] 首页 4 张项目缩略图全部加载成功（${thumbStatus.loaded}/${thumbStatus.count}）`,
+        )
+        assert(
+          thumbStatus.ldrLoaded,
+          `[1280] 首页 ldr-app-home WebP 正常加载（src: ${thumbStatus.ldrSrc || '未找到'}）`,
         )
         await page.screenshot({ path: path.resolve(SHOT_DIR, 'home-light-1280.png'), fullPage: true })
       }
@@ -247,6 +265,26 @@ try {
   const initialTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
   assert(initialTheme === 'light', `默认主题为 light（实际: ${initialTheme}）`)
 
+  const headAndLightInfo = await page.evaluate(() => {
+    const preloadFont = document.querySelector('link[rel="preload"][href*="geist-sans-500.woff2"]')
+    const themeColor = document.querySelector('meta[name="theme-color"]')?.getAttribute('content') || ''
+    const colorScheme = getComputedStyle(document.documentElement).colorScheme
+    return {
+      hasGeist500Preload: Boolean(preloadFont && preloadFont.getAttribute('as') === 'font'),
+      themeColor,
+      colorScheme,
+    }
+  })
+  assert(headAndLightInfo.hasGeist500Preload, '首页 DOM 含 geist-sans-500.woff2 font preload')
+  assert(
+    headAndLightInfo.themeColor.toLowerCase() === '#f3efe8',
+    `浅色模式 meta[name="theme-color"] 为 #f3efe8（实际: ${headAndLightInfo.themeColor}）`,
+  )
+  assert(
+    headAndLightInfo.colorScheme === 'light',
+    `浅色模式 documentElement 计算 color-scheme 为 light（实际: ${headAndLightInfo.colorScheme}）`,
+  )
+
   const ogImg = await page.evaluate(() =>
     document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '',
   )
@@ -255,33 +293,76 @@ try {
   // light -> dark
   await page.click('.theme-toggle')
   await page.waitForTimeout(250)
-  const switchedTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
-  assert(switchedTheme === 'dark', `点击后切换至 dark（实际: ${switchedTheme}）`)
+  const darkInfo = await page.evaluate(() => ({
+    theme: document.documentElement.getAttribute('data-theme'),
+    themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content') || '',
+    colorScheme: getComputedStyle(document.documentElement).colorScheme,
+  }))
+  assert(darkInfo.theme === 'dark', `点击后切换至 dark（实际: ${darkInfo.theme}）`)
+  assert(
+    darkInfo.themeColor.toLowerCase() === '#131311',
+    `深色模式 meta[name="theme-color"] 为 #131311（实际: ${darkInfo.themeColor}）`,
+  )
+  assert(
+    darkInfo.colorScheme === 'dark',
+    `深色模式 documentElement 计算 color-scheme 为 dark（实际: ${darkInfo.colorScheme}）`,
+  )
   await page.screenshot({ path: path.resolve(SHOT_DIR, 'home-dark-1280.png'), fullPage: true })
 
-  // 深色模式下模拟 print 媒体核验 /resume 标题计算颜色为深色
+  // 深色模式下模拟 print 媒体核验 /resume 标题计算颜色为深色与字阶层级
   await page.goto(BASE + '/resume', { waitUntil: 'networkidle' })
   const resumeDarkTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
   assert(resumeDarkTheme === 'dark', `/resume 保持 dark 主题准备打印检测（实际: ${resumeDarkTheme}）`)
   await page.emulateMedia({ colorScheme: 'light', media: 'print' })
   await page.waitForTimeout(150)
-  const printTitleColor = await page.evaluate(() => {
+  const printInfo = await page.evaluate(() => {
     const el = document.querySelector('.sheet__name') || document.querySelector('h1')
     const color = el ? getComputedStyle(el).color : ''
     const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
-    if (!match) return { color, luminance: 1 }
-    const [r, g, b] = [Number(match[1]), Number(match[2]), Number(match[3])]
-    const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-    return { color, luminance }
+    let luminance = 1
+    if (match) {
+      const [r, g, b] = [Number(match[1]), Number(match[2]), Number(match[3])]
+      luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+    }
+    const stackEl = document.querySelector('.item__stack')
+    const bulletEl = document.querySelector('.bullets li')
+    const stackSize = stackEl ? parseFloat(getComputedStyle(stackEl).fontSize) : 0
+    const bulletSize = bulletEl ? parseFloat(getComputedStyle(bulletEl).fontSize) : 0
+    return { color, luminance, stackSize, bulletSize }
   })
   assert(
-    printTitleColor.luminance < 0.25,
-    `深色模式打印 /resume 标题为深色（color: ${printTitleColor.color}, lum: ${printTitleColor.luminance.toFixed(3)}）`,
+    printInfo.luminance < 0.25,
+    `深色模式打印 /resume 标题为深色（color: ${printInfo.color}, lum: ${printInfo.luminance.toFixed(3)}）`,
+  )
+  assert(
+    printInfo.stackSize > 0 && printInfo.bulletSize > 0 && printInfo.stackSize < printInfo.bulletSize,
+    `/resume 打印模式 .item__stack 字号严格小于 .bullets li（${printInfo.stackSize}px < ${printInfo.bulletSize}px）`,
   )
   await page.emulateMedia({ colorScheme: 'light', media: 'screen' })
 
-  // 返回首页做筛选栏校验
+  // 返回首页做筛选栏与复制状态解耦校验
   await page.goto(BASE + '/', { waitUntil: 'networkidle' })
+  await page.locator('.btn--email-banner').scrollIntoViewIfNeeded()
+  await page.click('.btn--email-banner')
+  await page.waitForTimeout(150)
+  const copyDecoupled = await page.evaluate(() => {
+    const heroBtn = document.querySelector('.btn--email-hero')
+    const bannerBtn = document.querySelector('.btn--email-banner')
+    const heroVisible = heroBtn?.querySelector('.copy-label-stack__item:not(.is-hidden)')?.textContent?.trim() || ''
+    const bannerVisible = bannerBtn?.querySelector('.copy-label-stack__item:not(.is-hidden)')?.textContent?.trim() || ''
+    const heroCopiedHidden =
+      heroBtn?.querySelector('.copy-label-stack__item:nth-child(2)')?.classList.contains('is-hidden') ?? false
+    return { heroVisible, bannerVisible, heroCopiedHidden }
+  })
+  assert(
+    copyDecoupled.bannerVisible === '已复制邮箱',
+    `点击底部联系横幅复制按钮后自身文案变为「已复制邮箱」（实际: ${copyDecoupled.bannerVisible}）`,
+  )
+  assert(
+    copyDecoupled.heroVisible !== '已复制邮箱' && copyDecoupled.heroCopiedHidden,
+    `底部横幅复制后顶部 Hero 邮箱按钮文案保持不变（实际: ${copyDecoupled.heroVisible}）`,
+  )
+  await page.evaluate(() => window.scrollTo(0, 0))
   const backendTab = page.locator('.filter-tab:has-text("Java 后端")')
   const allTab = page.locator('.filter-tab:has-text("全部")')
   await backendTab.click()
@@ -301,8 +382,29 @@ try {
   assert(allActive, '切回 "全部" 后具备 .filter-tab--active 且 aria-pressed="true"')
   assert(allCount === 4, `切回 "全部" 恢复 4 个项目（实际: ${allCount}）`)
 
-  // 项目详情页指标卡、阅读进度条、架构图例筛选与灯箱放大检查
+  // 项目详情页指标卡、出版物图注、SEO Meta、阅读进度条、架构图例筛选与灯箱放大检查
   await page.goto(BASE + '/projects/adaptive-quiz-system', { waitUntil: 'networkidle' })
+  const adaptiveMetaAndCaption = await page.evaluate(() => {
+    const text = document.body.innerText || ''
+    const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href') || ''
+    const ogTitle = document.querySelector('meta[property="og:title"]')?.getAttribute('content') || ''
+    return {
+      hasFig01: text.includes('FIG. 01'),
+      hasGenericCaption: text.includes('· 界面或实验图'),
+      canonical,
+      ogTitle,
+    }
+  })
+  assert(adaptiveMetaAndCaption.hasFig01, '/projects/adaptive-quiz-system 渲染 FIG. 01')
+  assert(!adaptiveMetaAndCaption.hasGenericCaption, '/projects/adaptive-quiz-system 不含通用兜底文案「· 界面或实验图」')
+  assert(
+    adaptiveMetaAndCaption.canonical.includes('/projects/adaptive-quiz-system'),
+    `canonical 更新包含 /projects/adaptive-quiz-system（实际: ${adaptiveMetaAndCaption.canonical}）`,
+  )
+  assert(
+    adaptiveMetaAndCaption.ogTitle.includes('自适应刷题系统'),
+    `og:title 更新包含「自适应刷题系统」（实际: ${adaptiveMetaAndCaption.ogTitle}）`,
+  )
   const metricCount = await page.locator('.metric-card').count()
   const noteCount = await page.locator('.arch__note').count()
   assert(metricCount === 3, `详情页渲染 3 个指标卡（实际: ${metricCount}）`)
@@ -325,6 +427,27 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForTimeout(120)
   assert((await page.locator('.lightbox').count()) === 0, '灯箱 Escape 正常关闭')
+
+  // /projects/love-letter WebP 加载检查
+  await page.goto(BASE + '/projects/love-letter', { waitUntil: 'networkidle' })
+  await page.evaluate(() => Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {}))))
+  const loveWebp = await page.evaluate(() => {
+    const ldrImg = Array.from(document.images).find((img) =>
+      (img.currentSrc || img.src || '').includes('ldr-app-home'),
+    )
+    return {
+      found: Boolean(ldrImg),
+      ok: Boolean(ldrImg && ldrImg.complete && ldrImg.naturalWidth > 0 && ldrImg.currentSrc.includes('.webp')),
+      src: ldrImg?.currentSrc || '',
+      naturalWidth: ldrImg?.naturalWidth || 0,
+      hasFig01: (document.body.innerText || '').includes('FIG. 01'),
+    }
+  })
+  assert(
+    loveWebp.ok,
+    `/projects/love-letter ldr-app-home WebP 正常加载（found=${loveWebp.found}, w=${loveWebp.naturalWidth}, src=${loveWebp.src}）`,
+  )
+  assert(loveWebp.hasFig01, '/projects/love-letter 渲染 FIG. 01')
 
   // Ctrl+K 命令栏：分组标题、切换主题命令、精准搜索
   await page.keyboard.press('Control+k')

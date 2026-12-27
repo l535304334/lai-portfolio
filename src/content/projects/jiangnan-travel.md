@@ -15,6 +15,7 @@ metrics:
     value: 乘客 / 司机 / 后台三端
 github: https://github.com/l535304334/jiangnan-travel
 cover: jiangnan-bus-plan
+coverCaption: 城际班线规划推荐结果（本地规则对比 3 条直达线路、票价与余票依据）
 architecture: jiangnan-travel
 tags:
   - Java 17

@@ -404,7 +404,7 @@ async function copyEmail() {
   }
 
   .item__stack {
-    font-size: 9.5pt !important;
+    font-size: 8.5pt !important;
     color: #444444 !important;
   }
 }

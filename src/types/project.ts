@@ -11,7 +11,7 @@ export interface ProjectAbstractItem {
 }
 
 export interface ProjectGalleryItem {
-  /** 对应 src/assets/screenshots/{src}.png */
+  /** 对应 src/assets/screenshots/{src}.{webp,png} */
   src: string
   caption: string
 }
@@ -42,6 +42,7 @@ export interface ProjectSummary {
 
 /** 项目详情页全量数据 */
 export interface ProjectContent extends ProjectSummary {
+  coverCaption?: string
   status?: string
   role?: string
   architecture?: string

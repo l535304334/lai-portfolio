@@ -15,6 +15,7 @@ metrics:
     value: 240+ 项离线单测通过
 github: https://github.com/l535304334/adaptive-quiz-system
 cover: adaptive-learning-curve
+coverCaption: 主实验学习曲线（默认参数下 LinUCB 与 Random / Weakest-first / SM-2-inspired 均衡测验正确率对比）
 architecture: adaptive-quiz-system
 tags:
   - Java 17

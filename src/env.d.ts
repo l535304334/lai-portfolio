@@ -37,4 +37,3 @@ declare module 'virtual:resume-content' {
 }
 
 declare const __LAST_UPDATED__: string
-declare const __GIT_COMMIT__: string

@@ -91,13 +91,29 @@ const next = computed(() => {
   return p ? { slug: p.slug, title: p.title } : undefined
 })
 
+const SITE_URL = 'https://lai-portfolio-xi.vercel.app'
+
+function setMetaAttr(selector: string, attr: string, value: string) {
+  const el = document.querySelector(selector)
+  if (el) el.setAttribute(attr, value)
+}
+
 function syncMeta() {
   if (!project.value) return
-  document.title = `${project.value.title} — 赖睿轩`
-  const tag = document.querySelector('meta[name="description"]')
-  if (tag && project.value.subtitle) {
-    tag.setAttribute('content', project.value.subtitle)
+  const title = `${project.value.title} — 赖睿轩`
+  const description = project.value.subtitle ?? ''
+  const canonicalUrl = `${SITE_URL}${route.path === '/' ? '/' : route.path}`
+
+  document.title = title
+  if (description) {
+    setMetaAttr('meta[name="description"]', 'content', description)
+    setMetaAttr('meta[property="og:description"]', 'content', description)
+    setMetaAttr('meta[name="twitter:description"]', 'content', description)
   }
+  setMetaAttr('meta[property="og:title"]', 'content', title)
+  setMetaAttr('meta[name="twitter:title"]', 'content', title)
+  setMetaAttr('link[rel="canonical"]', 'href', canonicalUrl)
+  setMetaAttr('meta[property="og:url"]', 'content', canonicalUrl)
 }
 
 onMounted(() => {
@@ -200,6 +216,7 @@ watch(project, (val) => {
         v-if="project.cover"
         :cover="project.cover"
         :title="project.title"
+        :caption="project.coverCaption"
         variant="detail"
         fig-index="01"
         :eager="true"

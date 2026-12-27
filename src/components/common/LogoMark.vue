@@ -15,20 +15,19 @@ withDefaults(defineProps<{ size?: 'nav' | 'footer' }>(), {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
-  background: linear-gradient(135deg, var(--color-accent), #2563eb);
-  color: #ffffff;
+  border-radius: 5px;
+  background-color: var(--color-ink);
+  color: var(--color-ink-contrast);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
   flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28);
 }
 
 .logo-mark--footer {
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: 4px;
   font-size: 11px;
 }
 </style>

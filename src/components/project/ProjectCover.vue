@@ -196,7 +196,7 @@ onUnmounted(() => {
   border: 1px solid var(--color-border-strong);
   border-bottom: none;
   border-radius: 10px 10px 0 0;
-  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 8px 20px -12px rgba(25, 24, 21, 0.22);
   overflow: hidden;
   transition: transform 280ms var(--ease-out);
 }
@@ -255,7 +255,7 @@ onUnmounted(() => {
   border: 3px solid var(--color-border-strong);
   border-bottom: none;
   border-radius: 18px 18px 0 0;
-  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 10px 24px -10px rgba(25, 24, 21, 0.28);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -325,7 +325,7 @@ onUnmounted(() => {
   gap: 5px;
   padding: 4px 9px;
   border-radius: 9999px;
-  background-color: rgba(15, 23, 42, 0.72);
+  background-color: rgba(25, 24, 21, 0.78);
   color: #ffffff;
   font-size: 11px;
   font-weight: var(--font-weight-medium);
@@ -349,7 +349,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: var(--space-6);
-  background-color: rgba(11, 17, 32, 0.86);
+  background-color: rgba(19, 19, 17, 0.88);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }

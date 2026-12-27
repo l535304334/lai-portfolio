@@ -1,5 +1,5 @@
 /**
- * 全局样式 — 现代高对比度模块化工程作品集
+ * 全局样式 — Warm Stone × Charcoal Ink × Deep Forest Pine
  */
 
 *,
@@ -23,12 +23,6 @@ body {
   line-height: var(--leading-normal);
   color: var(--color-text-primary);
   background-color: var(--color-bg);
-  background-image: radial-gradient(
-    ellipse 80% 380px at 50% -110px,
-    var(--color-accent-subtle),
-    transparent 72%
-  );
-  background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: color var(--transition-normal), background-color var(--transition-normal);
@@ -121,7 +115,7 @@ img, svg {
 
 .section-title {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
@@ -129,17 +123,15 @@ img, svg {
   letter-spacing: -0.01em;
 }
 
-.section-title::before {
-  content: '';
-  display: inline-block;
-  width: 3px;
-  height: 1.05em;
-  border-radius: 9999px;
-  background-color: var(--color-accent);
-  flex-shrink: 0;
+.section-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-accent);
+  letter-spacing: 0.04em;
 }
 
-/* ===== 按钮系统 ===== */
+/* ===== 按钮系统（墨炭黑主按钮 + 暖纸白次按钮） ===== */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -161,15 +153,15 @@ img, svg {
 }
 
 .btn--primary {
-  background-color: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  color: var(--color-accent-contrast);
+  background-color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+  color: var(--color-ink-contrast);
   box-shadow: var(--shadow-sm);
 }
 
 .btn--primary:hover {
-  background-color: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
+  background-color: var(--color-ink-hover);
+  border-color: var(--color-ink-hover);
   transform: translateY(-1px);
   box-shadow: var(--shadow-card-hover);
   text-decoration: none;
@@ -183,9 +175,9 @@ img, svg {
 }
 
 .btn--secondary:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background-color: var(--color-accent-subtle);
+  border-color: var(--color-ink);
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
   transform: translateY(-1px);
   text-decoration: none;
 }
@@ -234,8 +226,8 @@ img, svg {
   left: var(--space-3);
   z-index: 200;
   padding: var(--space-2) var(--space-3);
-  background-color: var(--color-accent);
-  color: var(--color-accent-contrast);
+  background-color: var(--color-ink);
+  color: var(--color-ink-contrast);
   font-size: var(--text-xs);
   text-decoration: none;
   border-radius: var(--radius-xs);
@@ -282,7 +274,7 @@ section[id] {
   color: var(--color-text-muted);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: 3px;
   line-height: 1.3;
 }
 

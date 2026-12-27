@@ -14,9 +14,6 @@ defineProps<{ html: string }>()
 }
 
 .prose :deep(h2) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
@@ -25,16 +22,6 @@ defineProps<{ html: string }>()
   border-top: 1px solid var(--color-border);
   margin-bottom: var(--space-3);
   line-height: 1.4;
-}
-
-.prose :deep(h2::before) {
-  content: '';
-  display: inline-block;
-  width: 3px;
-  height: 1em;
-  border-radius: 9999px;
-  background-color: var(--color-accent);
-  flex-shrink: 0;
 }
 
 .prose :deep(h2:first-child) {

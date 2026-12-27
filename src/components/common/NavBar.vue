@@ -68,10 +68,7 @@ function isActive(link: NavLink): boolean {
   top: 0;
   z-index: 100;
   background-color: var(--color-card);
-  background-color: color-mix(in srgb, var(--color-card) 85%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-strong);
   margin-bottom: var(--space-8);
 }
 
@@ -128,7 +125,8 @@ function isActive(link: NavLink): boolean {
 
 .nav__link--active {
   color: var(--color-accent);
-  background-color: var(--color-accent-subtle);
+  background-color: var(--color-surface);
+  font-weight: var(--font-weight-semibold);
 }
 
 .nav__search {

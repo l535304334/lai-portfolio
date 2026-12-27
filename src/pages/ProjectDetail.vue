@@ -190,11 +190,11 @@ watch(project, (val) => {
 }
 
 .article__date {
-  padding: 2px 10px;
-  border-radius: 9999px;
-  background-color: var(--color-accent-subtle);
-  border: 1px solid var(--color-accent-border);
-  color: var(--color-accent);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
   font-size: 11px;
   font-weight: var(--font-weight-medium);
 }
@@ -238,8 +238,7 @@ watch(project, (val) => {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
   background-color: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-accent);
+  border: 1px solid var(--color-border-strong);
 }
 
 .metric-card__lbl {

@@ -134,7 +134,7 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
   padding: var(--space-3) var(--space-4);
   background-color: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-accent);
+  border-left: 2px solid var(--color-accent);
   border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
 }
 

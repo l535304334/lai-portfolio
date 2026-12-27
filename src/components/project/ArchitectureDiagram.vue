@@ -161,12 +161,11 @@ const data = computed(() =>
   padding: var(--space-4);
   border-radius: var(--radius-sm);
   background-color: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-top: 2px solid var(--color-accent);
+  border: 1px solid var(--color-border-strong);
 }
 
 .arch__note--decision {
-  border-top-color: var(--color-border-strong);
+  border-color: var(--color-border);
 }
 
 .arch__note-title {

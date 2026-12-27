@@ -137,7 +137,10 @@ function splitItems(items: string): string[] {
     <!-- 模块 2：实习经历独立卡片 -->
     <section class="block">
       <div class="section-head">
-        <h2 class="section-title">实习经历</h2>
+        <h2 class="section-title">
+          <span class="section-num">01</span>
+          <span>实习经历</span>
+        </h2>
       </div>
       <article class="intern-card surface-card">
         <div class="intern-card__head">
@@ -178,7 +181,10 @@ function splitItems(items: string): string[] {
     <!-- 模块 3：核心项目 2×2 卡片网格 + 方向筛选 -->
     <section id="projects" class="block">
       <div class="section-head">
-        <h2 class="section-title">核心项目</h2>
+        <h2 class="section-title">
+          <span class="section-num">02</span>
+          <span>核心项目</span>
+        </h2>
         <RouterLink to="/ai-engineering" class="section-more plain-link">
           <span>开源工具与 AI 落地</span>
           <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
@@ -261,7 +267,10 @@ function splitItems(items: string): string[] {
     <!-- 模块 4：常用技术 2×2 模块卡片网格 -->
     <section v-if="skills?.categories?.length" id="stack" class="block">
       <div class="section-head">
-        <h2 class="section-title">常用技术</h2>
+        <h2 class="section-title">
+          <span class="section-num">03</span>
+          <span>常用技术</span>
+        </h2>
       </div>
       <div class="stack-grid">
         <div v-for="cat in skills.categories" :key="cat.name" class="stack-card surface-card">
@@ -330,17 +339,7 @@ function splitItems(items: string): string[] {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: var(--space-8);
   padding: var(--space-8);
-  overflow: hidden;
-}
-
-.hero-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-accent), #3b82f6, var(--color-accent-hover));
+  border-color: var(--color-border-strong);
 }
 
 .hero-card__left {
@@ -356,13 +355,17 @@ function splitItems(items: string): string[] {
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  padding: 5px 12px;
-  border-radius: 9999px;
-  background-color: var(--color-accent-subtle);
-  border: 1px solid var(--color-accent-border);
-  color: var(--color-accent);
+  padding: 4px 10px;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
   font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
+}
+
+.hero-badge svg {
+  color: var(--color-accent);
 }
 
 .hero-card__title {
@@ -437,11 +440,11 @@ function splitItems(items: string): string[] {
 .date-chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
-  border-radius: 9999px;
-  background-color: var(--color-accent-subtle);
-  border: 1px solid var(--color-accent-border);
-  color: var(--color-accent);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
   font-size: 11px;
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
@@ -528,13 +531,13 @@ function splitItems(items: string): string[] {
 }
 
 .filter-tab--active {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-contrast);
+  background-color: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-ink-contrast);
 }
 
 .filter-tab--active:hover {
-  color: var(--color-accent-contrast);
+  color: var(--color-ink-contrast);
 }
 
 .filter-tab__count {
@@ -548,7 +551,7 @@ function splitItems(items: string): string[] {
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-6);
-  border-left: 3px solid var(--color-accent);
+  border-color: var(--color-border-strong);
 }
 
 .intern-card__head {
@@ -772,9 +775,9 @@ function splitItems(items: string): string[] {
   width: 2rem;
   height: 2rem;
   border-radius: var(--radius-xs);
-  background-color: var(--color-accent-subtle);
+  background-color: var(--color-surface);
   color: var(--color-accent);
-  border: 1px solid var(--color-accent-border);
+  border: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
@@ -804,14 +807,13 @@ function splitItems(items: string): string[] {
 
 /* ===== 模块 5：春招联系横幅闭环 ===== */
 .contact-banner {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-6);
   padding: var(--space-6) var(--space-8);
-  overflow: hidden;
-  border-left: 3px solid var(--color-accent);
+  background-color: var(--color-card);
+  border-color: var(--color-border-strong);
 }
 
 .contact-banner__copy {

@@ -25,16 +25,16 @@ async function copyEmail() {
 <template>
   <div v-if="resume" class="resume container container--resume">
     <div class="resume__toolbar no-print">
-      <RouterLink to="/" class="plain-link muted">← 返回首页</RouterLink>
+      <RouterLink to="/" class="btn btn--secondary resume__tool-btn">← 返回首页</RouterLink>
       <div class="resume__actions">
-        <button v-if="resume.email" type="button" class="text-btn" @click="copyEmail">
+        <button v-if="resume.email" type="button" class="btn btn--secondary resume__tool-btn" @click="copyEmail">
           {{ copied ? '已复制邮箱' : '复制邮箱' }}
         </button>
-        <button type="button" class="text-btn" @click="printResume">打印 / 导出 PDF</button>
+        <button type="button" class="btn btn--primary resume__tool-btn" @click="printResume">打印 / 导出 PDF</button>
       </div>
     </div>
 
-    <article class="sheet">
+    <article class="sheet surface-card">
       <header class="sheet__head">
         <div>
           <h1 class="sheet__name">赖睿轩</h1>
@@ -138,13 +138,20 @@ async function copyEmail() {
 
 .resume__actions {
   display: flex;
-  gap: var(--space-4);
+  gap: var(--space-2);
+}
+
+.resume__tool-btn {
+  height: 2.125rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
 }
 
 .sheet {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  padding: var(--space-8);
 }
 
 .sheet__head {
@@ -192,12 +199,15 @@ async function copyEmail() {
 }
 
 .sec__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
-  letter-spacing: 0.05em;
+  color: var(--color-accent);
+  letter-spacing: 0.04em;
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-strong);
 }
 
 .row {
@@ -276,6 +286,10 @@ async function copyEmail() {
 }
 
 @media (max-width: 560px) {
+  .sheet {
+    padding: var(--space-5);
+  }
+
   .sheet__contact {
     text-align: left;
   }
@@ -284,6 +298,11 @@ async function copyEmail() {
 @media print {
   .sheet {
     gap: 12px !important;
+    padding: 0 !important;
+  }
+  .sec__title {
+    color: #111111 !important;
+    border-bottom-color: #cbd5e1 !important;
   }
   .sheet__head {
     border-bottom: 1px solid #222 !important;

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
+import { Search } from 'lucide-vue-next'
+import { useCommandBar } from '@/composables/useCommandBar'
+import LogoMark from './LogoMark.vue'
 import ThemeToggle from './ThemeToggle.vue'
 
 interface NavLink {
@@ -16,6 +19,7 @@ const links: NavLink[] = [
 ]
 
 const route = useRoute()
+const { open: openCommandBar } = useCommandBar()
 
 function isActive(link: NavLink): boolean {
   if (link.activePrefix) return route.path.startsWith(link.activePrefix)
@@ -26,7 +30,11 @@ function isActive(link: NavLink): boolean {
 <template>
   <header class="nav">
     <div class="container nav__inner">
-      <RouterLink to="/" class="nav__name plain-link">赖睿轩</RouterLink>
+      <RouterLink to="/" class="nav__brand plain-link">
+        <LogoMark size="nav" />
+        <span class="nav__name">赖睿轩</span>
+        <span class="nav__role">Java 后端 / 全栈</span>
+      </RouterLink>
 
       <nav class="nav__links" aria-label="主导航">
         <RouterLink
@@ -38,6 +46,16 @@ function isActive(link: NavLink): boolean {
         >
           {{ link.label }}
         </RouterLink>
+        <button
+          type="button"
+          class="nav__search"
+          aria-label="快捷搜索跳转（Ctrl+K）"
+          title="快捷搜索（Ctrl+K）"
+          @click="openCommandBar"
+        >
+          <Search :size="14" :stroke-width="2" aria-hidden="true" />
+          <span class="nav__search-label mono">Ctrl K</span>
+        </button>
         <ThemeToggle />
       </nav>
     </div>
@@ -46,8 +64,15 @@ function isActive(link: NavLink): boolean {
 
 <style scoped>
 .nav {
-  padding-top: clamp(2rem, 1.5rem + 2vw, 3.25rem);
-  padding-bottom: var(--space-8);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background-color: var(--color-card);
+  background-color: color-mix(in srgb, var(--color-card) 85%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-8);
 }
 
 .nav__inner {
@@ -55,6 +80,14 @@ function isActive(link: NavLink): boolean {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  height: 4rem;
+}
+
+.nav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .nav__name {
@@ -64,27 +97,93 @@ function isActive(link: NavLink): boolean {
   white-space: nowrap;
 }
 
+.nav__role {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  padding-left: 10px;
+  border-left: 1px solid var(--color-border-strong);
+  white-space: nowrap;
+}
+
 .nav__links {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 4px;
 }
 
 .nav__link {
+  padding: 6px 12px;
+  border-radius: var(--radius-xs);
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
   white-space: nowrap;
-  transition: color var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.nav__link:hover,
-.nav__link--active {
+.nav__link:hover {
   color: var(--color-text-primary);
+  background-color: var(--color-surface);
 }
 
-@media (max-width: 420px) {
+.nav__link--active {
+  color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+}
+
+.nav__search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 2rem;
+  margin-left: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.nav__search:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.nav__search-label {
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .nav__role,
+  .nav__search {
+    display: none;
+  }
+
+  .nav {
+    margin-bottom: var(--space-5);
+  }
+
+  .nav__inner {
+    height: 3.5rem;
+    gap: var(--space-2);
+  }
+
+  .nav__link {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 400px) {
   .nav__links {
-    gap: var(--space-3);
+    gap: 2px;
+  }
+
+  .nav__link {
+    padding: 5px 6px;
   }
 }
 </style>

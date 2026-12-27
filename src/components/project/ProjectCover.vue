@@ -66,7 +66,10 @@ const imgSrc = computed(() => {
   margin: 0;
   width: 100%;
   aspect-ratio: 16 / 10;
+  border: none;
+  border-radius: 0;
   background-color: var(--color-surface);
+  overflow: hidden;
 }
 
 .cover__img {
@@ -81,6 +84,7 @@ const imgSrc = computed(() => {
   height: 100%;
   min-height: 0;
   max-height: none;
+  transition: transform 280ms var(--ease-out);
 }
 
 .cover__img--chart {

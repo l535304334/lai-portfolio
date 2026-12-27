@@ -1,25 +1,27 @@
 <script setup lang="ts">
+import { ArrowUpRight } from 'lucide-vue-next'
 import { aiEngineering } from 'virtual:ai-engineering-content'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
 </script>
 
 <template>
-  <div v-if="aiEngineering" class="oss container">
+  <div v-if="aiEngineering" class="oss container container--article">
     <header class="oss__head">
-      <h1 class="oss__title">{{ aiEngineering.title }}</h1>
+      <h1 class="section-title oss__title">{{ aiEngineering.title }}</h1>
       <p v-if="aiEngineering.subtitle" class="oss__sub">{{ aiEngineering.subtitle }}</p>
     </header>
 
     <section class="oss__list">
-      <article v-for="skill in aiEngineering.skills" :key="skill.name" class="oss-item">
+      <article v-for="skill in aiEngineering.skills" :key="skill.name" class="oss-card surface-card">
         <div class="oss-item__top">
           <a
             :href="skill.repo"
             target="_blank"
             rel="noopener noreferrer"
-            class="oss-item__name mono"
+            class="oss-item__name mono plain-link"
           >
-            {{ skill.name }}
+            <span>{{ skill.name }}</span>
+            <ArrowUpRight :size="15" :stroke-width="2" aria-hidden="true" />
           </a>
           <span class="oss-item__ver mono">{{ skill.version }} · {{ skill.platform }}</span>
         </div>
@@ -40,7 +42,7 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
       </article>
     </section>
 
-    <section v-if="aiEngineering.html" class="oss__body">
+    <section v-if="aiEngineering.html" class="oss__body surface-card">
       <MarkdownContent :html="aiEngineering.html" />
     </section>
   </div>
@@ -48,7 +50,7 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
 
 <style scoped>
 .oss__head {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
 }
 
 .oss__title {
@@ -65,33 +67,44 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
 .oss__list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding-bottom: var(--space-8);
-  border-bottom: 1px solid var(--color-border);
+  gap: var(--space-5);
 }
 
-.oss-item {
+.oss-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  padding: var(--space-6);
 }
 
 .oss-item__top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .oss-item__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+}
+
+.oss-item__name:hover {
+  color: var(--color-accent-hover);
 }
 
 .oss-item__ver {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 .oss-item__summary {
@@ -116,18 +129,22 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
 
 .oss-item__note {
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   line-height: 1.7;
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--color-border-strong);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
 }
 
 .oss-item__note strong {
-  color: var(--color-text-secondary);
-  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
 }
 
 .oss__body {
-  margin-top: var(--space-8);
+  margin-top: var(--space-6);
+  padding: var(--space-6);
 }
 </style>

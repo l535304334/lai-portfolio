@@ -177,7 +177,8 @@ try {
         await page.screenshot({ path: path.resolve(SHOT_DIR, 'home-light-1280.png'), fullPage: true })
       }
       if (width === 375 && route === '/') {
-        await page.waitForTimeout(250)
+        await page.waitForTimeout(450)
+        await page.evaluate(() => Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {}))))
         await page.screenshot({ path: path.resolve(SHOT_DIR, 'home-light-375.png'), fullPage: true })
       }
       if (width === 1280 && route === '/projects/adaptive-quiz-system') {

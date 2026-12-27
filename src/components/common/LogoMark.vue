@@ -13,20 +13,22 @@ withDefaults(defineProps<{ size?: 'nav' | 'footer' }>(), {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
-  background-color: var(--color-text-primary);
-  color: var(--color-bg);
-  font-size: 13px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--color-accent), #2563eb);
+  color: #ffffff;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1;
   flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28);
 }
 
 .logo-mark--footer {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
   font-size: 11px;
 }
 </style>

@@ -4,16 +4,28 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
 </script>
 
 <template>
-  <div v-if="personal" class="about container">
-    <h1 class="about__title">{{ personal.title }}</h1>
-    <MarkdownContent :html="personal.html" />
+  <div v-if="personal" class="about container container--article">
+    <div class="about__card surface-card">
+      <h1 class="section-title about__title">{{ personal.title }}</h1>
+      <MarkdownContent :html="personal.html" />
+    </div>
   </div>
 </template>
 
 <style scoped>
+.about__card {
+  padding: var(--space-8);
+}
+
 .about__title {
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
+}
+
+@media (max-width: 600px) {
+  .about__card {
+    padding: var(--space-5);
+  }
 }
 </style>

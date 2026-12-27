@@ -36,7 +36,7 @@ const label = computed(() => {
     :title="label"
     @click="cycleMode"
   >
-    <component :is="icon" :size="15" :stroke-width="1.75" aria-hidden="true" />
+    <component :is="icon" :size="15" :stroke-width="1.85" aria-hidden="true" />
   </button>
 </template>
 
@@ -45,15 +45,19 @@ const label = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
+  margin-left: 4px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-xs);
-  color: var(--color-text-muted);
-  transition: color var(--transition-fast), background-color var(--transition-fast);
+  background-color: var(--color-card);
+  color: var(--color-text-secondary);
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .theme-toggle:hover {
-  color: var(--color-text-primary);
-  background-color: var(--color-surface);
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
 }
 </style>

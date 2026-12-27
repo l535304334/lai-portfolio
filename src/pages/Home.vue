@@ -1,6 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Briefcase,
+  Check,
+  Code2,
+  Cpu,
+  FileText,
+  GraduationCap,
+  Layers,
+  Layout,
+  Mail,
+  Server,
+  Wrench,
+} from 'lucide-vue-next'
 import { projectSummaries } from 'virtual:content'
 import { skills } from 'virtual:skills-content'
 import ProjectCover from '@/components/project/ProjectCover.vue'
@@ -20,51 +35,129 @@ async function copyEmail() {
     copied.value = false
   }
 }
+
+const heroFacts = [
+  { label: '教育背景', value: '南昌大学 · 软件工程', note: '2027 届本科 · CET-4 516', icon: GraduationCap },
+  { label: '企业实习', value: '江南出行 · 全栈实习生', note: '2026.07 – 2026.08', icon: Briefcase },
+  { label: '主力技术', value: 'Java 17 · Spring Boot', note: 'MySQL 8 · Redis · Vue3', icon: Server },
+  { label: '工程交付', value: '4 个全栈与离线项目', note: '开源源码 · 自动化测试', icon: Layers },
+]
+
+const internTags = ['Java 17', 'Spring Boot', 'MySQL 8', 'Redis', 'Vue 3', 'DeepSeek']
+
+function getSkillIcon(name: string) {
+  if (name.includes('后端')) return Server
+  if (name.includes('前端')) return Layout
+  if (name.includes('算法') || name.includes('AI')) return Cpu
+  return Wrench
+}
+
+function splitItems(items: string): string[] {
+  return items
+    .split(/[、]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
 </script>
 
 <template>
   <div class="home container">
-    <!-- 定位与简介 -->
-    <section class="intro">
-      <h1 class="intro__title">Java 后端与全栈开发，专注并发一致性、事务设计与工程落地。</h1>
-      <p class="intro__p">
-        南昌大学软件工程本科（2023 级，预计 2027.06 毕业），正在寻找 2027 届春招 Java 后端或全栈岗位。熟悉 Spring Boot、MySQL 8 事务与锁机制、Redis 及前后端工程化实践。
-      </p>
-      <p class="intro__p">
-        你可以在
-        <a :href="GITHUB" target="_blank" rel="noopener noreferrer">GitHub</a>
-        查看源码，浏览
-        <RouterLink to="/resume">在线简历</RouterLink>（支持导出 A4 PDF），或者发邮件到
-        <button type="button" class="text-btn" @click="copyEmail">
-          {{ copied ? '已复制：' + EMAIL : EMAIL }}
-        </button>。
-      </p>
-    </section>
-
-    <!-- 实习经历 -->
-    <section class="block">
-      <h2 class="block__title">实习经历</h2>
-      <div class="exp-row">
-        <div class="exp-row__body">
-          <RouterLink to="/projects/jiangnan-travel" class="item-row__title plain-link">
-            全栈开发实习生 · 江西省江南出行运输服务有限公司
-          </RouterLink>
-          <p class="item-row__desc">
-            独立开发网约车与城际班线三端系统，实践并发接单锁序、MySQL 8 SKIP LOCKED、余票事务一致性和可降级的班线推荐。
-          </p>
+    <!-- 模块 1：Hero 身份与关键事实看板 -->
+    <section class="hero-card surface-card">
+      <div class="hero-card__left">
+        <div class="hero-badge">
+          <Code2 :size="14" :stroke-width="2" aria-hidden="true" />
+          <span>2027 届春招 · Java 后端 / 全栈开发</span>
         </div>
-        <span class="item-row__date mono">2026.07 – 2026.08</span>
+
+        <h1 class="hero-card__title">专注高并发一致性、<br />事务设计与工程落地</h1>
+
+        <p class="hero-card__desc">
+          南昌大学软件工程本科（2023 级，2027.06 毕业），熟悉 Spring Boot、MySQL 8、Redis 与前后端工程化交付。
+        </p>
+
+        <div class="hero-actions">
+          <RouterLink to="/resume" class="btn btn--primary">
+            <FileText :size="15" :stroke-width="2" aria-hidden="true" />
+            <span>查看在线简历</span>
+          </RouterLink>
+          <a :href="GITHUB" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">
+            <span>GitHub 源码</span>
+            <ArrowUpRight :size="15" :stroke-width="2" aria-hidden="true" />
+          </a>
+          <button type="button" class="btn btn--secondary" @click="copyEmail">
+            <Check v-if="copied" :size="15" :stroke-width="2" aria-hidden="true" />
+            <Mail v-else :size="15" :stroke-width="2" aria-hidden="true" />
+            <span>{{ copied ? '已复制邮箱' : EMAIL }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-facts" aria-label="关键信息概览">
+        <div v-for="fact in heroFacts" :key="fact.label" class="fact-tile">
+          <div class="fact-tile__head">
+            <component :is="fact.icon" :size="14" :stroke-width="2" class="fact-tile__icon" aria-hidden="true" />
+            <span class="fact-tile__label">{{ fact.label }}</span>
+          </div>
+          <div class="fact-tile__value">{{ fact.value }}</div>
+          <div class="fact-tile__note mono">{{ fact.note }}</div>
+        </div>
       </div>
     </section>
 
-    <!-- 核心项目 -->
-    <section id="projects" class="block">
-      <div class="block__head">
-        <h2 class="block__title">核心项目</h2>
-        <RouterLink to="/ai-engineering" class="block__more plain-link">开源工具与 AI 落地 →</RouterLink>
+    <!-- 模块 2：实习经历独立卡片 -->
+    <section class="block">
+      <div class="section-head">
+        <h2 class="section-title">实习经历</h2>
       </div>
-      <ul class="project-list">
-        <li v-for="project in projectSummaries" :key="project.slug" class="project-card">
+      <article class="intern-card surface-card">
+        <div class="intern-card__head">
+          <div>
+            <h3 class="intern-card__role">全栈开发实习生 · 江西省江南出行运输服务有限公司</h3>
+            <p class="intern-card__sub">独立完成网约车与城际班线三端系统（乘客 / 司机 / 管理后台）</p>
+          </div>
+          <span class="date-chip mono">2026.07 – 2026.08</span>
+        </div>
+
+        <ul class="intern-points">
+          <li class="intern-point">
+            <strong>并发派单</strong>
+            <span>事务内统一“先订单后司机”锁序，配合 MySQL 8 <code>SKIP LOCKED</code> 与提交后推送。</span>
+          </li>
+          <li class="intern-point">
+            <strong>会话与库存</strong>
+            <span>多角色独立 HttpOnly Cookie 隔离；班线推荐不占座，下单事务锁班次防超卖。</span>
+          </li>
+          <li class="intern-point">
+            <strong>AI 降级</strong>
+            <span>班线推荐 Agent 仅传脱敏结构化字段，3 秒超时无重试，异常自动切本地计算。</span>
+          </li>
+        </ul>
+
+        <div class="intern-card__foot">
+          <ul class="chip-row mono" aria-label="实习技术栈">
+            <li v-for="tag in internTags" :key="tag" class="chip">{{ tag }}</li>
+          </ul>
+          <RouterLink to="/projects/jiangnan-travel" class="card-cta plain-link">
+            <span>查看项目案例</span>
+            <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
+          </RouterLink>
+        </div>
+      </article>
+    </section>
+
+    <!-- 模块 3：核心项目 2×2 卡片网格 -->
+    <section id="projects" class="block">
+      <div class="section-head">
+        <h2 class="section-title">核心项目</h2>
+        <RouterLink to="/ai-engineering" class="section-more plain-link">
+          <span>开源工具与 AI 落地</span>
+          <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
+        </RouterLink>
+      </div>
+
+      <ul class="project-grid">
+        <li v-for="project in projectSummaries" :key="project.slug" class="project-card surface-card">
           <RouterLink
             v-if="project.cover"
             :to="`/projects/${project.slug}`"
@@ -73,40 +166,60 @@ async function copyEmail() {
           >
             <ProjectCover :cover="project.cover" :title="project.title" variant="thumb" />
           </RouterLink>
-          <div class="project-card__content">
-            <div class="project-card__top">
-              <RouterLink :to="`/projects/${project.slug}`" class="item-row__title plain-link">
-                {{ project.title }}
-              </RouterLink>
-              <div class="item-row__side mono">
-                <span class="item-row__date">{{ project.date }}</span>
-                <a
-                  v-if="project.github"
-                  :href="project.github"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="item-row__repo"
-                >源码</a>
-              </div>
+
+          <div class="project-card__body">
+            <div class="project-card__meta">
+              <span class="date-chip mono">{{ project.date }}</span>
+              <a
+                v-if="project.github"
+                :href="project.github"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="project-card__repo plain-link"
+              >
+                <span>源码</span>
+                <ArrowUpRight :size="13" :stroke-width="2" aria-hidden="true" />
+              </a>
             </div>
-            <p class="item-row__desc">{{ project.subtitle }}</p>
-            <ul v-if="project.tags.length" class="project-card__tags mono" aria-label="技术栈">
-              <li v-for="tag in project.tags.slice(0, 4)" :key="tag" class="tag">{{ tag }}</li>
-            </ul>
+
+            <RouterLink :to="`/projects/${project.slug}`" class="project-card__title plain-link">
+              {{ project.title }}
+            </RouterLink>
+
+            <p class="project-card__desc">{{ project.subtitle }}</p>
+
+            <div class="project-card__foot">
+              <ul v-if="project.tags.length" class="chip-row mono" aria-label="技术栈">
+                <li v-for="tag in project.tags.slice(0, 4)" :key="tag" class="chip">{{ tag }}</li>
+              </ul>
+              <RouterLink :to="`/projects/${project.slug}`" class="card-cta plain-link">
+                <span>查看详情</span>
+                <ArrowRight :size="14" :stroke-width="2" aria-hidden="true" />
+              </RouterLink>
+            </div>
           </div>
         </li>
       </ul>
     </section>
 
-    <!-- 常用技术 -->
+    <!-- 模块 4：常用技术 2×2 模块卡片网格 -->
     <section v-if="skills?.categories?.length" id="stack" class="block">
-      <h2 class="block__title">常用技术</h2>
-      <dl class="stack-list">
-        <div v-for="cat in skills.categories" :key="cat.name" class="stack-list__row">
-          <dt class="stack-list__label">{{ cat.name }}</dt>
-          <dd class="stack-list__items">{{ cat.items }}</dd>
+      <div class="section-head">
+        <h2 class="section-title">常用技术</h2>
+      </div>
+      <div class="stack-grid">
+        <div v-for="cat in skills.categories" :key="cat.name" class="stack-card surface-card">
+          <div class="stack-card__head">
+            <span class="stack-card__icon-wrap">
+              <component :is="getSkillIcon(cat.name)" :size="15" :stroke-width="2" aria-hidden="true" />
+            </span>
+            <h3 class="stack-card__title">{{ cat.name }}</h3>
+          </div>
+          <ul class="chip-row">
+            <li v-for="item in splitItems(cat.items)" :key="item" class="skill-chip">{{ item }}</li>
+          </ul>
         </div>
-      </dl>
+      </div>
     </section>
   </div>
 </template>
@@ -115,26 +228,7 @@ async function copyEmail() {
 .home {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
-}
-
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.intro__title {
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.015em;
-  line-height: 1.45;
-}
-
-.intro__p {
-  font-size: var(--text-base);
-  color: var(--color-text-secondary);
-  line-height: var(--leading-prose);
+  gap: var(--space-10);
 }
 
 .block {
@@ -143,193 +237,436 @@ async function copyEmail() {
   gap: var(--space-4);
 }
 
-.block__head {
+/* ===== 模块 1：Hero 身份与关键事实看板 ===== */
+.hero-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  padding: var(--space-8);
+  overflow: hidden;
+}
+
+.hero-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), #3b82f6, var(--color-accent-hover));
+}
+
+.hero-card__left {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-.block__title {
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background-color: var(--color-accent-subtle);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent);
   font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  letter-spacing: 0.04em;
+  font-weight: var(--font-weight-semibold);
 }
 
-.block__more {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.block__more:hover {
+.hero-card__title {
+  font-size: clamp(1.5rem, 1.22rem + 1.1vw, 1.95rem);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.025em;
+  line-height: 1.32;
   color: var(--color-text-primary);
 }
 
-.project-list {
+.hero-card__desc {
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  line-height: 1.65;
+  max-width: 34rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.hero-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-content: center;
+}
+
+.fact-tile {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 5px;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.fact-tile__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fact-tile__icon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.fact-tile__label {
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+.fact-tile__value {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  line-height: 1.35;
+}
+
+.fact-tile__note {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+/* ===== 通用胶囊与链接 ===== */
+.date-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background-color: var(--color-accent-subtle);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  padding: 2px 8px;
+  line-height: 1.5;
+}
+
+.card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+  white-space: nowrap;
+  transition: gap var(--transition-fast), color var(--transition-fast);
+}
+
+.card-cta:hover {
+  gap: 7px;
+  color: var(--color-accent-hover);
+}
+
+.section-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-card);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.section-more:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* ===== 模块 2：实习经历独立卡片 ===== */
+.intern-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-left: 3px solid var(--color-accent);
+}
+
+.intern-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.intern-card__role {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+
+.intern-card__sub {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.intern-points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.intern-point {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.intern-point strong {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.intern-point code {
+  font-size: 11px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.intern-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ===== 模块 3：核心项目 2×2 卡片网格 ===== */
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
 }
 
 .project-card {
-  display: grid;
-  grid-template-columns: 148px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-  padding: var(--space-3);
-  margin: 0 calc(var(--space-3) * -1);
-  border-radius: var(--radius-sm);
-  transition: background-color var(--transition-fast);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-normal);
 }
 
 .project-card:hover {
-  background-color: var(--color-surface-hover);
+  transform: translateY(-2px);
+  border-color: var(--color-accent-border);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .project-card__thumb {
   display: block;
   width: 100%;
-  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
 }
 
-.project-card__content {
+.project-card:hover :deep(.cover__img--thumb) {
+  transform: scale(1.03);
+}
+
+.project-card__body {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.project-card__top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
+  padding: var(--space-5);
 }
 
-.item-row__title {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-  word-break: break-word;
-}
-
-.item-row__title:hover {
-  opacity: 0.78;
-}
-
-.item-row__desc {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.58;
-}
-
-.item-row__side {
+.project-card__meta {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.project-card__repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  transition: color var(--transition-fast);
+}
+
+.project-card__repo:hover {
+  color: var(--color-accent);
+}
+
+.project-card__title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  line-height: 1.35;
+  transition: color var(--transition-fast);
+}
+
+.project-card__title:hover {
+  color: var(--color-accent);
+}
+
+.project-card__desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.62;
+}
+
+.project-card__foot {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-3);
+}
+
+.project-card__foot .chip-row {
+  gap: 6px;
+}
+
+.project-card__foot .chip {
+  padding: 2px 8px;
+}
+
+.project-card__foot .card-cta {
+  align-self: flex-end;
+}
+
+/* ===== 模块 4：常用技术 2×2 模块卡片网格 ===== */
+.stack-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.stack-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.stack-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stack-card__icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
   flex-shrink: 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
 }
 
-.item-row__date {
-  white-space: nowrap;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.item-row__repo {
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.item-row__repo:hover {
+.stack-card__title {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
 
-.project-card__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.tag {
-  font-size: 11px;
-  color: var(--color-text-muted);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
+.skill-chip {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-xs);
-  padding: 1px 6px;
-  line-height: 1.5;
+  padding: 4px 10px;
+  line-height: 1.4;
 }
 
-.exp-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.exp-row__body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.stack-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.stack-list__row {
-  display: grid;
-  grid-template-columns: 5.5rem 1fr;
-  gap: var(--space-4);
-  align-items: baseline;
-  font-size: var(--text-sm);
-}
-
-.stack-list__label {
-  color: var(--color-text-muted);
-}
-
-.stack-list__items {
-  color: var(--color-text-secondary);
-  line-height: 1.65;
-}
-
-@media (max-width: 560px) {
-  .project-card {
+/* ===== 响应式 ===== */
+@media (max-width: 860px) {
+  .hero-card {
     grid-template-columns: 1fr;
-    gap: var(--space-3);
-    padding: var(--space-3) 0;
-    margin: 0;
-    border-bottom: 1px solid var(--color-border);
-    border-radius: 0;
+    gap: var(--space-6);
+    padding: var(--space-6);
   }
 
-  .project-card:last-child {
-    border-bottom: none;
-  }
-
-  .project-card:hover {
-    background-color: transparent;
-  }
-
-  .project-card__top,
-  .exp-row {
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .stack-list__row {
+  .intern-points {
     grid-template-columns: 1fr;
-    gap: 2px;
+  }
+}
+
+@media (max-width: 720px) {
+  .project-grid,
+  .stack-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-card {
+    padding: var(--space-5);
+  }
+
+  .hero-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .intern-card {
+    padding: var(--space-5);
   }
 }
 </style>

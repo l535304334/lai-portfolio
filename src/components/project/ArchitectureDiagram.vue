@@ -18,7 +18,7 @@ const data = computed(() =>
     class="arch"
     :aria-label="projectTitle ? `${projectTitle} 架构图` : '系统架构'"
   >
-    <h2 class="arch__title">系统分层</h2>
+    <h2 class="section-title arch__title">系统分层</h2>
     <p v-if="data.subtitle" class="arch__sub mono">{{ data.subtitle }}</p>
 
     <div class="arch__layers">
@@ -49,7 +49,6 @@ const data = computed(() =>
 }
 
 .arch__title {
-  font-size: var(--text-lg);
   margin-bottom: var(--space-1);
 }
 
@@ -69,24 +68,36 @@ const data = computed(() =>
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
+  background-color: var(--color-bg);
 }
 
 .arch__layer-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: var(--space-3);
   margin-bottom: var(--space-3);
 }
 
 .arch__layer-num {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.5rem;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-accent-subtle);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  flex-shrink: 0;
 }
 
 .arch__layer-title {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
 }
 
 .arch__layer-sub {
@@ -106,20 +117,20 @@ const data = computed(() =>
   flex-direction: column;
   gap: 2px;
   padding: var(--space-2) var(--space-3);
-  background-color: var(--color-bg);
-  border: 1px solid var(--color-border);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-xs);
 }
 
 .arch__node-name {
   font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
 
 .arch__node-sub {
   font-size: 11px;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   overflow-wrap: break-word;
 }
 </style>

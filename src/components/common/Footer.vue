@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import LogoMark from './LogoMark.vue'
 
 const EMAIL = '535304334@qq.com'
 const lastUpdated = __LAST_UPDATED__.substring(0, 10)
@@ -23,6 +24,7 @@ async function copyEmail() {
   <footer class="footer">
     <div class="container footer__inner">
       <div class="footer__links">
+        <LogoMark size="footer" />
         <button type="button" class="footer__btn" @click="copyEmail">
           {{ copied ? '已复制邮箱' : EMAIL }}
         </button>
@@ -56,7 +58,7 @@ async function copyEmail() {
   flex-wrap: wrap;
   gap: var(--space-3);
   padding-top: var(--space-6);
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-strong);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
@@ -71,13 +73,13 @@ async function copyEmail() {
 .footer__link,
 .footer__btn {
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   transition: color var(--transition-fast);
 }
 
 .footer__link:hover,
 .footer__btn:hover {
-  color: var(--color-text-primary);
+  color: var(--color-accent);
 }
 
 .footer__sep {

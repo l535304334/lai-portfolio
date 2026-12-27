@@ -4,7 +4,7 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
 </script>
 
 <template>
-  <main v-if="aiEngineering" class="oss container">
+  <div v-if="aiEngineering" class="oss container">
     <header class="oss__head">
       <h1 class="oss__title">{{ aiEngineering.title }}</h1>
       <p v-if="aiEngineering.subtitle" class="oss__sub">{{ aiEngineering.subtitle }}</p>
@@ -43,7 +43,7 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
     <section v-if="aiEngineering.html" class="oss__body">
       <MarkdownContent :html="aiEngineering.html" />
     </section>
-  </main>
+  </div>
 </template>
 
 <style scoped>

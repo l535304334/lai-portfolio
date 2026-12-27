@@ -111,10 +111,27 @@ try {
         const metaDesc = document.querySelector('meta[name="description"]')
         const text = document.body.innerText || ''
         const overflow = document.documentElement.scrollWidth > window.innerWidth + 1
+        const mainCount = document.querySelectorAll('main').length
+        const emptyHrefCount = Array.from(document.querySelectorAll('a')).filter(
+          (a) => a.getAttribute('href') === '',
+        ).length
+        const internalJargon = ['wholeDocumentEqual', 'NOT_TESTED', 'NOT_RUN', 'TV-03'].filter((k) =>
+          text.includes(k),
+        )
+        const thumbImgs = Array.from(document.querySelectorAll('.project-card__thumb img')).map((img) => ({
+          complete: img.complete,
+          naturalWidth: img.naturalWidth,
+        }))
         return {
           hasH1: Boolean(h1 && h1.textContent?.trim()),
           hasDesc: Boolean(metaDesc && metaDesc.getAttribute('content')?.trim()),
           overflow,
+          mainCount,
+          emptyHrefCount,
+          internalJargon,
+          hasCompany: text.includes('江西省江南出行运输服务有限公司'),
+          hasInternDate: text.includes('2026.07 – 2026.08'),
+          thumbImgs,
           hasKaoyan: text.includes('考研') || text.includes('408'),
           hasAiCliche:
             text.includes('30 秒看懂') ||
@@ -129,11 +146,34 @@ try {
       assert(info.hasH1, `[${width}] ${route} 存在 h1`)
       assert(info.hasDesc, `[${width}] ${route} 存在 meta description`)
       assert(!info.overflow, `[${width}] ${route} 无横向溢出 (${info.scrollWidth}/${info.innerWidth})`)
+      assert(info.mainCount === 1, `[${width}] ${route} 仅含 1 个 main 标签（实际: ${info.mainCount}）`)
+      assert(info.emptyHrefCount === 0, `[${width}] ${route} 无空 href 链接（实际: ${info.emptyHrefCount}）`)
+      assert(
+        info.internalJargon.length === 0,
+        `[${width}] ${route} 无内部验收黑话（发现: ${info.internalJargon.join(', ') || '无'}）`,
+      )
       assert(!info.hasKaoyan, `[${width}] ${route} 不含“考研”/“408”字样`)
       assert(!info.hasAiCliche, `[${width}] ${route} 无 AI 模板元素/口号残留`)
 
+      if (route === '/') {
+        assert(info.hasCompany, `[${width}] 首页包含实习公司全称`)
+        assert(info.hasInternDate, `[${width}] 首页包含真实实习时间 2026.07 – 2026.08`)
+      }
+
       if (width === 1280 && route === '/') {
         await page.waitForTimeout(250)
+        await page.evaluate(() => Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {}))))
+        const thumbStatus = await page.evaluate(() => {
+          const imgs = Array.from(document.querySelectorAll('.project-card__thumb img'))
+          return {
+            count: imgs.length,
+            loaded: imgs.filter((img) => img.complete && img.naturalWidth > 0).length,
+          }
+        })
+        assert(
+          thumbStatus.count === 4 && thumbStatus.loaded === 4,
+          `[1280] 首页 4 张项目缩略图全部加载成功（${thumbStatus.loaded}/${thumbStatus.count}）`,
+        )
         await page.screenshot({ path: path.resolve(SHOT_DIR, 'home-light-1280.png'), fullPage: true })
       }
       if (width === 375 && route === '/') {

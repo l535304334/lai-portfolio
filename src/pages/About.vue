@@ -4,10 +4,10 @@ import MarkdownContent from '@/components/project/MarkdownContent.vue'
 </script>
 
 <template>
-  <main v-if="personal" class="about container">
+  <div v-if="personal" class="about container">
     <h1 class="about__title">{{ personal.title }}</h1>
     <MarkdownContent :html="personal.html" />
-  </main>
+  </div>
 </template>
 
 <style scoped>

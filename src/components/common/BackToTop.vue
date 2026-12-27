@@ -44,22 +44,22 @@ onUnmounted(() => {
 .back-to-top {
   position: fixed;
   right: var(--space-6);
-  bottom: var(--space-8);
+  bottom: var(--space-12);
   z-index: 50;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-surface-elevated);
+  border-radius: 9999px;
+  background-color: var(--color-bg);
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
-  box-shadow: var(--inset-ring);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   transition:
     color var(--transition-fast) var(--ease-in-out),
     border-color var(--transition-fast) var(--ease-in-out),
-    transform var(--transition-fast) var(--ease-spring);
+    transform var(--transition-fast) var(--ease-out);
 }
 
 .back-to-top:hover {
@@ -81,8 +81,8 @@ onUnmounted(() => {
 .backtotop-enter-active,
 .backtotop-leave-active {
   transition:
-    opacity var(--transition-normal) var(--ease-spring),
-    transform var(--transition-normal) var(--ease-spring);
+    opacity var(--transition-normal) var(--ease-out),
+    transform var(--transition-normal) var(--ease-out);
 }
 
 .backtotop-enter-from,

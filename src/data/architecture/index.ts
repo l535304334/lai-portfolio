@@ -81,7 +81,7 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
       {
         id: 'data',
         title: 'MySQL 8.0 数据契约层',
-        subtitle: 'InnoDB · utf8mb4_0900_bin · DATETIME(6) UTC · 8 张核心表',
+        subtitle: 'InnoDB 事务存储 · 8 张核心表',
         nodes: [
           { label: 'practice_sessions', sublabel: '生成列限制单活跃会话', category: 'data' },
           { label: 'session_items', sublabel: '冻结判分/上下文快照', category: 'audit' },
@@ -95,9 +95,9 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
         title: '独立离线验证工具链',
         subtitle: '在线服务不调用 Python · 独立仿真与跨语言数值核验',
         nodes: [
-          { label: '离线对比仿真', sublabel: '30 种子×60 学习者×100 步', category: 'advanced' },
+          { label: '离线对比仿真', sublabel: '72 万次决策主实验', category: 'advanced' },
           { label: '敏感性与混合实验', sublabel: 'α / λ 单因素扫描', category: 'advanced' },
-          { label: '跨语言数值探针', sublabel: 'Java/Python 误差 ≤ 1e-10', category: 'audit' },
+          { label: '跨语言数值探针', sublabel: 'Java/Python 交叉核验', category: 'audit' },
           { label: '种子校验器', sublabel: 'validate_seed.py', category: 'infra' },
         ],
       },
@@ -118,7 +118,7 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
         variant: 'highlight',
         items: [
           '作答落库 / 进度 / 矩阵更新 / 幂等记录同事务提交',
-          'Cholesky SPD 求解 + 有限值校验 + 同分确定性打破',
+          'Cholesky 求解 + 有限值校验 + 同分确定性打破',
         ],
       },
       {
@@ -130,11 +130,11 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
         ],
       },
       {
-        title: '实验诚信边界',
+        title: '仿真调优与复盘',
         variant: 'decision',
         items: [
-          '如实汇报纯 LinUCB 覆盖收缩（7.099 pp）',
-          '通过 α=2（8.867 pp）与混合反馈（+1.067 pp）验证改进',
+          '定位默认参数下纯 LinUCB 章节覆盖收缩（约 7.1 pp）',
+          '调高 α=2（约 8.9 pp）与混合反馈（+1.1 pp）验证改进',
         ],
       },
     ],
@@ -142,41 +142,41 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
 
   'interactive-quiz-system': {
     slug: 'interactive-quiz-system',
-    title: '通用离线刷题系统 v1.0 — 双端同核与安全沙箱架构',
-    subtitle: 'Single Offline HTML Core · WinForms/WebView2 · Android WebView · SQLite/DPAPI',
+    title: '通用离线刷题系统 — 双端同核与安全沙箱架构',
+    subtitle: 'Single Offline HTML Core · WinForms/WebView2 · Android WebView · node:sqlite',
     layers: [
       {
         id: 'core',
         title: '单一离线 HTML 核心',
-        subtitle: 'src/core/ · 双端逐字节一致 (wholeDocumentEqual: true)',
+        subtitle: 'src/core/ · Windows / Android 双端复用同一离线核心',
         nodes: [
-          { label: '刷题与 SM-2 调度', sublabel: 'D09 高水位时钟', category: 'core' },
+          { label: '刷题与 SM-2 调度', sublabel: '防时钟回拨保护', category: 'core' },
           { label: '六格式解析引擎', sublabel: 'JSON/CSV/XLSX/DOCX/PDF/文本', category: 'core' },
-          { label: '安全沙箱边界', sublabel: 'CSP default-src none · 零危险 Sink', category: 'security' },
-          { label: 'IndexedDB 存储', sublabel: 'WeakMap 能力门禁 · 分段万题', category: 'data' },
-          { label: 'ECDSA P-256 验签', sublabel: '许可/学习双库隔离', category: 'security' },
+          { label: '安全沙箱边界', sublabel: '严格 CSP · 零危险 DOM 注入', category: 'security' },
+          { label: 'IndexedDB 存储', sublabel: '分段持久化 · 支撑万题规模', category: 'data' },
+          { label: '本地签名验签', sublabel: '状态与授权双库隔离', category: 'security' },
         ],
       },
       {
         id: 'hosts',
         title: '双端原生薄宿主',
-        subtitle: '最小平台文件 / 密钥证明 / 严格网络阻断',
+        subtitle: '最小平台文件通道 · 严格网络阻断',
         nodes: [
           { label: 'Windows 11 宿主', sublabel: 'WinForms + WebView2', category: 'support' },
-          { label: 'Windows CNG', sublabel: '不可导出 P-256 环境证明', category: 'security' },
-          { label: 'Android 12+ 宿主', sublabel: 'minSdk 31 · permissions: []', category: 'support' },
-          { label: 'Android KeyStore', sublabel: 'SAF + 96KiB 分块流导出', category: 'security' },
+          { label: '系统密钥保护', sublabel: '不可导出设备密钥校验', category: 'security' },
+          { label: 'Android 12+ 宿主', sublabel: '零权限清单 · 阻断外网加载', category: 'support' },
+          { label: '分块备份导出', sublabel: 'SAF 大文件流式导出', category: 'security' },
         ],
       },
       {
         id: 'seller',
-        title: '卖家离线签发台账',
+        title: '离线授权校验工具',
         subtitle: 'src/seller-tools/ · 零第三方 npm 依赖 (node:sqlite)',
         nodes: [
-          { label: 'BEGIN IMMEDIATE', sublabel: '事务幂等防重发', category: 'audit' },
-          { label: 'DPAPI 加密密钥环', sublabel: '零明文 PEM 落盘', category: 'security' },
-          { label: '全局单调时钟水位', sublabel: '防跨单回拨', category: 'cache' },
-          { label: '补发规则台账', sublabel: '闰日顺延 · 14/14 测试通过', category: 'infra' },
+          { label: 'SQLite 事务台账', sublabel: '幂等防重发', category: 'audit' },
+          { label: '加密密钥环', sublabel: '避免明文私钥落盘', category: 'security' },
+          { label: '单调时钟校验', sublabel: '防止跨单时间回拨', category: 'cache' },
+          { label: '自动化单元测试', sublabel: '核心规则回归验证', category: 'infra' },
         ],
       },
     ],
@@ -187,7 +187,7 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
       { label: '本地存储', category: 'data' },
       { label: '时钟与状态', category: 'cache' },
       { label: '事务与审计', category: 'audit' },
-      { label: '签发工具', category: 'infra' },
+      { label: '校验工具', category: 'infra' },
     ],
     sideNotes: [
       {
@@ -195,23 +195,23 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
         variant: 'security',
         items: [
           'ZIP Slip 白名单 + 压缩炸弹截断（单条 ≤2MB / 总 ≤8MB）',
-          'XXE 拦截 + 线性防 ReDoS（0.15ms）+ 零外链请求',
+          'XXE 与宏拦截 + 线性防正则回溯 + 零外链请求',
         ],
       },
       {
         title: '故障恢复与万题指标',
         variant: 'highlight',
         items: [
-          '12/12 Windows 原生故障恢复向量实测 PASS',
-          '万题冷重载 212.3ms · 100 题交卷 737.1ms · 堆峰 124.43MB',
+          '桌面端故障恢复用例与离线校验测试全部通过',
+          '万题压测冷加载约 0.2s · 全文搜索约 15ms',
         ],
       },
       {
-        title: '形态演进与边界',
+        title: '形态演进与规划',
         variant: 'decision',
         items: [
           '保留单文件 HTML 形态（5,909 题双击即用）',
-          'Android 真机（NOT_TESTED）与独立盲测（NOT_RUN）如实标注',
+          '后续计划补齐 Android 真机与大备份跨端回归',
         ],
       },
     ],

@@ -1,9 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
-const DEFAULT_TITLE = '赖睿轩'
+const DEFAULT_TITLE = '赖睿轩 · Java 后端 / 全栈开发'
 const DEFAULT_DESC =
-  '赖睿轩，南昌大学软件工程本科，2027 届春招求职中。这里记录了我写过的后端、全栈、离线应用与开源工具项目。'
+  '赖睿轩，南昌大学软件工程本科（2027 届春招），专注并发一致性、事务设计与系统工程落地。'
 
 const routes: RouteRecordRaw[] = [
   {

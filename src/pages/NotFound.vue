@@ -3,11 +3,11 @@ import { RouterLink } from 'vue-router'
 </script>
 
 <template>
-  <main class="not-found container">
+  <div class="not-found container">
     <h1 class="not-found__title">404 — 页面不存在</h1>
     <p class="not-found__text">这个地址没有内容，可以回到首页继续浏览。</p>
     <RouterLink to="/" class="not-found__link">← 返回首页</RouterLink>
-  </main>
+  </div>
 </template>
 
 <style scoped>

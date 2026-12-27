@@ -23,7 +23,7 @@ async function copyEmail() {
 </script>
 
 <template>
-  <main v-if="resume" class="resume container container--resume">
+  <div v-if="resume" class="resume container container--resume">
     <div class="resume__toolbar no-print">
       <RouterLink to="/" class="plain-link muted">← 返回首页</RouterLink>
       <div class="resume__actions">
@@ -123,7 +123,7 @@ async function copyEmail() {
         <p class="stack-text">{{ resume.stackTags.join('、') }}</p>
       </section>
     </article>
-  </main>
+  </div>
 </template>
 
 <style scoped>

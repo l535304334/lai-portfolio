@@ -31,10 +31,10 @@ async function copyEmail() {
 
 const commands: CommandItem[] = [
   { label: '首页', hint: '/', action: () => { router.push('/'); closeBar() } },
-  { label: '自适应刷题系统', hint: '/projects/adaptive-quiz-system', action: () => { router.push('/projects/adaptive-quiz-system'); closeBar() } },
-  { label: '通用离线刷题系统', hint: '/projects/interactive-quiz-system', action: () => { router.push('/projects/interactive-quiz-system'); closeBar() } },
   { label: '江南出行智慧服务平台', hint: '/projects/jiangnan-travel', action: () => { router.push('/projects/jiangnan-travel'); closeBar() } },
+  { label: '自适应刷题系统', hint: '/projects/adaptive-quiz-system', action: () => { router.push('/projects/adaptive-quiz-system'); closeBar() } },
   { label: '两地 Love 微信小程序', hint: '/projects/love-letter', action: () => { router.push('/projects/love-letter'); closeBar() } },
+  { label: '通用离线刷题系统', hint: '/projects/interactive-quiz-system', action: () => { router.push('/projects/interactive-quiz-system'); closeBar() } },
   { label: '开源与 Agent Skills', hint: '/ai-engineering', action: () => { router.push('/ai-engineering'); closeBar() } },
   { label: '简历', hint: '/resume', action: () => { router.push('/resume'); closeBar() } },
   { label: '关于', hint: '/about', action: () => { router.push('/about'); closeBar() } },

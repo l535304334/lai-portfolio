@@ -66,7 +66,7 @@ const html = `<!DOCTYPE html>
 <body>
   <div>
     <h1 class="name">赖睿轩</h1>
-    <p class="desc">南昌大学软件工程本科，2027 届春招。<br/>主要写 Java 后端、全栈、离线应用与开源工具。</p>
+    <p class="desc">Java 后端 / 全栈开发 · 2027 届春招。<br/>南昌大学软件工程本科，专注并发一致性、事务设计与系统落地。</p>
   </div>
   <div class="bottom">
     <span>lai-portfolio-xi.vercel.app</span>

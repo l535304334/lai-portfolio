@@ -81,6 +81,7 @@ watch(project, (val) => {
       :title="project.title"
       variant="detail"
       fig-index="01"
+      :eager="true"
     />
 
     <MarkdownContent :html="project.html" />
@@ -95,6 +96,7 @@ watch(project, (val) => {
         :caption="item.caption"
         variant="detail"
         :fig-index="String(idx + 2).padStart(2, '0')"
+        :eager="false"
       />
     </section>
 

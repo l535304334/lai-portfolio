@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { architectureDiagrams, type ArchNodeCategory } from '@/data/architecture'
+import SlidingPill from '@/components/common/SlidingPill.vue'
 
 const props = defineProps<{
   architecture?: string
@@ -11,6 +12,7 @@ const data = computed(() =>
   props.architecture ? architectureDiagrams[props.architecture] : undefined,
 )
 
+/* ===== 图例筛选（SlidingPill，单指示块滑动） ===== */
 const activeCategory = ref<ArchNodeCategory | null>(null)
 
 const legendItems = computed(() => {
@@ -21,6 +23,19 @@ const legendItems = computed(() => {
     seen.add(item.category)
     return true
   })
+})
+
+const filterItems = computed(() => [
+  { value: 'all', label: '全部' },
+  ...legendItems.value.map((item) => ({ value: item.category as string, label: item.label })),
+])
+
+const activeFilter = computed<string>({
+  get: () => activeCategory.value ?? 'all',
+  set: (value: string) => {
+    stopFlow()
+    activeCategory.value = value === 'all' ? null : (value as ArchNodeCategory)
+  },
 })
 
 const activeLabel = computed(() => {
@@ -47,20 +62,103 @@ function nodesGridClass(count: number): string {
   return ''
 }
 
-function selectCategory(category: ArchNodeCategory | null) {
-  if (category === null) {
-    activeCategory.value = null
+/* ===== 数据链路演示（650ms / 步，节点脉冲 + 底部流程条） ===== */
+const FLOW_STEP_MS = 650
+
+const flow = computed(() => data.value?.dataFlow)
+const flowSteps = computed(() => flow.value?.steps ?? [])
+const flowIndex = ref<number | null>(null)
+const flowPlaying = ref(false)
+let flowTimer: ReturnType<typeof setTimeout> | null = null
+
+const currentStep = computed(() => {
+  if (flowIndex.value === null) return undefined
+  return flowSteps.value[flowIndex.value]
+})
+
+const flowActiveNode = computed(() => currentStep.value?.node ?? '')
+
+const flowDoneNodes = computed(() => {
+  const index = flowIndex.value
+  if (index === null) return new Set<string>()
+  return new Set(flowSteps.value.slice(0, index).map((step) => step.node))
+})
+
+const flowCounter = computed(() => `${(flowIndex.value ?? 0) + 1}/${flowSteps.value.length}`)
+
+function clearFlowTimer() {
+  if (flowTimer !== null) {
+    clearTimeout(flowTimer)
+    flowTimer = null
+  }
+}
+
+function stopFlow() {
+  clearFlowTimer()
+  flowPlaying.value = false
+  flowIndex.value = null
+}
+
+function scheduleStep() {
+  clearFlowTimer()
+  const index = flowIndex.value
+  if (index === null) return
+  if (index >= flowSteps.value.length - 1) {
+    flowPlaying.value = false
     return
   }
-  activeCategory.value = activeCategory.value === category ? null : category
+  flowTimer = setTimeout(() => {
+    flowTimer = null
+    const current = flowIndex.value
+    if (current === null) return
+    const nextIndex = current + 1
+    if (nextIndex < flowSteps.value.length) {
+      flowIndex.value = nextIndex
+      if (nextIndex >= flowSteps.value.length - 1) {
+        flowPlaying.value = false
+      } else {
+        scheduleStep()
+      }
+    } else {
+      flowPlaying.value = false
+    }
+  }, FLOW_STEP_MS)
+}
+
+function startFlow() {
+  if (!flowSteps.value.length) return
+  clearFlowTimer()
+  // 演示与类别筛选互斥：启动时回到「全部」
+  activeCategory.value = null
+  flowIndex.value = 0
+  flowPlaying.value = flowSteps.value.length > 1
+  if (flowSteps.value.length > 1) scheduleStep()
+}
+
+function stepFlow(delta: number) {
+  if (!flowSteps.value.length) return
+  clearFlowTimer()
+  flowPlaying.value = false
+  const current = flowIndex.value ?? (delta > 0 ? -1 : flowSteps.value.length)
+  const next = Math.min(flowSteps.value.length - 1, Math.max(0, current + delta))
+  flowIndex.value = next
+}
+
+function replayFlow() {
+  startFlow()
 }
 
 watch(
   () => props.architecture,
   () => {
+    stopFlow()
     activeCategory.value = null
   },
 )
+
+onBeforeUnmount(() => {
+  clearFlowTimer()
+})
 </script>
 
 <template>
@@ -70,35 +168,29 @@ watch(
     class="arch"
     :aria-label="projectTitle ? `${projectTitle} 架构图` : '系统架构'"
   >
-    <h2 class="section-title arch__title">系统分层</h2>
-    <p v-if="data.subtitle" class="arch__sub mono">{{ data.subtitle }}</p>
+    <div class="arch__head">
+      <div class="arch__head-text">
+        <h2 class="section-title arch__title">系统分层</h2>
+        <p v-if="data.subtitle" class="arch__sub mono">{{ data.subtitle }}</p>
+      </div>
+      <button
+        v-if="flow"
+        type="button"
+        class="arch__demo no-print"
+        :class="{ 'is-playing': flowPlaying }"
+        @click="startFlow"
+      >
+        {{ flow.buttonLabel }}
+      </button>
+    </div>
 
-    <div
-      v-if="legendItems.length"
-      class="arch__filter no-print"
-      role="group"
-      aria-label="按模块类别筛选"
-    >
-      <button
-        type="button"
-        class="arch__chip"
-        :class="{ 'arch__chip--active': activeCategory === null }"
-        :aria-pressed="activeCategory === null"
-        @click="selectCategory(null)"
-      >
-        全部
-      </button>
-      <button
-        v-for="item in legendItems"
-        :key="item.category"
-        type="button"
-        class="arch__chip"
-        :class="{ 'arch__chip--active': activeCategory === item.category }"
-        :aria-pressed="activeCategory === item.category"
-        @click="selectCategory(item.category)"
-      >
-        {{ item.label }}
-      </button>
+    <div v-if="legendItems.length" class="arch__filter no-print">
+      <SlidingPill
+        v-model="activeFilter"
+        :items="filterItems"
+        aria-label="按模块类别筛选"
+        size="sm"
+      />
     </div>
 
     <p class="sr-only" aria-live="polite">
@@ -122,12 +214,47 @@ watch(
             :class="{
               'arch__node--match': activeCategory !== null && node.category === activeCategory,
               'arch__node--dim': activeCategory !== null && node.category !== activeCategory,
+              'arch__node--flow-active': flowIndex !== null && node.label === flowActiveNode,
+              'arch__node--flow-done': flowIndex !== null && flowDoneNodes.has(node.label),
             }"
           >
             <span class="arch__node-name">{{ node.label }}</span>
             <span v-if="node.sublabel" class="arch__node-sub mono">{{ node.sublabel }}</span>
           </li>
         </ul>
+      </div>
+    </div>
+
+    <div
+      v-if="flowIndex !== null && currentStep"
+      class="arch__flow-bar no-print"
+      aria-live="polite"
+    >
+      <div class="arch__flow-info">
+        <span class="arch__flow-count mono">步骤 {{ flowCounter }}</span>
+        <p class="arch__flow-caption">{{ currentStep.caption }}</p>
+      </div>
+      <div class="arch__flow-controls">
+        <button
+          type="button"
+          class="arch__flow-btn"
+          :disabled="flowIndex === 0"
+          @click="stepFlow(-1)"
+        >
+          上一步
+        </button>
+        <button
+          type="button"
+          class="arch__flow-btn"
+          :disabled="flowIndex >= flowSteps.length - 1"
+          @click="stepFlow(1)"
+        >
+          下一步
+        </button>
+        <button type="button" class="arch__flow-btn arch__flow-btn--accent" @click="replayFlow">
+          重播
+        </button>
+        <button type="button" class="arch__flow-btn" @click="stopFlow">停止</button>
       </div>
     </div>
 
@@ -153,6 +280,20 @@ watch(
   margin-top: var(--space-10);
   padding-top: var(--space-8);
   border-top: 1px solid var(--color-border);
+  min-width: 0;
+}
+
+.arch__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.arch__head-text {
+  min-width: 0;
 }
 
 .arch__title {
@@ -162,43 +303,61 @@ watch(
 .arch__sub {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
-  margin-bottom: var(--space-4);
   overflow-wrap: break-word;
+}
+
+.arch__demo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 2rem;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.arch__demo:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-border);
+}
+
+.arch__demo:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.arch__demo.is-playing {
+  border-color: var(--color-accent);
 }
 
 .arch__filter {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   margin-bottom: var(--space-5);
 }
 
-.arch__chip {
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: var(--font-weight-medium);
-  line-height: 1.4;
-  color: var(--color-text-secondary);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  white-space: nowrap;
-  transition:
-    color var(--transition-fast),
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.arch__chip:hover {
-  border-color: var(--color-accent-border);
-  color: var(--color-accent);
-}
-
-.arch__chip--active {
-  background-color: var(--color-accent-subtle);
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  font-weight: var(--font-weight-semibold);
+.arch__filter :deep(.sliding-pill) {
+  max-width: 100%;
 }
 
 .arch__layers {
@@ -254,6 +413,8 @@ watch(
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
   gap: var(--space-2);
+  margin: 0;
+  padding: 0;
 }
 
 .arch__nodes--3 {
@@ -282,6 +443,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
   padding: var(--space-2) var(--space-3);
   background-color: var(--color-card);
   border: 1px solid var(--color-border-strong);
@@ -289,7 +451,8 @@ watch(
   transition:
     opacity var(--transition-fast),
     border-color var(--transition-fast),
-    background-color var(--transition-fast);
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .arch__node--match {
@@ -299,6 +462,30 @@ watch(
 
 .arch__node--dim {
   opacity: 0.32;
+}
+
+/* 演示：当前节点脉冲点亮，已走过节点保留高亮 */
+.arch__node--flow-active {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+  animation: archFlowPulse 1.15s ease-in-out infinite;
+}
+
+.arch__node--flow-done {
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
+  opacity: 0.9;
+}
+
+@keyframes archFlowPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--color-accent-subtle);
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px var(--color-accent-subtle);
+  }
 }
 
 .arch__node-name {
@@ -312,6 +499,98 @@ watch(
   font-size: 11px;
   color: var(--color-text-secondary);
   overflow-wrap: break-word;
+}
+
+/* 底部流程条 */
+.arch__flow-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-accent-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+
+.arch__flow-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.arch__flow-count {
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  color: var(--color-accent);
+}
+
+.arch__flow-caption {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.arch__flow-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.arch__flow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.875rem;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.arch__flow-btn:hover:not(:disabled) {
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+}
+
+.arch__flow-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.arch__flow-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.arch__flow-btn--accent {
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
 }
 
 .arch__notes {
@@ -387,15 +666,41 @@ watch(
   line-height: 1.55;
 }
 
+@media (max-width: 480px) {
+  .arch__head {
+    gap: var(--space-2);
+  }
+
+  .arch__demo {
+    height: 1.875rem;
+    padding: 0 10px;
+  }
+
+  .arch__flow-bar {
+    padding: var(--space-3);
+  }
+
+  .arch__flow-controls {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .arch__chip,
-  .arch__node {
+  .arch__demo,
+  .arch__node,
+  .arch__flow-btn {
     transition: none;
+  }
+
+  .arch__node--flow-active {
+    animation: none;
   }
 }
 
 @media print {
-  .arch__filter {
+  .arch__filter,
+  .arch__demo,
+  .arch__flow-bar {
     display: none !important;
   }
 
@@ -404,6 +709,14 @@ watch(
   .arch__note {
     background-color: #ffffff !important;
     border-color: #d4d4d4 !important;
+  }
+
+  .arch__node--flow-active,
+  .arch__node--flow-done {
+    background-color: #ffffff !important;
+    border-color: #999999 !important;
+    animation: none !important;
+    box-shadow: none !important;
   }
 
   .arch__note-title::before {

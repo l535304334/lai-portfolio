@@ -17,6 +17,7 @@ import type { Plugin } from 'vite'
 import type {
   ProjectSummary,
   ProjectContent,
+  ProjectChallenge,
   Retrospective,
   ProjectAbstractItem,
   ProjectGalleryItem,
@@ -206,6 +207,214 @@ function parseAbstract(data: Record<string, unknown>): ProjectAbstractItem[] | u
   return items.length > 0 ? items : undefined
 }
 
+/* ------------------------------------------------------------------ *
+ * 项目详情的「核心难点」拆解（V6）
+ * 仅负责把 Markdown 全文切成 introHtml / challenges / outroHtml，
+ * 不改变 html、gallery、abstract 等既有字段。
+ * ------------------------------------------------------------------ */
+
+interface ProjectMarkdownSection {
+  /** `## ` 标题文本；前置内容为 null */
+  heading: string | null
+  body: string
+}
+
+interface ProjectChallengeParts {
+  problem: string
+  solution: string
+  result: string
+}
+
+const CHALLENGE_FIELD_RE = /^\s*(?:[-*+]\s*)?\*\*\s*(问题|方案|结果)\s*\*\*\s*[：:]\s*(.*)$/
+
+/** 按行首 `## ` 切分 Markdown，忽略代码围栏内的行 */
+function splitProjectMarkdownSections(markdown: string): ProjectMarkdownSection[] {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n')
+  const sections: ProjectMarkdownSection[] = []
+  let heading: string | null = null
+  let buffer: string[] = []
+  let inFence = false
+  let openFenceChar = ''
+
+  const flush = () => {
+    const body = buffer.join('\n').trim()
+    buffer = []
+    if (heading === null && body === '') return
+    sections.push({ heading, body })
+  }
+
+  for (const line of lines) {
+    const fence = line.match(/^\s*(`{3,}|~{3,})/)
+    if (fence) {
+      const marker = fence[1] ?? ''
+      const currentFenceChar = marker[0] ?? ''
+      if (!inFence) {
+        inFence = true
+        openFenceChar = currentFenceChar
+      } else if (currentFenceChar === openFenceChar) {
+        inFence = false
+      }
+      buffer.push(line)
+      continue
+    }
+
+    if (!inFence) {
+      const h2 = line.match(/^##\s+(.+?)\s*$/)
+      if (h2) {
+        flush()
+        heading = h2[1] ?? ''
+        continue
+      }
+    }
+
+    buffer.push(line)
+  }
+  flush()
+  return sections
+}
+
+/** 去掉 `难点一：` / `难点 01、` 等前缀，保留真正的难点标题 */
+function stripChallengeHeadingPrefix(heading: string): string {
+  const stripped = heading
+    .replace(/^难点\s*(?:[一二三四五六七八九十百]+|\d+)?\s*(?:[：:、.．\-—·|｜]\s*)?/, '')
+    .trim()
+  return stripped || heading
+}
+
+/** 从难点正文中提取 `- **问题**：` / `- **方案**：` / `- **结果**：` 三段（支持跨行、表格） */
+function extractChallengeParts(body: string): ProjectChallengeParts {
+  const fieldMap: Record<string, keyof ProjectChallengeParts> = {
+    问题: 'problem',
+    方案: 'solution',
+    结果: 'result',
+  }
+  const buffers: Record<keyof ProjectChallengeParts, string[]> = {
+    problem: [],
+    solution: [],
+    result: [],
+  }
+  const prefix: string[] = []
+  let current: keyof ProjectChallengeParts | null = null
+
+  for (const line of body.replace(/\r\n/g, '\n').split('\n')) {
+    const match = line.match(CHALLENGE_FIELD_RE)
+    if (match) {
+      const label = match[1]
+      const field = label ? fieldMap[label] : undefined
+      if (field) {
+        current = field
+        const rest = (match[2] ?? '').trim()
+        if (rest) buffers[field].push(rest)
+        continue
+      }
+    }
+    if (current === null) {
+      prefix.push(line)
+    } else {
+      buffers[current].push(line)
+    }
+  }
+
+  const problemText = [prefix.join('\n').trim(), buffers.problem.join('\n').trim()]
+    .filter(Boolean)
+    .join('\n\n')
+
+  return {
+    problem: problemText,
+    solution: buffers.solution.join('\n').trim(),
+    result: buffers.result.join('\n').trim(),
+  }
+}
+
+/** 去掉 Markdown 标记与表格行，得到用于徽章兜底的纯文本 */
+function markdownToPlainText(markdown: string): string {
+  return markdown
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .filter((line) => !/^\s*\|/.test(line))
+    .filter((line) => !/^\s*([-*_]\s*){3,}$/.test(line))
+    .map((line) => line.replace(/^\s*(?:[-*+]|\d+\.)\s+/, ''))
+    .join(' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[*_`~>#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** 缺少 `challengeBadges` 时的兜底：result 纯文本首句截取（≤ 18 字） */
+function fallbackChallengeBadge(resultMarkdown: string, title: string): string {
+  const plain = markdownToPlainText(resultMarkdown)
+  const sentenceMatch = plain.match(/^[^。！？!?；;.]+[。！？!?；;.]?/)
+  const sentence = (sentenceMatch?.[0] ?? plain).replace(/[。！？!?；;.]+$/, '').trim()
+  const source = sentence || markdownToPlainText(title) || title
+  return Array.from(source).slice(0, 18).join('')
+}
+
+async function parseProjectChallenges(
+  markdown: string,
+  badges: string[] | undefined,
+): Promise<Pick<ProjectContent, 'introHtml' | 'outroHtml' | 'challenges'>> {
+  const sections = splitProjectMarkdownSections(markdown)
+  const introChunks: string[] = []
+  const outroChunks: string[] = []
+  const challengeSections: Array<{ heading: string; body: string }> = []
+  let seenChallenge = false
+
+  for (const section of sections) {
+    if (section.heading === null) {
+      if (section.body) introChunks.push(section.body)
+      continue
+    }
+
+    if (section.heading.startsWith('难点')) {
+      seenChallenge = true
+      challengeSections.push({ heading: section.heading, body: section.body })
+      continue
+    }
+
+    const chunk = `## ${section.heading}\n\n${section.body}`.trim()
+    if (seenChallenge) {
+      outroChunks.push(chunk)
+    } else {
+      introChunks.push(chunk)
+    }
+  }
+
+  const challenges: ProjectChallenge[] = await Promise.all(
+    challengeSections.map(async (section, index) => {
+      const parts = extractChallengeParts(section.body)
+      const [problemHtml, solutionHtml, resultHtml] = await Promise.all([
+        renderMarkdown(parts.problem),
+        renderMarkdown(parts.solution),
+        renderMarkdown(parts.result),
+      ])
+      const title = stripChallengeHeadingPrefix(section.heading)
+      const badge = badges?.[index]?.trim() || fallbackChallengeBadge(parts.result, title)
+
+      return {
+        id: `challenge-${index + 1}`,
+        number: String(index + 1).padStart(2, '0'),
+        title,
+        badge,
+        problemHtml,
+        solutionHtml,
+        resultHtml,
+      }
+    }),
+  )
+
+  const introMarkdown = introChunks.join('\n\n').trim()
+  const outroMarkdown = outroChunks.join('\n\n').trim()
+  const [introHtml, outroHtml] = await Promise.all([
+    introMarkdown ? renderMarkdown(introMarkdown) : Promise.resolve(''),
+    outroMarkdown ? renderMarkdown(outroMarkdown) : Promise.resolve(''),
+  ])
+
+  return { introHtml, outroHtml, challenges }
+}
+
 async function scanProjectDetails(root: string): Promise<ProjectContent[]> {
   const dir = path.resolve(root, CONTENT_BASE, 'projects')
   if (!fs.existsSync(dir)) return []
@@ -218,6 +427,10 @@ async function scanProjectDetails(root: string): Promise<ProjectContent[]> {
       const record = data as Record<string, unknown>
       const base = parseProjectSummaryFields(record, filePath)
       const html = await renderMarkdown(content)
+      const { introHtml, outroHtml, challenges } = await parseProjectChallenges(
+        content,
+        parseStringArray(record.challengeBadges),
+      )
 
       const detail: ProjectContent = {
         ...base,
@@ -229,6 +442,9 @@ async function scanProjectDetails(root: string): Promise<ProjectContent[]> {
         gallery: parseGallery(record.gallery),
         boundaries: parseStringArray(record.boundaries),
         html,
+        introHtml,
+        outroHtml,
+        challenges,
         decision: parseDecisionsFromFrontmatter(record, base.slug) ?? undefined,
         retrospective: parseRetrospective(record),
       }

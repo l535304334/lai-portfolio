@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Search } from 'lucide-vue-next'
 import { useCommandBar } from '@/composables/useCommandBar'
 import LogoMark from './LogoMark.vue'
+import SoundToggle from './SoundToggle.vue'
 import ThemeToggle from './ThemeToggle.vue'
 
 interface NavLink {
@@ -25,6 +27,90 @@ function isActive(link: NavLink): boolean {
   if (link.activePrefix) return route.path.startsWith(link.activePrefix)
   return route.path === link.to
 }
+
+/* ---- 共享细线激活指示器 ----
+ * 单条指示线在所有 nav__link 之间滑动：按当前激活链接的 offsetLeft / offsetWidth
+ * 定位，路由变化、字体加载与容器尺寸变化（ResizeObserver）时重新测量。
+ * 首次定位时关闭过渡，避免从 0 滑入造成首帧闪烁；之后才启用弹簧过渡。
+ */
+const linksRef = ref<HTMLElement | null>(null)
+const indicator = reactive({ left: 0, width: 0, visible: false })
+const indicatorReady = ref(false)
+
+let hasPositioned = false
+let resizeObserver: ResizeObserver | null = null
+let readyFrame = 0
+let mounted = false
+
+function measureIndicator() {
+  if (!mounted) return
+  const nav = linksRef.value
+  if (!nav) return
+  const active = nav.querySelector<HTMLElement>('.nav__link--active')
+  if (!active) {
+    indicator.visible = false
+    return
+  }
+
+  indicator.left = active.offsetLeft
+  indicator.width = active.offsetWidth
+  indicator.visible = true
+
+  if (!hasPositioned) {
+    hasPositioned = true
+    indicatorReady.value = false
+    if (readyFrame) cancelAnimationFrame(readyFrame)
+    readyFrame = requestAnimationFrame(() => {
+      readyFrame = requestAnimationFrame(() => {
+        readyFrame = 0
+        indicatorReady.value = true
+      })
+    })
+  }
+}
+
+async function syncIndicator() {
+  await nextTick()
+  measureIndicator()
+}
+
+function onWindowResize() {
+  measureIndicator()
+}
+
+watch(() => route.path, syncIndicator)
+
+onMounted(() => {
+  mounted = true
+  void syncIndicator()
+
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => measureIndicator())
+    if (linksRef.value) resizeObserver.observe(linksRef.value)
+    const inner = linksRef.value?.parentElement
+    if (inner) resizeObserver.observe(inner)
+  } else {
+    window.addEventListener('resize', onWindowResize)
+  }
+
+  // 字体加载完成后链接宽度会变化，需要重新对齐指示器
+  document.fonts?.ready
+    .then(() => measureIndicator())
+    .catch(() => {
+      /* 字体加载失败不影响布局 */
+    })
+})
+
+onUnmounted(() => {
+  mounted = false
+  if (readyFrame) {
+    cancelAnimationFrame(readyFrame)
+    readyFrame = 0
+  }
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  window.removeEventListener('resize', onWindowResize)
+})
 </script>
 
 <template>
@@ -36,7 +122,14 @@ function isActive(link: NavLink): boolean {
         <span class="nav__role">Java 后端 / 全栈</span>
       </RouterLink>
 
-      <nav class="nav__links" aria-label="主导航">
+      <nav ref="linksRef" class="nav__links" aria-label="主导航">
+        <span
+          class="nav__indicator"
+          :class="{ 'is-visible': indicator.visible, 'is-ready': indicatorReady }"
+          :style="{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }"
+          data-nav-indicator
+          aria-hidden="true"
+        ></span>
         <RouterLink
           v-for="link in links"
           :key="link.to"
@@ -57,6 +150,7 @@ function isActive(link: NavLink): boolean {
           <Search :size="14" :stroke-width="2" aria-hidden="true" />
           <span class="nav__search-label mono">Ctrl K</span>
         </button>
+        <SoundToggle />
         <ThemeToggle />
       </nav>
     </div>
@@ -88,6 +182,18 @@ function isActive(link: NavLink): boolean {
   min-width: 0;
 }
 
+/* Logo `L` hover 回弹：轻微旋转 + 放大，松手后弹簧回位 */
+.nav__brand :deep(.logo-mark) {
+  transform-origin: 50% 55%;
+  transition: transform 360ms var(--ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1));
+  will-change: transform;
+}
+
+.nav__brand:hover :deep(.logo-mark),
+.nav__brand:focus-visible :deep(.logo-mark) {
+  transform: rotate(-4deg) scale(1.05);
+}
+
 .nav__name {
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
@@ -104,9 +210,37 @@ function isActive(link: NavLink): boolean {
 }
 
 .nav__links {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
+  height: 100%;
+}
+
+/* 共享细线激活指示器 */
+.nav__indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(0);
+  will-change: transform, width;
+}
+
+.nav__indicator.is-ready {
+  transition:
+    transform var(--duration-spring, 420ms) var(--ease-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)),
+    width var(--duration-spring, 420ms) var(--ease-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--transition-fast) var(--ease-out);
+}
+
+.nav__indicator.is-visible {
+  opacity: 1;
 }
 
 .nav__link {
@@ -126,8 +260,13 @@ function isActive(link: NavLink): boolean {
 
 .nav__link--active {
   color: var(--color-accent);
-  background-color: var(--color-surface);
+  background-color: transparent;
   font-weight: var(--font-weight-semibold);
+}
+
+.nav__link--active:hover {
+  color: var(--color-accent-hover);
+  background-color: var(--color-accent-subtle);
 }
 
 .nav__search {
@@ -155,7 +294,8 @@ function isActive(link: NavLink): boolean {
   font-size: 11px;
 }
 
-@media (max-width: 640px) {
+/* 721–? 保证品牌区与 7 个控件在 768 视口内仍单行；≤720 收起角色与 Ctrl K 文案 */
+@media (max-width: 720px) {
   .nav__role,
   .nav__search-label {
     display: none;
@@ -168,6 +308,10 @@ function isActive(link: NavLink): boolean {
   .nav__inner {
     height: 3.5rem;
     gap: var(--space-2);
+  }
+
+  .nav__links {
+    gap: 2px;
   }
 
   .nav__link {
@@ -185,15 +329,25 @@ function isActive(link: NavLink): boolean {
     padding: 0;
     justify-content: center;
   }
+
+  /* 窄屏下压缩图标按钮间距，保证 375 单行零溢出 */
+  .nav__links :deep(.sound-toggle),
+  .nav__links :deep(.theme-toggle) {
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 400px) {
+  .nav__inner {
+    gap: 4px;
+  }
+
   .nav__brand {
     gap: 6px;
   }
 
   .nav__name {
-    font-size: var(--text-sm);
+    font-size: 13px;
   }
 
   .nav__links {
@@ -201,8 +355,41 @@ function isActive(link: NavLink): boolean {
   }
 
   .nav__link {
-    padding: 0 6px;
+    padding: 0 5px;
     font-size: 12.5px;
+  }
+
+  .nav__search {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav__brand {
+    gap: 4px;
+  }
+
+  .nav__name {
+    font-size: 12px;
+  }
+
+  .nav__link {
+    padding: 0 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav__indicator.is-ready {
+    transition: none;
+  }
+
+  .nav__brand :deep(.logo-mark) {
+    transition: none;
+  }
+
+  .nav__brand:hover :deep(.logo-mark),
+  .nav__brand:focus-visible :deep(.logo-mark) {
+    transform: none;
   }
 }
 </style>

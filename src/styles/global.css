@@ -181,6 +181,17 @@ img, svg {
   text-decoration: none;
 }
 
+/* v6：按压回弹（与 .btn 的 transform 过渡配合；reduced-motion 下关闭） */
+.btn:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+.btn--primary:active,
+.btn--secondary:active {
+  box-shadow: var(--shadow-sm);
+}
+
 /* ===== 工具类 ===== */
 .mono {
   font-family: var(--font-mono);
@@ -295,22 +306,90 @@ section[id] {
   text-decoration-color: var(--color-link-underline-hover);
 }
 
-/* ===== 主题过渡 ===== */
+/* ===== 滚动编排：v-reveal / v-tilt-frame（v6） ===== */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 480ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 480ms var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* 卡片倾斜：变量由 vTilt 写入根元素与内部 [data-tilt-frame] */
+[data-tilt-frame] {
+  transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg))
+    translate3d(var(--tilt-tx, 0px), var(--tilt-ty, 0px), 0);
+  transition: transform 180ms var(--ease-spring-soft);
+}
+
+/* ===== 主题过渡（useTheme 的 startViewTransition） ===== */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--duration-normal);
   animation-timing-function: var(--ease-in-out);
 }
 
-/* ===== 页面切换 ===== */
-.page-enter-active,
-.page-leave-active {
-  transition: opacity var(--duration-fast) var(--ease-in-out);
+/* ===== View Transitions：封面 drill-in / drill-back（v6） ===== */
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-.page-enter-from,
-.page-leave-to {
-  opacity: 0;
+@keyframes vt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 进入详情：共享封面元素 420ms 弹簧；其余快照跟随；根交叉淡入淡出 260ms */
+html[data-vt-type='drill-in']::view-transition-group(*) {
+  animation-duration: var(--duration-spring);
+  animation-timing-function: var(--ease-spring);
+}
+
+html[data-vt-type='drill-in']::view-transition-old(*),
+html[data-vt-type='drill-in']::view-transition-new(*) {
+  animation-duration: var(--duration-spring);
+  animation-timing-function: var(--ease-spring-soft);
+}
+
+/* 返回列表：320ms 更克制的弹簧 */
+html[data-vt-type='drill-back']::view-transition-group(*) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-spring-soft);
+}
+
+html[data-vt-type='drill-back']::view-transition-old(*),
+html[data-vt-type='drill-back']::view-transition-new(*) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-spring-soft);
+}
+
+/* 根快照始终用 260ms 交叉淡入淡出，不随共享元素弹簧拖长 */
+html[data-vt-type]::view-transition-old(root) {
+  animation-name: vt-fade-out;
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-in-out);
+  animation-fill-mode: both;
+}
+
+html[data-vt-type]::view-transition-new(root) {
+  animation-name: vt-fade-in;
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-in-out);
+  animation-fill-mode: both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -324,6 +403,24 @@ section[id] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .btn:active {
+    transform: none;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  [data-tilt-frame] {
+    transform: none !important;
+    transition: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
   }
 }
 
@@ -357,6 +454,10 @@ section[id] {
     --color-accent-border: #d1d5db;
     --color-accent-contrast: #ffffff;
 
+    --color-danger: #9a3f2f;
+    --color-danger-bg: #f3f4f6;
+    --color-danger-border: #d1d5db;
+
     --color-link: #111111;
     --color-link-underline: #d1d5db;
     --color-link-underline-hover: #111111;
@@ -377,6 +478,9 @@ section[id] {
   footer,
   .skip-link,
   .back-to-top,
+  .sound-toggle,
+  .theme-toggle,
+  .sliding-pill,
   .no-print {
     display: none !important;
   }
@@ -400,5 +504,35 @@ section[id] {
   a {
     color: #111111 !important;
     text-decoration: none !important;
+  }
+
+  /* 打印兜底：reveal/tilt/筛选弱化全部还原为静态终态，避免隐形字或倾斜版面 */
+  [data-reveal],
+  .is-dimmed,
+  .lens-faded {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  [data-tilt-frame] {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* 难点卡片打印时全部展开（ChallengeAccordion 的 0fr → 1fr 网格） */
+  .challenge-card__body {
+    grid-template-rows: 1fr !important;
+  }
+
+  .challenge-card__toggle > svg,
+  .challenge-card__icon {
+    display: none !important;
+  }
+
+  /* 简历高亮在纸面保持透明底 + 纯黑字 */
+  mark {
+    background: transparent !important;
+    color: #111111 !important;
   }
 }

@@ -1,5 +1,30 @@
 # Changelog
 
+## [6.0.0] - 2026-12-27
+
+### 「可触摸的工程工作台」全面升级
+
+- **设计系统**：在 Warm Stone × Charcoal Ink × Deep Forest Pine 暖石出版物色系上重构全站；弹簧缓动、暖象牙指针高光、设备画框轻视差、物理按压；明确禁用蓝紫渐变、玻璃拟态与粒子背景。
+- **首屏微演练台** `EngineeringWorkbench`：并发锁序（无序加锁死锁 vs 先订单后司机 + `SKIP LOCKED`）、7 维 LinUCB 调参（`7.1% → 8.9%`，混合反馈 `≈10.0% / +1.1 pp`）、BusAgent 3 秒熔断（`MODEL → FALLBACK`）；支持 `?demo=lock|linucb|fallback` 直达。
+- **非对称 Bento 画廊**：江南出行实习通栏卡 + 4 项目；方向筛选（全部 / Java 后端 / 全栈·小程序 / 跨端·离线）；真实指标滚动计数 `72` 万次、`240+` 项、`20` 页面、`26` 云函数、`5,909` 题。
+- **技术栈 × 项目 X-Ray 聚光灯**：12 项技术、4 组证据映射；点选点亮关联项目并浮现深松绿证据微标；`Esc` / 点击空白退出；`MySQL 8` 命中 2 项。
+- **共享元素转场**：项目封面从画廊原地放大进入详情、返回缩回；`drill-in` / `drill-back` 方向；不支持 View Transitions 或 reduced-motion 时优雅降级。
+- **项目案卷升级**：≥1080px 左侧 210px sticky rail（指标、三节目录、阅读进度、展开开关）；`ChallengeAccordion` 难点手风琴（首项默认展开、全部展开/仅看结论、打印全展开）；`ArchitectureDiagram` 650ms/节点数据流脉冲 + 步骤解说；`ProjectCover` 统一封面与图库灯箱（`←/→`、`1/N`、`FIG. 0X`、焦点还原）；修复放大角标遮挡图表 X 轴刻度。
+- **简历「面试官视角透视器」**：`完整视图 / Java 后端 / 全栈 · AI` 三态；关键词高亮、非相关经历淡化；`?lens=` 深链；深色主题 A4 打印强制白底黑字、不透明还原。
+- **开源与关于**：`/ai-engineering` 新增 8 模式 Agent 工作流状态机（`PLAN→RESEARCH→DRAFT→REVIEW→REVISE→FORMAT→AUDIT→FREEZE`）与 BusAgent vs 两地 Love 9 云函数治理矩阵；`/about` 新增 `git log --graph` 风格工程演进时间轴、3 条工程信条与联系卡。
+- **404 交互式诊断终端**：`curl -i` 响应、读取真实请求路径、关键词匹配推荐（`java/bus/car` → 江南出行；`ai/agent/skill` → 开源；`cv/pdf` → 简历）；修正未知项目 slug 跳转丢失真实路径的问题。
+- **全站外壳**：`NavBar` 共享细线指示器 + `SoundToggle`（默认静音，`localStorage('site-sound')`）；`CommandBar` 升级为 4 组 15 动作 Action Palette（页面 / 项目 / 现场演练 / 快捷操作），搜索“自适应”仍精确 1 个项目结果；`BackToTop` 环形阅读进度；`Footer` 增加 Colophon。
+- **4 篇项目 Markdown 逐句润色**：副标题与导语更锐利；江南出行与两地 Love 新增 `/2` 难点及 `challengeBadges`。
+- **门禁与文档**：新增 `release-gate-v6.mjs`（9 节、683 条断言、截图矩阵 + A4 打印 PDF），`npm test` 与 `package.json` 升至 `6.0.0`；新增 `docs/V6_CONTRACT.md`；重写 `README.md`、`ARCHITECTURE.md`、`docs/design-system.md`，同步 `docs/development.md` / `content-model.md` / `deployment.md` / `maintenance.md`。
+- **修复与兼容**：移除 `CommandBar` 与 `ProjectCover` 残留 `backdrop-filter`；Bento 筛选后不再产生隐式网格轨道；`useSound` 导出对齐；全站内容解析与类型 strict 0 错误；运行时依赖仍为 3 项。
+
+### 验证
+
+- `npm run typecheck`：0 error；`npm run build`：成功；`npm test`（含构建）：**683 passed / 0 failed**（证据见 `test-results/v6/report.md`）。门禁覆盖 X-Ray 重置/空白退出与 View Transition 的 `startViewTransition` 调用、临时 `view-transition-name` 清理、drill-back 滚动落点与卡片命名；并对 4 张首页全页截图做 v-reveal 揭示断言与像素级空白带检测（连续底色带 <300px）。
+- 截图矩阵 10+ 张与深色 A4 打印 PDF 生成；375/768/1280 无横向溢出；reduced-motion 下数字直接终值；运行时依赖 3 项。
+
+---
+
 ## [5.1.0] - 2026-12-27
 
 ### 去 AI 味儿重构（极简单列纸面风格）

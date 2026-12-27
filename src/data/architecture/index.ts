@@ -45,7 +45,22 @@ export interface ArchDiagramData {
   subtitle?: string
   layers: ArchLayer[]
   legend: ArchLegendItem[]
+  /** 架构演示：按顺序点亮节点，node 必须与节点 label 精确匹配 */
+  dataFlow: ArchFlow
   sideNotes?: ArchSideNote[]
+}
+
+export interface ArchFlowStep {
+  /** 与 `ArchNode.label` 精确一致的节点名 */
+  node: string
+  /** 该步骤的说明文案 */
+  caption: string
+}
+
+export interface ArchFlow {
+  /** 演示按钮文案，如 `▶ 演示抢单链路` */
+  buttonLabel: string
+  steps: ArchFlowStep[]
 }
 
 export const architectureDiagrams: Record<string, ArchDiagramData> = {
@@ -53,6 +68,31 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
     slug: 'adaptive-quiz-system',
     title: '自适应刷题系统 — 模块化单体与离线审计架构',
     subtitle: 'Spring Boot 3.5 · Java 17 · Vue 3.5 · MySQL 8.0 · Python 3.13',
+    dataFlow: {
+      buttonLabel: '▶ 演示作答事务',
+      steps: [
+        {
+          node: '三模式练习',
+          caption: '学习者在 SMART / SPECIAL / WRONG 三模式中选择练习，发起取题请求。',
+        },
+        {
+          node: 'auth',
+          caption: 'auth 校验会话、CSRF 与角色守卫，确认请求来自当前学习者。',
+        },
+        {
+          node: 'practice',
+          caption: 'practice 在单个 InnoDB 事务内落库作答、更新进度并写入幂等记录。',
+        },
+        {
+          node: 'recommendation',
+          caption: 'recommendation 在 Java 进程内用 Cholesky 分解更新 7 维 LinUCB 矩阵。',
+        },
+        {
+          node: 'linucb_model_states',
+          caption: '模型矩阵 A / b 与版本号随事务一起提交，作答与模型状态不留中间态。',
+        },
+      ],
+    },
     layers: [
       {
         id: 'frontend',
@@ -144,6 +184,27 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
     slug: 'interactive-quiz-system',
     title: '通用离线刷题系统 — 双端同核与安全沙箱架构',
     subtitle: 'Single Offline HTML Core · WinForms/WebView2 · Android WebView · node:sqlite',
+    dataFlow: {
+      buttonLabel: '▶ 演示安全导入',
+      steps: [
+        {
+          node: '六格式解析引擎',
+          caption: 'JSON / CSV / XLSX / DOCX / 单栏文本 PDF / 纯文本题库进入统一解析入口，全程不发起外网请求。',
+        },
+        {
+          node: '安全沙箱边界',
+          caption: '路径白名单与体积上限（单文件 ≤2 MB、总解压 ≤8 MB）拦截 ZIP Slip 与压缩炸弹，拒绝 XXE、宏与外链，解析改为线性以防正则回溯。',
+        },
+        {
+          node: 'IndexedDB 存储',
+          caption: '通过校验的题目分段写入 IndexedDB，核心状态与授权信息物理隔离，万题数据约 0.2 秒冷加载。',
+        },
+        {
+          node: 'Windows 11 宿主',
+          caption: 'WinForms + WebView2 薄宿主只提供本地文件通道与系统密钥校验，默认阻断外网并关闭高危桥接。',
+        },
+      ],
+    },
     layers: [
       {
         id: 'core',
@@ -221,6 +282,31 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
     slug: 'jiangnan-travel',
     title: '江南出行智慧服务平台 — 三端全栈与班线 Agent 架构',
     subtitle: 'Spring Boot · Spring Security · MyBatis-Plus · MySQL 8 · Redis · Vue 3 · DeepSeek',
+    dataFlow: {
+      buttonLabel: '▶ 演示抢单链路',
+      steps: [
+        {
+          node: '乘客端',
+          caption: '乘客选择网约车或城际班线，带着当前角色会话发起下单 / 预订请求。',
+        },
+        {
+          node: '多角色会话隔离',
+          caption: '网关按 X-Jiangnan-Role 与 HttpOnly Cookie 识别角色，并校验请求来源与订单归属。',
+        },
+        {
+          node: '网约车调度',
+          caption: '调度事务先锁订单再锁司机，SKIP LOCKED 跳过已被占用的行，避免循环等待。',
+        },
+        {
+          node: 'MySQL 8.0',
+          caption: '订单、司机状态与班线余票在同一事务内原子提交，余票不足即回滚。',
+        },
+        {
+          node: 'WebSocket 通道',
+          caption: '推送延迟到事务提交后，并按订阅校验订单归属，只通知对应角色。',
+        },
+      ],
+    },
     layers: [
       {
         id: 'client',
@@ -301,6 +387,31 @@ export const architectureDiagrams: Record<string, ArchDiagramData> = {
     slug: 'love-letter',
     title: '两地 Love 微信小程序 — Serverless 分层架构',
     subtitle: 'Taro 4.2 · React 18 · TypeScript strict · Zustand · CloudBase · DeepSeek',
+    dataFlow: {
+      buttonLabel: '▶ 演示 AI 防护',
+      steps: [
+        {
+          node: '页面层',
+          caption: '书信润色、诗歌生成等入口只收集必要字段，不在页面里直接拼装云函数调用。',
+        },
+        {
+          node: 'Service 单点收敛',
+          caption: 'Page → Zustand Store → Service → CloudBase，所有请求经 Service 层统一发出。',
+        },
+        {
+          node: '共享模块',
+          caption: 'common/rateLimit.js 执行滑动窗口限流，common/deepseek.js 提供字段白名单与三层 Prompt 分隔。',
+        },
+        {
+          node: 'AI 云函数 × 9',
+          caption: '9 个 AI 云函数在入口补上 msgSecCheck 审核，由服务端推导 OpenID，密钥只读云端环境变量。',
+        },
+        {
+          node: 'DeepSeek / 和风天气',
+          caption: '只有通过护栏的请求才会调用 DeepSeek / 和风天气，密钥不进入小程序包。',
+        },
+      ],
+    },
     layers: [
       {
         id: 'client',

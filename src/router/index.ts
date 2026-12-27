@@ -92,6 +92,14 @@ const router = createRouter({
   routes,
   scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
+    // drill-back 期间由 useViewTransition 在快照前把原卡片滚回视口，
+    // 这里跳过路由默认滚动，避免把刚定位好的卡片又拉回页面顶部。
+    if (
+      typeof document !== 'undefined' &&
+      document.documentElement.dataset.vtType === 'drill-back'
+    ) {
+      return false
+    }
     if (to.hash) return { el: to.hash, behavior: 'smooth' }
     return { top: 0 }
   },

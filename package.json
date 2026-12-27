@@ -1,15 +1,15 @@
 {
   "name": "lai-portfolio",
-  "version": "5.1.0",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
-  "description": "赖睿轩 — 极简单列个人网站（2027 届春招 · Java 后端 / 全栈 / 离线应用）",
+  "description": "赖睿轩 — 可触摸的工程工作台（2027 届春招 · Java 后端 / 全栈 / 离线应用）",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "preview": "vite preview",
-    "test": "node release-gate-v5.mjs",
+    "test": "node release-gate-v6.mjs",
     "og": "node generate-og-image.mjs"
   },
   "dependencies": {

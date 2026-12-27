@@ -1,27 +1,50 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import type { Component } from 'vue'
 import { useRouter } from 'vue-router'
+import type { RouteLocationRaw } from 'vue-router'
+import {
+  Briefcase,
+  Code2,
+  Copy,
+  FileText,
+  FolderKanban,
+  Heart,
+  Home,
+  LineChart,
+  Lock,
+  MonitorSmartphone,
+  Search,
+  SlidersHorizontal,
+  SunMoon,
+  Timer,
+  UserRound,
+  Volume2,
+  VolumeX,
+} from 'lucide-vue-next'
 import { useCommandBar } from '@/composables/useCommandBar'
+import { useSound } from '@/composables/useSound'
 import { useTheme } from '@/composables/useTheme'
 
-type CommandGroupName = '页面导航' | '项目案例' | '快捷操作'
+type CommandGroupName = '页面导航' | '项目案例' | '现场演练' | '快捷操作'
+type DemoKind = 'lock' | 'linucb' | 'fallback'
 
 interface CommandItem {
   id: string
   group: CommandGroupName
   label: string
   hint: string
+  icon: Component
   action: () => void | Promise<void>
 }
 
-interface CommandGroup {
-  name: CommandGroupName
-  items: Array<CommandItem & { flatIndex: number }>
-}
+const GROUP_ORDER: CommandGroupName[] = ['页面导航', '项目案例', '现场演练', '快捷操作']
+const EMAIL = '535304334@qq.com'
 
 const router = useRouter()
 const { isOpen, close: closeBar, toggle: toggleBar } = useCommandBar()
 const { resolved, setMode } = useTheme()
+const { soundEnabled, toggleSound, playSound } = useSound()
 
 const query = ref('')
 const selectedIndex = ref(0)
@@ -35,35 +58,56 @@ let previousBodyOverflow = ''
 let restoreFocusOnClose = true
 let copyTimer: number | null = null
 
-const GROUP_ORDER: CommandGroupName[] = ['页面导航', '项目案例', '快捷操作']
-
-function clearCopyTimer() {
-  if (copyTimer !== null) {
-    window.clearTimeout(copyTimer)
-    copyTimer = null
-  }
-}
+/* ---------- 动作行为 ---------- */
 
 function dismiss(restoreFocus = true) {
   restoreFocusOnClose = restoreFocus
   closeBar()
 }
 
-function navigate(path: string) {
-  router.push(path)
+function navigateTo(to: RouteLocationRaw) {
+  playSound('tick')
+  void router.push(to)
   dismiss(false)
 }
 
-function toggleTheme() {
+/**
+ * 现场演练：先跳到 `/?demo=<kind>`（首页据此自动打开对应演练），
+ * 路由就绪后再广播 `workbench:demo` 事件，保证已挂载的演练台能收到。
+ */
+async function launchDemo(demo: DemoKind) {
+  playSound('tick')
+  dismiss(false)
+  try {
+    await router.push({ path: '/', query: { demo } })
+  } catch {
+    // 路由失败时仍派发事件，让已挂载的首页演练台接管
+  }
+  await nextTick()
+  window.dispatchEvent(new CustomEvent('workbench:demo', { detail: demo }))
+}
+
+function toggleThemeFromBar() {
+  playSound('tick')
   setMode(resolved.value === 'dark' ? 'light' : 'dark')
   dismiss(true)
 }
 
+function toggleSoundFromBar() {
+  toggleSound()
+  if (soundEnabled.value) playSound('confirm')
+  dismiss(true)
+}
+
 async function copyEmail() {
-  clearCopyTimer()
+  if (copyTimer !== null) {
+    window.clearTimeout(copyTimer)
+    copyTimer = null
+  }
   try {
-    await navigator.clipboard.writeText('535304334@qq.com')
+    await navigator.clipboard.writeText(EMAIL)
     copied.value = true
+    playSound('copy')
     copyTimer = window.setTimeout(() => {
       copied.value = false
       copyTimer = null
@@ -74,75 +118,139 @@ async function copyEmail() {
   }
 }
 
+/* ---------- 命令清单（四组，严格按契约） ---------- */
+
 const commands = computed<CommandItem[]>(() => [
-  { id: 'nav-home', group: '页面导航', label: '首页', hint: '/', action: () => navigate('/') },
+  // 页面导航
+  {
+    id: 'nav-home',
+    group: '页面导航',
+    label: '首页',
+    hint: '/',
+    icon: Home,
+    action: () => navigateTo('/'),
+  },
   {
     id: 'nav-ai',
     group: '页面导航',
     label: '开源与 Agent Skills',
     hint: '/ai-engineering',
-    action: () => navigate('/ai-engineering'),
+    icon: Code2,
+    action: () => navigateTo('/ai-engineering'),
   },
-  { id: 'nav-resume', group: '页面导航', label: '简历', hint: '/resume', action: () => navigate('/resume') },
-  { id: 'nav-about', group: '页面导航', label: '关于', hint: '/about', action: () => navigate('/about') },
-
+  {
+    id: 'nav-resume',
+    group: '页面导航',
+    label: '在线简历',
+    hint: '/resume',
+    icon: FileText,
+    action: () => navigateTo('/resume'),
+  },
+  {
+    id: 'nav-about',
+    group: '页面导航',
+    label: '关于',
+    hint: '/about',
+    icon: UserRound,
+    action: () => navigateTo('/about'),
+  },
+  // 项目案例
   {
     id: 'proj-jiangnan',
     group: '项目案例',
     label: '江南出行智慧服务平台',
     hint: '/projects/jiangnan-travel',
-    action: () => navigate('/projects/jiangnan-travel'),
+    icon: FolderKanban,
+    action: () => navigateTo('/projects/jiangnan-travel'),
   },
   {
     id: 'proj-adaptive',
     group: '项目案例',
     label: '自适应刷题系统',
     hint: '/projects/adaptive-quiz-system',
-    action: () => navigate('/projects/adaptive-quiz-system'),
+    icon: LineChart,
+    action: () => navigateTo('/projects/adaptive-quiz-system'),
   },
   {
     id: 'proj-love',
     group: '项目案例',
     label: '两地 Love 微信小程序',
     hint: '/projects/love-letter',
-    action: () => navigate('/projects/love-letter'),
+    icon: Heart,
+    action: () => navigateTo('/projects/love-letter'),
   },
   {
     id: 'proj-interactive',
     group: '项目案例',
     label: '通用离线刷题系统',
     hint: '/projects/interactive-quiz-system',
-    action: () => navigate('/projects/interactive-quiz-system'),
+    icon: MonitorSmartphone,
+    action: () => navigateTo('/projects/interactive-quiz-system'),
   },
-
+  // 现场演练
+  {
+    id: 'demo-lock',
+    group: '现场演练',
+    label: '演练并发锁序',
+    hint: '/?demo=lock',
+    icon: Lock,
+    action: () => launchDemo('lock'),
+  },
+  {
+    id: 'demo-linucb',
+    group: '现场演练',
+    label: '演练 LinUCB 调参',
+    hint: '/?demo=linucb',
+    icon: SlidersHorizontal,
+    action: () => launchDemo('linucb'),
+  },
+  {
+    id: 'demo-fallback',
+    group: '现场演练',
+    label: '演练 AI 熔断降级',
+    hint: '/?demo=fallback',
+    icon: Timer,
+    action: () => launchDemo('fallback'),
+  },
+  // 快捷操作
   {
     id: 'act-theme',
     group: '快捷操作',
     label: '切换浅色 / 深色模式',
     hint: resolved.value === 'dark' ? '当前：深色' : '当前：浅色',
-    action: toggleTheme,
+    icon: SunMoon,
+    action: toggleThemeFromBar,
+  },
+  {
+    id: 'act-sound',
+    group: '快捷操作',
+    label: soundEnabled.value ? '关闭微触感音效' : '开启微触感音效',
+    hint: soundEnabled.value ? '当前：开启' : '当前：静音',
+    icon: soundEnabled.value ? Volume2 : VolumeX,
+    action: toggleSoundFromBar,
+  },
+  {
+    id: 'act-resume-lens',
+    group: '快捷操作',
+    label: '切换简历为 Java 后端聚焦',
+    hint: '/resume?lens=backend',
+    icon: Briefcase,
+    action: () => navigateTo({ path: '/resume', query: { lens: 'backend' } }),
   },
   {
     id: 'act-email',
     group: '快捷操作',
     label: '复制邮箱',
-    hint: '535304334@qq.com',
+    hint: EMAIL,
+    icon: Copy,
     action: copyEmail,
-  },
-  {
-    id: 'act-github',
-    group: '快捷操作',
-    label: 'GitHub',
-    hint: 'github.com/l535304334',
-    action: () => {
-      window.open('https://github.com/l535304334', '_blank', 'noopener,noreferrer')
-      dismiss(true)
-    },
   },
 ])
 
+/* ---------- 搜索、分组与键盘选择 ---------- */
+
 const filteredCommands = computed(() => {
-  const q = query.value.toLowerCase().trim()
+  const q = query.value.trim().toLowerCase()
   if (!q) return commands.value
   return commands.value.filter(
     (c) =>
@@ -152,120 +260,106 @@ const filteredCommands = computed(() => {
   )
 })
 
-const groupedCommands = computed<CommandGroup[]>(() => {
-  let cursor = 0
-  return GROUP_ORDER.map((name) => {
-    const items = filteredCommands.value
-      .filter((c) => c.group === name)
-      .map((item) => ({ ...item, flatIndex: cursor++ }))
-    return { name, items }
-  }).filter((g) => g.items.length > 0)
-})
-
-const flatVisibleCommands = computed(() => groupedCommands.value.flatMap((g) => g.items))
-
-const activeItemId = computed(() => flatVisibleCommands.value[selectedIndex.value]?.id)
-
-function scrollActiveIntoView() {
-  nextTick(() => {
-    const active = listRef.value?.querySelector<HTMLElement>(`[data-cmd-index="${selectedIndex.value}"]`)
-    active?.scrollIntoView({ block: 'nearest' })
-  })
+interface GroupedCommand extends CommandItem {
+  flatIndex: number
 }
 
-watch(isOpen, (open) => {
-  if (open) {
-    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    previousBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    restoreFocusOnClose = true
-    query.value = ''
-    selectedIndex.value = 0
-    copied.value = false
-    nextTick(() => inputRef.value?.focus())
-  } else {
-    clearCopyTimer()
-    copied.value = false
-    document.body.style.overflow = previousBodyOverflow
-    const target = previousFocus
-    previousFocus = null
-    if (restoreFocusOnClose && target && target.isConnected) {
-      nextTick(() => target.focus())
-    }
-    restoreFocusOnClose = true
+const groupedCommands = computed(() => {
+  const groups: { name: CommandGroupName; items: GroupedCommand[] }[] = []
+  let cursor = 0
+  for (const name of GROUP_ORDER) {
+    const items = filteredCommands.value
+      .filter((c) => c.group === name)
+      .map((c) => ({ ...c, flatIndex: cursor++ }))
+    if (items.length) groups.push({ name, items })
   }
+  return groups
 })
 
-watch(query, () => {
-  selectedIndex.value = 0
-})
+const flatVisibleCommands = computed<GroupedCommand[]>(() =>
+  groupedCommands.value.flatMap((g) => g.items),
+)
 
-watch(selectedIndex, () => {
-  if (isOpen.value) scrollActiveIntoView()
-})
+const activeItemId = computed(() => flatVisibleCommands.value[selectedIndex.value]?.id ?? '')
+
+function scrollActiveIntoView() {
+  const el = listRef.value?.querySelector<HTMLElement>(
+    `[data-cmd-index="${selectedIndex.value}"]`,
+  )
+  el?.scrollIntoView({ block: 'nearest' })
+}
+
+function onKeyDown(e: KeyboardEvent) {
+  // 中文输入法组词中的按键不要触发列表操作
+  if (e.isComposing || e.keyCode === 229) return
+
+  const max = flatVisibleCommands.value.length - 1
+
+  switch (e.key) {
+    case 'ArrowDown':
+      e.preventDefault()
+      if (max >= 0) selectedIndex.value = selectedIndex.value >= max ? 0 : selectedIndex.value + 1
+      break
+    case 'ArrowUp':
+      e.preventDefault()
+      if (max >= 0) selectedIndex.value = selectedIndex.value <= 0 ? max : selectedIndex.value - 1
+      break
+    case 'Home':
+      e.preventDefault()
+      selectedIndex.value = 0
+      break
+    case 'End':
+      e.preventDefault()
+      if (max >= 0) selectedIndex.value = max
+      break
+    case 'Enter': {
+      e.preventDefault()
+      const item = flatVisibleCommands.value[selectedIndex.value]
+      if (item) void item.action()
+      break
+    }
+    case 'Escape':
+      e.preventDefault()
+      dismiss(true)
+      break
+  }
+}
+
+/* ---------- 打开 / 关闭、焦点与滚动锁定 ---------- */
+
+function getFocusableElements(): HTMLElement[] {
+  if (!dialogRef.value) return []
+  return Array.from(
+    dialogRef.value.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((el) => el.offsetParent !== null || el === document.activeElement)
+}
 
 function onDialogKeyDown(e: KeyboardEvent) {
-  if (e.key !== 'Tab' || !dialogRef.value) return
-  const focusable = Array.from(
-    dialogRef.value.querySelectorAll<HTMLElement>(
-      'input:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-    ),
-  ).filter((el) => el.offsetParent !== null)
-  if (focusable.length === 0) return
-  const first = focusable[0]!
-  const last = focusable[focusable.length - 1]!
-  const active = document.activeElement as HTMLElement | null
+  if (e.key !== 'Tab') return
+  const focusables = getFocusableElements()
+  if (!focusables.length) return
+
+  const first = focusables[0]!
+  const last = focusables[focusables.length - 1]!
+  const active = document.activeElement
+
   if (e.shiftKey) {
-    if (!active || active === first || !dialogRef.value.contains(active)) {
+    if (active === first || !dialogRef.value?.contains(active)) {
       e.preventDefault()
       last.focus()
     }
-  } else if (!active || active === last || !dialogRef.value.contains(active)) {
+  } else if (active === last || !dialogRef.value?.contains(active)) {
     e.preventDefault()
     first.focus()
   }
 }
 
-function onKeyDown(e: KeyboardEvent) {
-  // 拦截中文/日文等 IME 组合态按键，避免回车误触发跳转
-  if (e.isComposing || e.keyCode === 229) return
-
-  const total = flatVisibleCommands.value.length
-  if (e.key === 'ArrowDown') {
-    e.preventDefault()
-    if (total > 0) {
-      selectedIndex.value = (selectedIndex.value + 1) % total
-    }
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault()
-    if (total > 0) {
-      selectedIndex.value = (selectedIndex.value - 1 + total) % total
-    }
-  } else if (e.key === 'Home') {
-    e.preventDefault()
-    if (total > 0) selectedIndex.value = 0
-  } else if (e.key === 'End') {
-    e.preventDefault()
-    if (total > 0) selectedIndex.value = total - 1
-  } else if (e.key === 'Enter') {
-    e.preventDefault()
-    const item = flatVisibleCommands.value[selectedIndex.value]
-    if (item) item.action()
-  } else if (e.key === 'Escape') {
-    e.preventDefault()
-    dismiss(true)
-  }
-}
-
 function onGlobalKeyDown(e: KeyboardEvent) {
-  if (e.isComposing || e.keyCode === 229) return
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
-    if (isOpen.value) {
-      dismiss(true)
-    } else {
-      toggleBar()
-    }
+    toggleBar()
     return
   }
   if (e.key === 'Escape' && isOpen.value) {
@@ -274,13 +368,52 @@ function onGlobalKeyDown(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onGlobalKeyDown))
-onUnmounted(() => {
-  clearCopyTimer()
-  if (isOpen.value) {
+watch(isOpen, (open) => {
+  if (open) {
+    previousFocus = document.activeElement as HTMLElement | null
+    previousBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    query.value = ''
+    selectedIndex.value = 0
+    copied.value = false
+    nextTick(() => {
+      inputRef.value?.focus()
+      inputRef.value?.select()
+    })
+  } else {
+    const shouldRestoreFocus = restoreFocusOnClose
+    restoreFocusOnClose = true
     document.body.style.overflow = previousBodyOverflow
+    if (copyTimer !== null) {
+      window.clearTimeout(copyTimer)
+      copyTimer = null
+    }
+    copied.value = false
+    const target = previousFocus
+    previousFocus = null
+    if (shouldRestoreFocus && target?.isConnected) target.focus()
   }
+})
+
+watch(query, () => {
+  selectedIndex.value = 0
+})
+
+watch(selectedIndex, () => {
+  scrollActiveIntoView()
+})
+
+onMounted(() => {
+  window.addEventListener('keydown', onGlobalKeyDown)
+})
+
+onUnmounted(() => {
   window.removeEventListener('keydown', onGlobalKeyDown)
+  if (copyTimer !== null) {
+    window.clearTimeout(copyTimer)
+    copyTimer = null
+  }
+  if (isOpen.value) document.body.style.overflow = previousBodyOverflow
 })
 </script>
 
@@ -292,27 +425,44 @@ onUnmounted(() => {
         class="cmdbar"
         role="dialog"
         aria-modal="true"
-        aria-label="快捷跳转与操作"
+        aria-label="Action Palette · 快捷跳转与操作"
         @keydown="onDialogKeyDown"
       >
+        <div class="cmdbar__head">
+          <span class="cmdbar__eyebrow mono">Action Palette</span>
+          <span class="cmdbar__count mono" aria-live="polite">
+            {{ flatVisibleCommands.length }} / {{ commands.length }} 动作
+          </span>
+        </div>
+
         <div class="cmdbar__input-wrap">
+          <Search class="cmdbar__search" :size="15" :stroke-width="1.9" aria-hidden="true" />
           <input
             ref="inputRef"
             v-model="query"
             type="text"
             class="cmdbar__input"
-            placeholder="搜索页面、项目或快捷操作..."
+            placeholder="搜索页面、项目、演练或操作..."
             aria-label="搜索命令"
             role="combobox"
             aria-expanded="true"
+            aria-autocomplete="list"
             aria-controls="cmdbar-listbox"
             :aria-activedescendant="activeItemId"
+            autocomplete="off"
+            spellcheck="false"
             @keydown="onKeyDown"
           />
           <kbd class="kbd">ESC</kbd>
         </div>
 
-        <div id="cmdbar-listbox" ref="listRef" class="cmdbar__list" role="listbox" aria-label="命令列表">
+        <div
+          id="cmdbar-listbox"
+          ref="listRef"
+          class="cmdbar__list"
+          role="listbox"
+          aria-label="命令列表"
+        >
           <div
             v-for="group in groupedCommands"
             :key="group.name"
@@ -328,24 +478,31 @@ onUnmounted(() => {
               type="button"
               role="option"
               :data-cmd-index="item.flatIndex"
+              :data-cmd-id="item.id"
               :aria-selected="item.flatIndex === selectedIndex"
               class="cmdbar__item"
               :class="{ 'cmdbar__item--active': item.flatIndex === selectedIndex }"
               @click="item.action()"
               @mouseenter="selectedIndex = item.flatIndex"
             >
-              <span class="cmdbar__label">{{ copied && item.id === 'act-email' ? '已复制邮箱' : item.label }}</span>
+              <span class="cmdbar__icon" aria-hidden="true">
+                <component :is="item.icon" :size="15" :stroke-width="1.8" />
+              </span>
+              <span class="cmdbar__label">{{
+                copied && item.id === 'act-email' ? '已复制邮箱' : item.label
+              }}</span>
               <span class="cmdbar__hint mono">{{ item.hint }}</span>
             </button>
           </div>
-          <p v-if="flatVisibleCommands.length === 0" class="cmdbar__empty">无匹配项</p>
+
+          <p v-if="flatVisibleCommands.length === 0" class="cmdbar__empty">
+            没有匹配「{{ query.trim() }}」的动作，试试搜索“自适应”或“演练”。
+          </p>
         </div>
 
         <div class="cmdbar__footer" aria-hidden="true">
-          <span><kbd class="kbd">↑↓</kbd> 选择</span>
-          <span class="cmdbar__dot">·</span>
+          <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
           <span><kbd class="kbd">↵</kbd> 打开</span>
-          <span class="cmdbar__dot">·</span>
           <span><kbd class="kbd">ESC</kbd> 关闭</span>
         </div>
       </div>
@@ -359,43 +516,70 @@ onUnmounted(() => {
   inset: 0;
   z-index: 200;
   display: flex;
-  justify-content: center;
   align-items: flex-start;
-  padding-top: 14vh;
-  background-color: rgba(19, 19, 17, 0.38);
-  backdrop-filter: blur(4px);
+  justify-content: center;
+  padding: 14vh var(--space-4) var(--space-6);
+  background-color: rgba(19, 19, 17, 0.56);
 }
 
 .cmdbar {
+  display: flex;
+  flex-direction: column;
   width: 92%;
   max-width: 540px;
   max-height: 68vh;
-  display: flex;
-  flex-direction: column;
   background-color: var(--color-card);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card-hover);
+  box-shadow: 0 16px 40px -20px rgba(19, 19, 17, 0.35);
   overflow: hidden;
+}
+
+.cmdbar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px var(--space-4) 0;
+}
+
+.cmdbar__eyebrow {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.1em;
+}
+
+.cmdbar__count {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .cmdbar__input-wrap {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  gap: 10px;
+  padding: 10px var(--space-4);
   border-bottom: 1px solid var(--color-border);
+}
+
+.cmdbar__search {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
 }
 
 .cmdbar__input {
   flex: 1;
   min-width: 0;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
-  background: none;
+  height: 2rem;
+  background: transparent;
   border: none;
   outline: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  font-family: inherit;
 }
 
 .cmdbar__input::placeholder {
@@ -403,56 +587,86 @@ onUnmounted(() => {
 }
 
 .cmdbar__list {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: var(--space-2);
-  overscroll-behavior: contain;
+}
+
+.cmdbar__group {
+  padding: 6px 0;
 }
 
 .cmdbar__group + .cmdbar__group {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
+  margin-top: 2px;
 }
 
 .cmdbar__group-label {
-  padding: 2px var(--space-3) 6px;
-  font-size: 11px;
+  padding: 6px 10px 4px;
+  font-size: 10px;
   font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
   color: var(--color-text-muted);
-  letter-spacing: 0.04em;
 }
 
 .cmdbar__item {
-  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-sm);
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
   text-align: left;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.cmdbar__item--active {
+.cmdbar__item--active,
+.cmdbar__item:hover {
   background-color: var(--color-accent-subtle);
   color: var(--color-accent);
-  font-weight: var(--font-weight-medium);
+}
+
+.cmdbar__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.cmdbar__item--active .cmdbar__icon,
+.cmdbar__item:hover .cmdbar__icon {
+  background-color: var(--color-card);
+  color: var(--color-accent);
 }
 
 .cmdbar__label {
+  flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
 }
 
 .cmdbar__hint {
+  flex-shrink: 0;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 11px;
   color: var(--color-text-muted);
-  flex-shrink: 0;
 }
 
 .cmdbar__item--active .cmdbar__hint {
@@ -460,33 +674,27 @@ onUnmounted(() => {
 }
 
 .cmdbar__empty {
-  padding: var(--space-6);
+  padding: var(--space-6) var(--space-4);
   text-align: center;
-  font-size: var(--text-sm);
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .cmdbar__footer {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px var(--space-4);
+  gap: 6px 16px;
+  padding: 10px var(--space-4);
   border-top: 1px solid var(--color-border);
-  background-color: var(--color-surface);
   font-size: 11px;
   color: var(--color-text-muted);
 }
 
-.cmdbar__footer > span {
+.cmdbar__footer span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-}
-
-.cmdbar__dot {
-  color: var(--color-border-strong);
+  gap: 4px;
+  white-space: nowrap;
 }
 
 @media (max-width: 480px) {
@@ -497,10 +705,19 @@ onUnmounted(() => {
   .cmdbar__hint {
     display: none;
   }
+
+  .cmdbar__list {
+    padding: var(--space-1);
+  }
+
+  .cmdbar__footer {
+    gap: 6px 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cmdbar__item {
+  .cmdbar__item,
+  .cmdbar__icon {
     transition: none;
   }
 }

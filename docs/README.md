@@ -8,9 +8,10 @@
 | 文档 | 回答的问题 |
 |---|---|
 | [development.md](development.md) | 怎么起环境、跑命令、写代码、提交（开发指南 + 规范） |
-| [content-model.md](content-model.md) | 内容怎么改：Markdown SSOT、frontmatter 全字段参考、虚拟模块契约 |
-| [design-system.md](design-system.md) | 视觉怎么用：token / 原语 / 动效 / 品牌配额（Dossier 使用手册） |
-| [deployment.md](deployment.md) | 怎么构建、验证（release-gate-v4）、发布到 Vercel |
+| [content-model.md](content-model.md) | 内容怎么改：Markdown SSOT、frontmatter 全字段参考、v6 数据模块 |
+| [design-system.md](design-system.md) | 视觉怎么用：Warm Stone × Charcoal Ink × Deep Forest Pine 设计系统手册 |
+| [V6_CONTRACT.md](V6_CONTRACT.md) | v6.0 四个并行工作流的文件所有权、数据契约、选择器契约与验收标准 |
+| [deployment.md](deployment.md) | 怎么构建、验证（release-gate-v6）、发布到 Vercel |
 | [maintenance.md](maintenance.md) | 常见维护任务清单 + FAQ + Troubleshooting |
 
 ## 资产

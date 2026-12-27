@@ -10,9 +10,9 @@ import BackToTop from '@/components/common/BackToTop.vue'
     <NavBar />
     <main id="main" class="layout__main" tabindex="-1">
       <RouterView v-slot="{ Component }">
-        <Transition name="page" mode="out-in">
-          <component :is="Component" />
-        </Transition>
+        <!-- 路由切换不套 Vue out-in 过渡：View Transitions 回调期间浏览器会挂起 rAF，
+             out-in 会让旧页迟迟不卸载、新页目标元素无法在快照前挂载，共享元素变形会失效。 -->
+        <component :is="Component" />
       </RouterView>
     </main>
     <Footer />
@@ -31,6 +31,4 @@ import BackToTop from '@/components/common/BackToTop.vue'
   flex: 1 0 auto;
   width: 100%;
 }
-
-/* 页面过渡样式统一定义在 global.css（.page-enter-* / .page-leave-*），此处不重复 */
 </style>

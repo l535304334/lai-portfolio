@@ -4,9 +4,10 @@ import { Check, Copy } from 'lucide-vue-next'
 import type { CodeBlueprint } from '@/types/project'
 
 /**
- * CodeBlueprint — 机制蓝图代码块
+ * CodeBlueprint — 机制蓝图代码块（v8：关键行高亮）
  *
- * - html 由 content 插件在构建时用 Shiki 预渲染，组件不直接依赖 Shiki。
+ * - html 由 content 插件在构建时用 Shiki 预渲染并注入 highlightLines 标记，组件不直接依赖 Shiki。
+ * - 关键行带 `blueprint-line--hl` 类：暖铜左侧条 + 微暖底，深色代码块内可读，打印保留。
  * - 四角定位标、文件名/语言标头、复制代码按钮；浅深主题与打印样式在下方处理。
  */
 const props = withDefaults(
@@ -95,6 +96,8 @@ async function copyCode(): Promise<void> {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   overflow: hidden;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 
 /* 四角定位标：8 段细线拼出四个直角 */
@@ -219,6 +222,8 @@ async function copyCode(): Promise<void> {
 }
 
 .blueprint__code {
+  --bp-pad: var(--space-4);
+  --bp-bar: 3px;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -247,6 +252,33 @@ async function copyCode(): Promise<void> {
   overflow-x: auto;
 }
 
+/*
+ * 关键行（由构建期 Shiki transformer 写入 .blueprint-line--hl）。
+ * 行是 inline-block，用负 margin + min-width 铺满整行（含代码区左右内边距），
+ * 左侧暖铜条压在行首；正文左缘仍与其余行对齐（padding-left 扣掉条的宽度）。
+ * 颜色直接取深色代码底上的暖铜 #e9a86a 与微暖底，浅深主题下代码块恒为深底，故不随主题切换。
+ */
+.blueprint__code :deep(.line.blueprint-line--hl) {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: calc(100% + var(--bp-pad) * 2);
+  margin-left: calc(var(--bp-pad) * -1);
+  padding: 0 var(--bp-pad) 0 calc(var(--bp-pad) - var(--bp-bar));
+  border-left: var(--bp-bar) solid #e9a86a;
+  background-color: rgba(233, 168, 106, 0.11);
+}
+
+/* 回退路径（非 shiki 的 pre）若使用同类名，也保持同样的行标条 */
+.blueprint__code :deep(pre:not(.shiki) .line.blueprint-line--hl) {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: calc(100% + var(--bp-pad) * 2);
+  margin-left: calc(var(--bp-pad) * -1);
+  padding: 0 var(--bp-pad) 0 calc(var(--bp-pad) - var(--bp-bar));
+  border-left: var(--bp-bar) solid #e9a86a;
+  background-color: rgba(233, 168, 106, 0.11);
+}
+
 .blueprint__caption {
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--color-border);
@@ -271,6 +303,8 @@ async function copyCode(): Promise<void> {
     break-inside: avoid;
     background-color: #ffffff !important;
     border-color: #d4d4d4 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   .blueprint__marks,
@@ -280,6 +314,7 @@ async function copyCode(): Promise<void> {
 
   .blueprint__code {
     background-color: #ffffff !important;
+    overflow-x: visible;
   }
 
   .blueprint__code :deep(.shiki),
@@ -287,10 +322,28 @@ async function copyCode(): Promise<void> {
     background-color: #ffffff !important;
     color: #111111 !important;
     font-size: 10.5px !important;
+    line-height: 1.65 !important;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .blueprint__code :deep(.shiki span) {
     color: #111111 !important;
+  }
+
+  /* 行号在白底上必须仍可读：覆盖深色主题的半透明浅色行号；代码折行后行号对齐首行 */
+  .blueprint__code :deep(.shiki .line::before),
+  .blueprint__code :deep(pre:not(.shiki) .line::before) {
+    color: #5a5a5a !important;
+    vertical-align: top;
+  }
+
+  /* 关键行打印：保留左侧暖铜条 + 淡暖底（行标条在黑白打印中仍能分辨） */
+  .blueprint__code :deep(.line.blueprint-line--hl) {
+    border-left-color: #8a5a18 !important;
+    background-color: #f4ede3 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   .blueprint__file,

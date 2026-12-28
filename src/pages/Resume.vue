@@ -3,7 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onUnmounted, ref, watch } from 'vu
 import { resume } from 'virtual:resume-content'
 import { projectSummaries } from 'virtual:content'
 import SlidingPill, { type PillItem } from '@/components/common/SlidingPill.vue'
-import { ROLE_LENS_OPTIONS, useRoleLens, type RoleLens } from '@/composables/useRoleLens'
+import { useBriefMode } from '@/composables/useBriefMode'
+import { ROLE_LENS_OPTIONS, useRoleLens } from '@/composables/useRoleLens'
 import { useSound } from '@/composables/useSound'
 import { isDemoKind, type DemoKind } from '@/types/demo'
 import type { ResumeProjectEntry } from '@/types/resume'
@@ -19,16 +20,6 @@ const LENS_ITEMS: PillItem[] = ROLE_LENS_OPTIONS.map((option) => ({
   label: option.label,
 }))
 
-const LENS_LABELS = Object.fromEntries(
-  ROLE_LENS_OPTIONS.map((option) => [option.value, option.label]),
-) as Record<RoleLens, string>
-
-const LENS_FOCUS: Record<RoleLens, string> = {
-  all: '',
-  backend: '并发锁序、事务、幂等与 Redis 限流',
-  ai: 'Vue / Taro / TypeScript、DeepSeek Agent 与开源 Skill',
-}
-
 /**
  * 高亮词表集中在页面内，与简历 md 的措辞一一对应。
  * 渲染时先按词表切分原文、再逐段 escape，只有命中片段包一层 <mark class="lens-mark">，
@@ -37,35 +28,25 @@ const LENS_FOCUS: Record<RoleLens, string> = {
 const BACKEND_PATTERNS: string[] = [
   '先订单后司机',
   '生成列唯一索引',
-  'MySQL 8 SKIP LOCKED',
-  '同一事务原子提交',
-  '单活跃会话与单待答题项',
   'SKIP LOCKED',
-  '加锁顺序',
-  '事务提交后',
-  '同一事务',
-  '原子提交',
   '乐观锁',
+  '原子提交',
   '幂等记录',
   '幂等',
-  'WebSocket',
-  '状态推送',
-  '并发链路',
-  'Redis',
   'HttpOnly',
+  'Redis',
   '会话隔离',
-  '会话撤销',
   '接口限流',
   '单活跃会话',
   '单待答题项',
   '事务',
   '锁序',
   '限流',
+  '提交后',
 ]
 
 const AI_PATTERNS: string[] = [
-  'Page → Zustand Store → Service → CloudBase',
-  'MODEL/LOCAL/FALLBACK',
+  'Page → Zustand → Service → CloudBase',
   '3s 超时熔断',
   '三层 Prompt 分隔',
   'DeepSeek API',
@@ -78,18 +59,21 @@ const AI_PATTERNS: string[] = [
   'AI 云函数',
   '滑动窗口限流',
   '字段白名单',
-  '内容安全审核',
   '故障注入测试',
   '正负例回归',
   'msgSecCheck',
-  'Serverless',
+  'Cholesky',
+  'WebView2',
+  'Android WebView',
+  'IndexedDB',
+  'ZIP Slip',
+  'XXE',
   'Taro 4.2',
   'Taro 4',
   'Vue 3.5',
   'Vue 3',
   'TypeScript',
   'DeepSeek',
-  'BusAgent',
   'Agent',
   '云函数',
   'Prompt',
@@ -134,8 +118,29 @@ function buildMatcher(patterns: string[]): RegExp | null {
 const BACKEND_MATCHER = buildMatcher(BACKEND_PATTERNS)
 const AI_MATCHER = buildMatcher(AI_PATTERNS)
 
+const { brief, toggleBrief } = useBriefMode()
 const { lens, setLens } = useRoleLens()
 const { playSound } = useSound()
+
+/**
+ * 30s 骨架：保留粗体锚点、读数、拉丁技术词与命中词表，其余修饰语淡化到 25%。
+ * 骨架只改视觉权重，不删改任何原文，打印时会全部还原。
+ */
+const TECH_SOURCE = sortPatterns([...BACKEND_PATTERNS, ...AI_PATTERNS])
+  .map(escapeRegExp)
+  .join('|')
+
+const READING_SOURCE =
+  '[≤~≈]?\\d[\\d,.]*\\+?\\s*(?:万次|万|%|s|ms|MB|GB|pp|页面|业务|题|个|集合|项|维|轮|次|端|层|份|条|套|年|月|日|字)?(?:\\s*→\\s*\\d[\\d,.]*\\s*%?)?'
+
+const BRIEF_KEEP_SOURCE = `(?:${READING_SOURCE})|(?:${TECH_SOURCE})|(?:[A-Za-z][A-Za-z0-9+#./_-]*(?:\\s+[A-Za-z][A-Za-z0-9+#./_-]*)*)`
+
+function splitBullet(raw: string): { anchor: string; body: string } {
+  const matched = /^\s*\*\*([^*]+)\*\*\s*[：:]?\s*([\s\S]*)$/.exec(raw)
+  const anchor = matched?.[1]?.trim()
+  if (!anchor) return { anchor: '', body: raw }
+  return { anchor, body: matched?.[2] ?? '' }
+}
 
 /** 旧门禁读取 data-lens="full|backend|ai"；全站值为 all，这里只做展示层映射 */
 const dataLens = computed(() => (lens.value === 'all' ? 'full' : lens.value))
@@ -172,19 +177,56 @@ function isBulletFaded(achievement: string): boolean {
   return lens.value === 'ai' && AI_FADED_BULLET_RE.test(achievement)
 }
 
-function renderBullet(achievement: string, faded: boolean): string {
-  return faded ? plainText(achievement) : render(achievement)
+/** 骨架形态下把正文切成“保留 / 淡化”两类片段，命中词仍按当前视角高亮 */
+function renderBriefBody(body: string, allowMark: boolean): string {
+  const re = new RegExp(BRIEF_KEEP_SOURCE, 'g')
+  let html = ''
+  let cursor = 0
+  let matched: RegExpExecArray | null
+  const emit = (text: string, keep: boolean): void => {
+    if (!text) return
+    const inner = allowMark ? render(text) : plainText(text)
+    html += keep
+      ? `<span class="brief-keep">${inner}</span>`
+      : `<span class="brief-dim">${inner}</span>`
+  }
+  while ((matched = re.exec(body)) !== null) {
+    if (matched[0] === '') {
+      re.lastIndex += 1
+      continue
+    }
+    if (matched.index > cursor) emit(body.slice(cursor, matched.index), false)
+    emit(matched[0], true)
+    cursor = matched.index + matched[0].length
+  }
+  if (cursor < body.length) emit(body.slice(cursor), false)
+  return html
+}
+
+function renderBullet(achievement: string, allowMark: boolean): string {
+  const { anchor, body } = splitBullet(achievement)
+  const anchorHtml = anchor
+    ? `<strong class="bullet__anchor">${allowMark ? render(anchor) : plainText(anchor)}</strong>`
+    : ''
+  const bodyHtml = body
+    ? brief.value
+      ? renderBriefBody(body, allowMark)
+      : allowMark
+        ? render(body)
+        : plainText(body)
+    : ''
+  if (!anchor) return bodyHtml
+  return `${anchorHtml}${bodyHtml ? '：' : ''}${bodyHtml}`
 }
 
 function renderProjectBullet(achievement: string, project: ResumeProjectEntry): string {
-  if (isProjectFaded(project) || isBulletFaded(achievement)) return plainText(achievement)
-  return render(achievement)
+  return renderBullet(achievement, !isProjectFaded(project) && !isBulletFaded(achievement))
 }
 
 /** 与 DOM 渲染同一套命中规则，统计实际会被 <mark> 包住的片段数 */
 function countMarks(value: string, matcher: RegExp | null): number {
   if (!matcher || !value) return 0
-  const parts = value.split(matcher)
+  const parts = value.replace(/\*\*/g, '').split(matcher)
   let total = 0
   for (let index = 1; index < parts.length; index += 2) {
     if (parts[index]) total += 1
@@ -221,29 +263,15 @@ const markCount = computed(() => {
   return total
 })
 
-const fadedCount = computed(() => {
-  const data = resume
-  if (!data) return 0
-  if (lens.value === 'backend') return (data.projects ?? []).filter(isProjectFaded).length
-  if (lens.value === 'ai') {
-    let total = 0
-    for (const position of data.positions ?? []) {
-      total += position.achievements.filter(isBulletFaded).length
-    }
-    for (const project of data.projects ?? []) {
-      total += project.achievements.filter(isBulletFaded).length
-    }
-    return total
-  }
-  return 0
+const hintLabel = computed(() => {
+  if (lens.value === 'backend') return '后端视角'
+  if (lens.value === 'ai') return 'AI 视角'
+  return '全览视角'
 })
 
 const lensHint = computed(() => {
-  const label = LENS_LABELS[lens.value]
-  if (lens.value === 'all') return `当前视角：${label} · 全部经历平铺展示，不做高亮或收暗`
-  const fadedLabel = lens.value === 'backend' ? '项跨端经历' : '条纯后端段落'
-  const fadedPart = fadedCount.value > 0 ? ` / 柔和收暗 ${fadedCount.value} ${fadedLabel}` : ''
-  return `当前视角：${label} · 已高亮 ${markCount.value} 处核心机制${fadedPart} · 重点：${LENS_FOCUS[lens.value]}`
+  const base = `${hintLabel.value} · ${markCount.value} 处高亮`
+  return brief.value ? `${base} · 修饰语已降噪` : base
 })
 
 function onLensSelect(value: string): void {
@@ -557,11 +585,13 @@ async function copyPlainResume(): Promise<void> {
   <div
     v-if="resume"
     class="resume container container--resume"
+    :class="{ 'is-brief': brief }"
     :data-lens="dataLens"
     :data-role-lens="lens"
+    :data-brief="brief ? 'true' : 'false'"
   >
     <div class="resume__toolbar no-print">
-      <RouterLink to="/" class="btn btn--secondary resume__tool-btn">← 返回实证台</RouterLink>
+      <RouterLink to="/" class="btn btn--secondary resume__tool-btn resume__home-btn">← 首页</RouterLink>
 
       <div class="resume__lens">
         <SlidingPill
@@ -578,30 +608,34 @@ async function copyPlainResume(): Promise<void> {
       <div class="resume__actions">
         <button
           type="button"
+          class="btn btn--secondary resume__tool-btn resume__brief-btn"
+          :class="{ 'is-on': brief }"
+          :aria-pressed="brief"
+          data-resume-brief-toggle
+          @click="toggleBrief"
+        >30s 骨架</button>
+        <button
+          type="button"
           class="btn btn--secondary resume__tool-btn resume__copy-text-btn"
           :class="{ 'is-copied': copyState === 'text' }"
           @click="copyPlainResume"
         >
-          {{ copyState === 'text' ? '✓ 已复制纯文本' : '复制纯文本简历' }}
-        </button>
-        <button
-          v-if="resume.email"
-          type="button"
-          class="btn btn--secondary resume__tool-btn resume__copy-btn"
-          :class="{ 'is-copied': copyState === 'email' }"
-          @click="copyEmail"
-        >
-          {{ copyState === 'email' ? '✓ 已复制邮箱' : '复制邮箱' }}
+          {{ copyState === 'text' ? '✓ 已复制纯文本' : '复制纯文本' }}
         </button>
         <button
           type="button"
           class="btn btn--primary resume__tool-btn resume__print-btn"
           @click="printResume"
-        >导出 A4 简历 PDF</button>
+        >导出 PDF</button>
       </div>
     </div>
 
-    <p class="resume__lens-hint no-print" aria-live="polite">{{ lensHint }}</p>
+    <p
+      class="resume__lens-hint no-print"
+      data-resume-hint
+      :data-resume-highlight-count="markCount"
+      aria-live="polite"
+    >{{ lensHint }}</p>
 
     <article class="sheet surface-card">
       <header class="sheet__head">
@@ -611,7 +645,14 @@ async function copyPlainResume(): Promise<void> {
           <p v-if="resume.contactMeta" class="sheet__meta">{{ resume.contactMeta }}</p>
         </div>
         <div class="sheet__contact mono">
-          <a v-if="resume.email" :href="`mailto:${resume.email}`">{{ resume.email }}</a>
+          <button
+            v-if="resume.email"
+            type="button"
+            class="sheet__email"
+            :class="{ 'is-copied': copyState === 'email' }"
+            :aria-label="`点击复制邮箱 ${resume.email}`"
+            @click="copyEmail"
+          >{{ copyState === 'email' ? '✓ 已复制邮箱' : resume.email }}</button>
           <a
             v-if="resume.github"
             :href="resume.github"
@@ -648,7 +689,7 @@ async function copyPlainResume(): Promise<void> {
               v-for="a in pos.achievements"
               :key="a"
               :class="{ 'lens-faded': isBulletFaded(a) }"
-              v-html="renderBullet(a, isBulletFaded(a))"
+              v-html="renderBullet(a, !isBulletFaded(a))"
             />
           </ul>
           <p v-if="pos.stack" class="item__stack mono" v-html="render(pos.stack)" />
@@ -804,16 +845,16 @@ async function copyPlainResume(): Promise<void> {
   white-space: nowrap;
 }
 
-.resume__copy-btn {
-  min-width: 6rem;
+.resume__home-btn {
+  min-width: 0;
 }
 
-.resume__copy-text-btn,
-.resume__print-btn {
-  min-width: 8.5rem;
+.resume__brief-btn.is-on {
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+  background: var(--color-brass-subtle);
 }
 
-.resume__copy-btn.is-copied,
 .resume__copy-text-btn.is-copied {
   border-color: var(--color-accent-border);
   color: var(--color-accent);
@@ -880,6 +921,38 @@ async function copyPlainResume(): Promise<void> {
 
 .sheet__contact a:hover {
   color: var(--color-accent);
+}
+
+/* 邮箱点击即复制，不再唤起邮件客户端；内联“✓ 已复制”与 toast 双重反馈 */
+.sheet__email {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-text-secondary);
+  text-align: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.sheet__email:hover {
+  color: var(--color-accent);
+  text-decoration-color: var(--color-accent);
+}
+
+.sheet__email:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.sheet__email.is-copied {
+  color: var(--color-accent);
+  text-decoration: none;
 }
 
 .sec {
@@ -971,6 +1044,20 @@ async function copyPlainResume(): Promise<void> {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: 1.62;
+}
+
+.bullets :deep(.bullet__anchor) {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* 30s 骨架：只把修饰语压到 25%，锚点 / 读数 / 技术词保持原对比度 */
+.is-brief :deep(.brief-dim) {
+  opacity: 0.25;
+}
+
+.is-brief :deep(.brief-keep) {
+  opacity: 1;
 }
 
 /* 视角高亮：v-html 内容不带 scoped 属性，需要用 :deep 命中 */
@@ -1204,10 +1291,15 @@ async function copyPlainResume(): Promise<void> {
   .sheet__meta,
   .sheet__contact,
   .sheet__contact a,
+  .sheet__email,
   .muted,
   .secondary {
     font-size: 9pt !important;
     color: #444444 !important;
+  }
+
+  .sheet__email {
+    text-decoration: none !important;
   }
 
   .item {
@@ -1240,6 +1332,18 @@ async function copyPlainResume(): Promise<void> {
   .item.lens-faded,
   .item.lens-faded .bullets li {
     opacity: 1 !important;
+  }
+
+  /* 打印永远输出完整正文：骨架淡化、锚点强调一并抹平 */
+  :deep(.brief-dim),
+  :deep(.brief-keep),
+  .is-brief :deep(.brief-dim) {
+    opacity: 1 !important;
+  }
+
+  .bullets :deep(.bullet__anchor) {
+    color: #111111 !important;
+    font-weight: 700 !important;
   }
 
   :deep(.lens-mark),

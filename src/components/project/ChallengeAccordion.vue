@@ -1,22 +1,27 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Check, Link2 } from 'lucide-vue-next'
 import type { ProjectChallenge } from '@/types/project'
 import MarkdownContent from '@/components/project/MarkdownContent.vue'
 
 /**
- * ChallengeAccordion — 核心难点手风琴（v6 契约 §7）
+ * ChallengeAccordion — 核心难点手风琴（v8 案卷页 01 核心难点）
  *
- * - 受控组件：`v-model` 绑定已展开的难点 id 数组，父组件负责初始展开 / 全部展开 / 重置。
- * - 内容始终保留在 DOM 中（`0fr → 1fr` 仅裁剪高度），打印时由 CSS 强制全部展开。
- * - 每张卡片含 问题 / 方案 / 结果 三块，分别用语义色块区分。
+ * - 受控组件：v-model 绑定已展开的难点 id 数组，父组件负责初始展开 / 全部展开 / 重置。
+ * - 每张卡片锚点 id 为 challenge-N，支持 #challenge-N 深链展开、闪烁一次并滚动定位。
+ * - autoScroll 默认 true；案卷页由父级接管视窗切换与滚动时传 false（仍展开 + 闪烁）。
+ * - 内容始终保留在 DOM 中（0fr → 1fr 仅裁剪高度），打印时由 CSS 强制全部展开。
  */
 const props = withDefaults(
   defineProps<{
     challenges: ProjectChallenge[]
     modelValue?: string[]
+    /** 深链命中后是否由本组件滚动定位；父级接管视窗切换时可关（默认 true 保持旧行为） */
+    autoScroll?: boolean
   }>(),
   {
     modelValue: () => [],
+    autoScroll: true,
   },
 )
 
@@ -28,18 +33,19 @@ function isOpen(id: string): boolean {
   return props.modelValue.includes(id)
 }
 
+function orderedOpenIds(next: Set<string>): string[] {
+  return props.challenges.filter((challenge) => next.has(challenge.id)).map((challenge) => challenge.id)
+}
+
 function toggle(id: string): void {
   const next = new Set(props.modelValue)
   if (next.has(id)) next.delete(id)
   else next.add(id)
   // 保持与难点顺序一致的稳定数组
-  emit(
-    'update:modelValue',
-    props.challenges.filter((challenge) => next.has(challenge.id)).map((challenge) => challenge.id),
-  )
+  emit('update:modelValue', orderedOpenIds(next))
 }
 
-/* ===== 深链 #challenge-N：自动展开、滚动定位、闪烁一次 ===== */
+/* ===== 深链 #challenge-N：自动展开、可选滚动定位、闪烁一次 ===== */
 const flashId = ref<string | null>(null)
 let flashTimer: ReturnType<typeof setTimeout> | null = null
 let copiedTimer: ReturnType<typeof setTimeout> | null = null
@@ -67,25 +73,24 @@ function revealFromHash(): void {
   if (!props.modelValue.includes(id)) {
     const next = new Set(props.modelValue)
     next.add(id)
-    emit(
-      'update:modelValue',
-      props.challenges.filter((challenge) => next.has(challenge.id)).map((challenge) => challenge.id),
-    )
+    emit('update:modelValue', orderedOpenIds(next))
   }
 
   if (flashTimer) clearTimeout(flashTimer)
-  // 先点亮再滚动，reduced-motion 下 CSS 直接呈现终态高亮
+  // 先点亮；reduced-motion 下 CSS 直接呈现终态边框
   flashId.value = id
+  flashTimer = setTimeout(() => {
+    flashId.value = null
+    flashTimer = null
+  }, 1400)
+
+  if (!props.autoScroll) return
   nextTick(() => {
     const el = document.getElementById(id)
     el?.scrollIntoView({
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       block: 'start',
     })
-    flashTimer = setTimeout(() => {
-      flashId.value = null
-      flashTimer = null
-    }, 1400)
   })
 }
 
@@ -146,6 +151,7 @@ watch(
       v-for="challenge in challenges"
       :id="challenge.id"
       :key="challenge.id"
+      :data-challenge-card="challenge.id"
       class="challenge-card"
       :class="{ 'is-open': isOpen(challenge.id), 'is-flash': flashId === challenge.id }"
     >
@@ -183,23 +189,29 @@ watch(
                 :aria-label="`复制此难点链接：${challenge.title}`"
                 @click="copyChallengeLink(challenge.id)"
               >
-                {{ copiedId === challenge.id ? '链接已复制' : '复制此难点链接' }}
+                <component
+                  :is="copiedId === challenge.id ? Check : Link2"
+                  :size="12"
+                  :stroke-width="2"
+                  aria-hidden="true"
+                />
+                <span>{{ copiedId === challenge.id ? '链接已复制' : '复制链接' }}</span>
               </button>
             </div>
             <div class="challenge-part challenge-part--problem">
-              <span class="challenge-part__label">约束现场 · PROBLEM</span>
+              <span class="challenge-part__label">问题</span>
               <div class="challenge-part__content">
                 <MarkdownContent :html="challenge.problemHtml" />
               </div>
             </div>
             <div class="challenge-part challenge-part--solution">
-              <span class="challenge-part__label">解法机制 · SOLUTION</span>
+              <span class="challenge-part__label">解法</span>
               <div class="challenge-part__content">
                 <MarkdownContent :html="challenge.solutionHtml" />
               </div>
             </div>
             <div class="challenge-part challenge-part--result">
-              <span class="challenge-part__label">实测结果 · OUTCOME</span>
+              <span class="challenge-part__label">结果</span>
               <div class="challenge-part__content">
                 <MarkdownContent :html="challenge.resultHtml" />
               </div>
@@ -215,10 +227,11 @@ watch(
 .challenge-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .challenge-card {
+  min-width: 0;
   background-color: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -268,7 +281,7 @@ watch(
   align-items: center;
   gap: 6px var(--space-3);
   width: 100%;
-  padding: var(--space-4) var(--space-5);
+  padding: 11px var(--space-4);
   border: 0;
   background-color: transparent;
   color: inherit;
@@ -296,14 +309,14 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.9rem;
-  height: 1.5rem;
-  padding: 0 6px;
+  min-width: 1.75rem;
+  height: 1.375rem;
+  padding: 0 5px;
   border-radius: var(--radius-xs);
   background-color: var(--color-accent-subtle);
   border: 1px solid var(--color-accent-border);
   color: var(--color-accent);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.04em;
   flex-shrink: 0;
@@ -312,9 +325,9 @@ watch(
 .challenge-card__title {
   grid-area: title;
   min-width: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
@@ -324,14 +337,15 @@ watch(
   justify-self: end;
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 1px 8px;
   border-radius: 9999px;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-  font-size: 11px;
+  background-color: var(--color-accent-subtle);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent);
+  font-size: 10.5px;
   font-weight: var(--font-weight-medium);
   line-height: 1.5;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;
@@ -343,12 +357,12 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.375rem;
+  height: 1.375rem;
   border-radius: 9999px;
   border: 1px solid var(--color-border-strong);
   color: var(--color-text-secondary);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   line-height: 1;
   flex-shrink: 0;
   transition:
@@ -381,27 +395,30 @@ watch(
 .challenge-card__content {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: 0 var(--space-5) var(--space-5);
+  gap: 7px;
+  padding: 0 var(--space-4) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  padding-top: 7px;
 }
 
 .challenge-card__tools {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: calc(var(--space-1) * -1);
+  margin-bottom: -2px;
 }
 
 .challenge-copy {
   display: inline-flex;
   align-items: center;
-  height: 1.75rem;
-  padding: 0 10px;
+  gap: 5px;
+  height: 1.5rem;
+  padding: 0 8px;
   border-radius: 9999px;
   border: 1px solid var(--color-border);
   background-color: var(--color-bg);
   color: var(--color-text-secondary);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: var(--font-weight-medium);
   line-height: 1;
   cursor: pointer;
@@ -425,11 +442,12 @@ watch(
 }
 
 .challenge-part {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 10px;
   min-width: 0;
-  padding: var(--space-4);
+  padding: 8px var(--space-3);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-border-strong);
@@ -461,14 +479,15 @@ watch(
   font-size: 11px;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.08em;
-  line-height: 1.4;
+  line-height: 1.65;
   color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 
 .challenge-part__label::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 9999px;
   background-color: currentColor;
   flex-shrink: 0;
@@ -492,7 +511,7 @@ watch(
 
 .challenge-part__content :deep(.prose) {
   font-size: var(--text-sm);
-  line-height: 1.75;
+  line-height: 1.65;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
@@ -518,6 +537,14 @@ watch(
   font-weight: var(--font-weight-semibold);
 }
 
+.challenge-part--problem .challenge-part__content :deep(.prose strong) {
+  color: var(--color-danger, #9a3f2f);
+}
+
+.challenge-part--result .challenge-part__content :deep(.prose strong) {
+  color: var(--color-accent);
+}
+
 .challenge-part__content :deep(.prose table) {
   margin: var(--space-3) 0;
   background-color: var(--color-card);
@@ -533,8 +560,8 @@ watch(
     grid-template-areas:
       'num title icon'
       'badge badge badge';
-    row-gap: 8px;
-    padding: var(--space-3) var(--space-4);
+    row-gap: 6px;
+    padding: 10px var(--space-3);
   }
 
   .challenge-badge {
@@ -544,11 +571,12 @@ watch(
   }
 
   .challenge-card__content {
-    padding: 0 var(--space-4) var(--space-4);
+    padding: 7px var(--space-3) var(--space-3);
   }
 
   .challenge-part {
-    padding: var(--space-3);
+    padding: 7px 9px;
+    column-gap: 8px;
   }
 }
 
@@ -591,6 +619,10 @@ watch(
     padding-bottom: var(--space-2) !important;
   }
 
+  .challenge-card__content {
+    border-top-color: #d4d4d4 !important;
+  }
+
   .challenge-part {
     background-color: #ffffff !important;
     border-color: #d4d4d4 !important;
@@ -598,7 +630,9 @@ watch(
     break-inside: avoid;
   }
 
-  .challenge-part--problem .challenge-part__label {
+  .challenge-part--problem .challenge-part__label,
+  .challenge-part--solution .challenge-part__label,
+  .challenge-part--result .challenge-part__label {
     color: #111111 !important;
   }
 

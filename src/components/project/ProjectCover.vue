@@ -93,6 +93,8 @@ const lightboxItems = computed<LightboxItem[]>(() => {
 })
 
 const hasMultiple = computed(() => lightboxItems.value.length > 1)
+/** 胶片带最多展示 3 帧（封面 + 至多 2 张补充图），与灯箱合集顺序一致 */
+const filmstripItems = computed(() => lightboxItems.value.slice(0, 3))
 
 /* ===== 主图版 + 胶片缩略图带 ===== */
 const selectedIndex = ref(0)
@@ -141,16 +143,6 @@ const displayAlt = computed(
     props.caption ||
     (props.title ? `${props.title} 配图` : '项目配图'),
 )
-const displayCaption = computed(() => {
-  if (isThumb.value) return props.caption || props.title || ''
-  return displayItem.value?.caption || props.caption || props.title || ''
-})
-const displayFig = computed(() =>
-  hasMultiple.value
-    ? String(selectedIndex.value + 1).padStart(2, '0')
-    : props.figIndex,
-)
-
 function selectImage(index: number): void {
   selectedIndex.value = clampIndex(index)
 }
@@ -368,12 +360,8 @@ onUnmounted(() => {
         <span>点击放大</span>
       </span>
     </button>
-    <figcaption v-if="displayCaption" class="figure__caption cover__caption">
-      <span class="cover__fig-num mono">FIG. {{ displayFig }}</span>
-      <span class="cover__caption-text">{{ displayCaption }}</span>
-    </figcaption>
-    <ul v-if="lightboxItems.length > 1" class="filmstrip no-print" aria-label="图版缩略图带">
-      <li v-for="(item, index) in lightboxItems" :key="item.key">
+    <ul v-if="filmstripItems.length > 1" class="filmstrip no-print" aria-label="图版缩略图带">
+      <li v-for="(item, index) in filmstripItems" :key="item.key">
         <button
           type="button"
           class="filmstrip__item"
@@ -576,14 +564,21 @@ onUnmounted(() => {
 
 /* ===== 详情页图版 + 灯箱 ===== */
 .cover {
-  margin: var(--space-5) 0 var(--space-6);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background-color: transparent;
 }
 
 .cover__trigger {
   position: relative;
   display: block;
   width: 100%;
-  padding: 0;
+  height: clamp(220px, 18vw, 258px);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   background-color: var(--color-surface);
   cursor: zoom-in;
   overflow: hidden;
@@ -591,62 +586,29 @@ onUnmounted(() => {
 
 .cover__img {
   width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 480px;
+  height: 100%;
   object-fit: contain;
   object-position: center;
-  background-color: #ffffff;
+  background-color: transparent;
 }
 
 .cover__img--chart {
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  object-position: center;
-  background-color: #ffffff;
-  padding: var(--space-3);
+  padding: var(--space-1);
 }
 
 .cover__img--square {
-  aspect-ratio: 4 / 3;
-  object-fit: contain;
-  object-position: center;
-  background-color: var(--color-surface);
   padding: var(--space-2);
 }
 
 .cover__img--mobile {
-  aspect-ratio: 16 / 10;
-  max-height: 500px;
-  object-fit: contain;
-  object-position: center;
-  background-color: var(--color-surface);
-  padding: var(--space-3);
-}
-
-.cover__caption {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  line-height: 1.5;
-}
-
-.cover__fig-num {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.06em;
-  color: var(--color-accent);
-}
-
-.cover__caption-text {
-  color: var(--color-text-secondary);
+  padding: var(--space-2);
 }
 
 /* 胶片缩略图带：横向滚动，不撑破页面宽度 */
 .filmstrip {
   display: flex;
-  gap: 8px;
-  margin: var(--space-3) 0 0;
+  gap: 6px;
+  margin: 8px 0 0;
   padding: 0 0 2px;
   list-style: none;
   max-width: 100%;
@@ -662,14 +624,14 @@ onUnmounted(() => {
 .filmstrip__item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 9px 5px 5px;
+  gap: 6px;
+  padding: 3px 7px 3px 3px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background-color: var(--color-card);
   color: var(--color-text-secondary);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1;
   cursor: pointer;
   -webkit-appearance: none;
@@ -699,8 +661,8 @@ onUnmounted(() => {
 
 .filmstrip__thumb {
   display: block;
-  width: 72px;
-  height: 44px;
+  width: 54px;
+  height: 34px;
   overflow: hidden;
   border-radius: var(--radius-xs);
   background-color: var(--color-surface);
@@ -716,8 +678,8 @@ onUnmounted(() => {
 }
 
 .filmstrip__label {
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  font-size: 10px;
+  letter-spacing: 0.05em;
   white-space: nowrap;
 }
 
@@ -1006,8 +968,22 @@ onUnmounted(() => {
   }
 
   .filmstrip__thumb {
-    width: 56px;
-    height: 36px;
+    width: 48px;
+    height: 30px;
+  }
+
+  .filmstrip {
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .filmstrip__item {
+    gap: 4px;
+    padding: 2px 5px 2px 2px;
+  }
+
+  .filmstrip__label {
+    font-size: 9px;
   }
 
   .lightbox__viewport {
@@ -1019,6 +995,14 @@ onUnmounted(() => {
   .filmstrip,
   .cover__zoom-hint {
     display: none !important;
+  }
+
+  .cover__trigger {
+    height: 200px;
+    padding: var(--space-2);
+    border: 1px solid #d1d5db;
+    background-color: #ffffff;
+    cursor: default;
   }
 }
 </style>

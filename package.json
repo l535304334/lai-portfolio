@@ -1,15 +1,16 @@
 {
   "name": "lai-portfolio",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "private": true,
   "type": "module",
-  "description": "赖睿轩 — 精密工程实证台 · 作品集（2027 届春招 · Java 后端 / 全栈 / AI 工程）",
+  "description": "赖睿轩 — Tactile Blueprint · 30 秒零疲劳精密实证台（2027 届春招 · Java 后端 / 全栈 / AI）",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "preview": "vite preview",
-    "test": "node release-gate-v7.mjs",
+    "test": "node release-gate-v8.mjs",
+    "gate": "node release-gate-v8.mjs",
     "og": "node generate-og-image.mjs"
   },
   "dependencies": {

@@ -1,6 +1,62 @@
 # Changelog
 
+## [8.0.0] - 2026-12-28
+
+### 「Tactile Blueprint · 30 秒零疲劳精密实证台」（4 阶段实施）
+
+> 3 项运行时依赖不变：`vue` / `vue-router` / `lucide-vue-next`；首页入口主包 gzip ≤ 60 KB。
+
+#### Phase 0 · 恢复点与开发分支（基线提交 `b49a626`）
+
+- 在 `b49a626` 打恢复点 `tag v7.0-backup`，新建分支 `feat/v8-kinetic-dossier`；`release-gate-v6.mjs` / `release-gate-v7.mjs` 保留为历史基线，不做修改。
+
+#### Phase 1 · 30s 速审内核 × 去噪壳层 × 令牌精修（提交 `edb949a`）
+
+- **30s 速审模式（`useBriefMode`）**：新增 `src/composables/useBriefMode.ts` 单例——`localStorage['site-brief']`（`'1'`/`'0'`，默认关闭）、URL `?mode=brief` / `?mode=full` 双向同步（`history.replaceState` 保留其余 query 与 hash）、`html[data-brief='true'|'false']`、全局 `B` 键（输入框 / 文本域 / 可编辑区 / 对话框 / CommandBar 打开时忽略）、`brief-mode-change` 事件、`popstate` 与 `router.afterEach` 校准；`App.vue` 挂载时 `initBriefMode()`。
+- **顶栏与壳层**：`NavBar` 新增 `[data-brief-toggle]` 精密拨动开关（`30s 速审` → 激活 `● 30s 速审` 暖铜描边）；`.nav__role` 精简为 `2027 春招`；主链接 `aria-label` 精炼；视角胶囊改「视角：全览」，`<980px` 收进 CommandBar；`LogoMark` 速审态角标切暖铜；`SoundToggle` / `ThemeToggle` / `BackToTop`（`回到顶部 · XX%`）微文案精简；skip link 改「跳至正文」。
+- **CommandBar**：眉标 `COMMAND PALETTE`、占位 `输入机制词 / 页面 / 演练...`、页脚 `↑↓ 选择 · ↵ 直达 · ESC 退出 · B 速审`、空态提示精简；新增「切换 30s 速审模式 (B)」命令，`复制 100 字自荐语` 升级为「复制 60 字电梯介绍」。
+- **Footer**：移除重复的自荐语按钮；Colophon 更新为 `Vue 3 · TS · 3 依赖 · v8.0`，右区为 `构建 YYYY-MM-DD` / `↑ 顶` / `⌘/Ctrl K`。
+- **60 字电梯自荐**：`src/data/self-promo.ts` 定为「赖睿轩，南昌大学软件工程 2027 届，Java 后端/全栈。江南出行统一锁序、3s 熔断降级；7 维 LinUCB，72 万次仿真。」（去空白恰好 60 字，含标点）；CommandBar / 关于页 / 404 `hire` 共用同一来源。
+- **令牌与元信息**：`tokens.css` 新增 `--color-brief*`（浅 `#8a4a1c` / 深 `#e9a86a`）、`--color-matrix*`、`--color-annot*`；`index.html` 标题改为 `赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI`，描述改为「赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。」；`router/index.ts` 同步默认 title/description 与各页 meta。
+
+#### Phase 2 · 首屏一镜定胜负 × 双联瘦身实证台 × 单行 X-Ray × 极简 Bento & 30s 雷达表（提交 `8105ff0`）
+
+- **Hero 一镜**：删除 4 句自动轮播导语（`悬停暂停` / 轮播刻度全部移除）；徽章改「赖睿轩 · 南昌大学 2027 届」；`h1` 定为方案 A「写能扛并发、敢注入故障的 Java 后端。」；履历速览条「江南出行实习 · 4 项交付 · 源码可验」；CTA `在线简历 →` / `GitHub ↗` / `复制邮箱`（原位 `✓ 已复制`）；`.hero__grid` 改 `align-items: start`。
+- **4 枚机械故障触发键**（`[data-hero-trigger=lock|linucb|fallback|sandbox]`）：`⚡ 造一次死锁` / `📈 抓覆盖收缩` / `🔌 拔掉大模型` / `🛡 投掷恶意包`；点击切 Tab 并向对应 Lab 派发点火，自动播放故障与自愈；`?demo=` 与 `workbench:demo` 保留。
+- **实证台瘦身（≤540px）**：`EngineeringWorkbench` 标题「工程实证台」、单行等宽铭牌、脚注「本地实时演算 · 零外网请求」；Lab 01 删除 4 张步骤卡改单行遥测带（T1/T2 等待、DEADLOCK / COMMITTED）+ `反向加锁 / 统一锁序 / 注入抢单 / 复位`；Lab 02 新增 `7.1% → 8.9% → 10.0%` 调优标尺；Lab 03 改左右双联「4 字段脱敏切面 | 物理断路器」（`拔掉模型 / 发起推荐 / 复位`，3.0s 超时 → OPEN → FALLBACK）；Lab 04 改单行 4 载荷芯片 + 4 闸门灯带 + 单行拦截码；`<640px` Tab 2×2 键帽。
+- **单行 X-Ray**：`TechXRay` 默认收为 ≤48px 单行（6 颗高频胶囊 `Java 17 / MySQL 8 / Redis / DeepSeek / Vue 3 / IndexedDB` + `全部 12 项 ▾`），展开后显示全部 12 项证据并聚光灯对应卡片。
+- **极简 Bento 与雷达表**：`ProjectGallery` 区块头 `02 // PROJECTS` +「四个真实交付」+ `04 交付 · 12 证据`；4 卡统一「标题 + ≤24 字结论 + 3 组读数 + 图 + `拆解 →` / `源码 ↗` + `↻ 演练`」，彻底删除 `bento-card__points`；速审态（`html[data-brief='true']`）切换为一屏 4 行「决策雷达矩阵表」（项目 × 硬约束 × 核心机制 × 实测读数 × 操作）。
+
+#### Phase 3 · 4 视窗案卷 × 联动开源 × Bold-First 简历 × 紧凑关于/404 × 门禁与文档（提交 `release(v8.0.0)`，本次收口提交，hash 见 `git log` / 分支 HEAD）
+
+- **案卷 10s 裁决卡 + 4 视窗**：`ProjectDetail` 删除 180 字概览段与 Rail metrics；裁决卡 = `CASE 0X` + 标题 + ≤26 字副标 + 3 条 ≤20 字约束 + `ProjectCover` 主图与 3 帧胶片带；4 套 4 视窗 Tabs（4 个 slug 共用同一套组件，`01 核心难点` / `02 源码蓝图` / `03 分层架构` / `04 面试追问`）+ `通览展开`（`aria-pressed`，四 pane 同显 + 边界与下一步）；`#challenge-N` 深链自动切回 01 并展开目标；`@media print` 强制四 pane 全显、难点全展、白底黑字；1280 宽默认高度 ≤1700px；Rail 精简为 `← 返回 / ↻ 演练 / 源码 ↗ / 通览展开`。
+- **关键行高亮与追问 tldr**：`types/project.ts` / `utils/code-blueprint.ts` / `utils/content.ts` 支持 `highlightLines`（构建期 Shiki Transformer 追加 `blueprint-line--hl`，回退路径同样逐行输出；非 1..行数 的非法值被 `sanitizeHighlightLines` 过滤）与 `tldr`；4 篇 Markdown 每项难点「问题 / 解法 / 结果」各 ≤45 字、标签简化为 `问题 / 解法 / 结果`、每项目 3 条 tldr 全部 ≤18 字。
+- **架构与灯箱**：`ArchitectureDiagram` 按钮改 `正常脉冲` / `故障注入`（`[data-arch-mode=normal|fault]`），节点解说压成单行等宽微字；`ProjectCover` 灯箱支持 100% / 200% / Esc / 方向键。
+- **开源页因果联动**：删除重复第 6 节 Markdown，收敛 3 主模块（`01 两个开源 Skill` / `02 状态机 × 越界联动作战台` / `03 治理矩阵与语料 Diff`）；攻击键 `让 REVIEW 改稿 / 让 FORMAT 改结论 / 跳 AUDIT 报完成`（`[data-guardrail-attack]`）驱动 `#workflow[data-ai-mode]` 切至 `REVIEW` / `FORMAT` / `AUDIT`（对应 04 / 06 / 07 节点点亮 `data-ai-mode-active`、`data-pulse`）并触发赤陶脉冲与闸门高亮；`AUDIT` 收进 `07 AUDIT 核对表 ▾` 折叠抽屉（点 07 或 audit 攻击自动展开）；治理矩阵每格 ≤28 字；`CorpusDiffCard` 精简并保留「虚构示例」；整页 `main` 可见字数 ≤2700。
+- **简历 Bold-First**：工具栏收紧为 `← 首页` / 视角胶囊 / `30s 骨架` / `复制纯文本` / `导出 PDF`，移除重复邮箱按钮（邮箱点击复制 + Toast）；提示条 `后端视角 · N 处高亮`（与 DOM `mark` 数一致，后端视角 21 处）；全部 bullet ≤42 字且粗体锚点前置；速审态非粗体修饰语 `opacity ≤ 0.3` 并启用 30s 骨架；打印白底黑字、全内容、无淡化；375 工具栏不溢出。
+- **关于页**：删除 3 段复读正文，保留 `EVOLUTION` +「工程演进与原则」+ 4 胶囊；时间轴改单行 Diff（`- 瓶颈` ≤24 / `+ 跃迁` ≤28），默认展开最新 1 条 + `全部展开 / 仅看最新`；信条 ≤34 字；联系卡 1 行 3 入口（复制邮箱 / 复制 60 字自荐 / 在线简历 →），复制内容 = `SELF_PROMO_TEXT`。
+- **404 面试官速查终端**：主按钮 `返回实证台` / `全局检索`（打开 CommandBar）；终端新增 `tldr`（4 条硬证据）、`hire`（复制邮箱 + 60 字自荐）、`brief`（开启速审并回首页），保留 `ls / open / demo / clear`；快捷芯片改 `tldr / demo lock / ls / hire`；删除 v7 的 3 处重复 Ctrl K / help 提醒。
+- **OG 与门禁**：`generate-og-image.mjs` 重写为 v8 构图（1200×630，纸面裁决 + 深色 `30S BRIEF // 硬证据标尺` 面板 + 4 项目读数 + `v8.0.0`），`public/og-image.png` 重新生成；新建 `release-gate-v8.mjs`（由 v7 演进，保留 `ONLY_SECTIONS` / `SKIP_BUILD` / 截图 / 报告结构），覆盖静态红线、入口 gzip ≤60 KB、速审全链路、首页一镜与触发键、X-Ray/画廊/雷达表、四案卷、简历、开源、关于、404、壳层微文案、四视口零溢出、深浅色、WCAG AA、reduced-motion、控制台零 error；`package.json` 升至 `8.0.0`、`test` 指向 `node release-gate-v8.mjs`（新增 `gate` 同义脚本），`package-lock.json` 版本同步；`README / HANDOFF / ARCHITECTURE / AI_RULES / docs/design-system` 全套同步。
+
+#### 移除
+
+- 首页 4 句自动轮播导语盒子与 `悬停暂停` / 轮播刻度；`bento-card__points` 大段列表；案卷 180 字工程概览段、Rail metrics 与 6 节瀑布流；开源页第 6 节重复 Markdown；简历重复邮箱按钮与长提示条；关于页 3 段复读正文；404 的 3 处重复 Ctrl K / help 提醒；Footer 重复的「复制自荐语」按钮。
+
+#### 修复
+
+- 简历后端视角高亮覆盖补全：`BACKEND_PATTERNS` 增补真实机制词「原子提交」，后端视角高亮由 20 处补足至 21 处（提示条 / `data-resume-highlight-count` / DOM `mark` 三处一致；AI 视角 45 处不变）。
+- `#challenge-N` 深链在 4 视窗下可直接定位并展开目标；打印态下 4 视窗与折叠难点不再丢失；深色主题 A4 打印无隐形字；375px 演练台 Tab 截断与 Lab 03 窄屏挤压；速审态在输入框 / CommandBar / 对话框内按 `B` 不再误触发；`?lens=` / `?mode=` 与路由切换后的状态漂移。
+
+### 验证
+
+- 命令：`npx vue-tsc --noEmit` → `npm run build` → `npm run og` → `node release-gate-v8.mjs`（`npm test` 等价）。
+- 结果：**1218 PASS / 0 FAIL / 0 BLOCKED / 0 NOT_RUN**（2026-12-28 默认全量运行，含 typecheck + build，约 350s；分段 static 177 / build 7 / brief 58 / home 142 / detail 401 / resume 48 / ai 65 / about 44 / notfound 42 / shell 87 / responsive 56 / a11y 29 / screenshots 62）；报告 `test-results/v8/report.md`（含逐项证据、关键数值与失败清单）。
+- 入口主包：`dist/assets/index-*.js`（最终复核 `index-AAJYV5t4.js`）raw 161,869 B，gzip 60,165 B = **58.75 KiB**（口径 `gzip 后字节 / 1024`，沿用 v7 `checkEntryBundle`；Vite 控制台十进制显示 60.17 kB；上限 60 KiB）。
+- 证据留存：29 张截图（375/768/1280/1440，含深浅色与速审态）+ 2 份 A4 打印 PDF（`project-jiangnan-print.pdf`、`resume-dark-print.pdf`）写入 `test-results/v8/`（`test-results/` 在 `.gitignore` 内，不提交）。
+- `release-gate-v6.mjs` / `release-gate-v7.mjs` 未修改；v7 基线仍为 818 PASS / 0 FAIL。
+
 ## [7.0.0] - 2026-12-27
+
 
 ### 「Atelier Instrument · 精密工程实证台」（3 阶段实施）
 

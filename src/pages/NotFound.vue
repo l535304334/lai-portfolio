@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, Search, Terminal } from 'lucide-vue-next'
 import { useCommandBar } from '@/composables/useCommandBar'
+import { useBriefMode } from '@/composables/useBriefMode'
 import { COMMAND_EVIDENCE, type EvidenceCommand } from '@/data/command-index'
+import { SELF_PROMO_TEXT } from '@/data/self-promo'
 import { DEMO_LABELS, isDemoKind, type DemoKind } from '@/types/demo'
 
 interface Suggestion {
@@ -25,6 +27,8 @@ interface TerminalEntry {
   id: number
   input: string
   output?: string
+  /** 以列表渲染的结构化输出（tldr 硬证据） */
+  lines?: string[]
   matches?: SearchMatch[]
 }
 
@@ -37,6 +41,17 @@ interface MatchRule {
 const route = useRoute()
 const router = useRouter()
 const { open } = useCommandBar()
+const { setBrief } = useBriefMode()
+
+const EMAIL = '535304334@qq.com'
+
+/** tldr：4 条可核实的硬证据；数字均来自项目文档与证据索引 */
+const TLDR_LINES: readonly string[] = [
+  '江南出行：统一锁序 + SKIP LOCKED，并发抢单 0 死锁；三端隔离防超卖。',
+  'BusAgent：3s 超时、关闭自动重试；异常回退本地比较并标注 MODEL / LOCAL / FALLBACK 来源。',
+  '自适应刷题：7 维 LinUCB，72 万次离线仿真；默认 7.1% 低于随机 10.1%，调参后回到 8.9%。',
+  '离线刷题：5,909 题库、4 层沙箱拦 6 类不可信导入；双端同核零外网，冷启 0.2s。',
+]
 
 /* ------------------------------------------------------------------ *
  * 路由目录：终端 ls / open / 关键词检索与推荐卡片共用同一份数据
@@ -257,6 +272,9 @@ const HELP_TEXT = [
   '  ls                                     列出全站路由',
   '  open <route>                           打开路由，如 open /resume 或 open resume-backend',
   '  demo <lock|linucb|fallback|sandbox>    打开首页演练台',
+  '  tldr                                   4 条可核实的硬证据',
+  '  hire                                   复制邮箱与 60 字自荐',
+  '  brief                                  开启 30 秒速审并回到首页',
   '  clear                                  清空终端输出',
   '',
   '直接输入关键词（如 java / mysql / ai / cv）会实时匹配路由与技术证据。',
@@ -308,10 +326,73 @@ const inputRef = ref<HTMLInputElement | null>(null)
 const screenRef = ref<HTMLElement | null>(null)
 let entrySeq = 0
 
+/* 复制反馈：与终端同色系的 aria-live 状态行，不打断输入 */
+const feedback = ref('')
+const feedbackError = ref(false)
+let feedbackTimer: number | null = null
+
+function setFeedback(message: string, tone: 'ok' | 'error' = 'ok') {
+  if (feedbackTimer !== null) {
+    window.clearTimeout(feedbackTimer)
+    feedbackTimer = null
+  }
+  feedbackError.value = tone === 'error'
+  if (feedback.value === message) {
+    feedback.value = ''
+    void nextTick(() => {
+      feedback.value = message
+    })
+  } else {
+    feedback.value = message
+  }
+  if (!message) return
+  feedbackTimer = window.setTimeout(() => {
+    feedback.value = ''
+    feedbackError.value = false
+    feedbackTimer = null
+  }, 7000)
+}
+
+function clearFeedback() {
+  if (feedbackTimer !== null) {
+    window.clearTimeout(feedbackTimer)
+    feedbackTimer = null
+  }
+  feedback.value = ''
+  feedbackError.value = false
+}
+
+/** 优先异步剪贴板，权限不可用时降级到离屏 textarea */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // 剪贴板权限拒绝或非安全上下文：走下方降级
+  }
+  try {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.top = '-9999px'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(area)
+    return ok
+  } catch {
+    return false
+  }
+}
+
 const trimmedInput = computed(() => input.value.trim())
 
 const isCommandInput = computed(() =>
-  /^(help|ls|clear|open|demo)(\s|$)/i.test(trimmedInput.value),
+  /^(help|ls|clear|open|demo|tldr|hire|brief)(\s|$)/i.test(trimmedInput.value),
 )
 
 const liveMatches = computed<SearchMatch[]>(() => {
@@ -345,6 +426,7 @@ function recordHistory(command: string) {
 function clearScreen() {
   entries.value = []
   showInitial.value = false
+  clearFeedback()
 }
 
 function runCommand(raw: string) {
@@ -410,6 +492,31 @@ function runCommand(raw: string) {
       void router.push({ path: '/', query: { demo: arg } }).catch(() => undefined)
       return
     }
+  } else if (lower === 'tldr') {
+    entry.lines = [...TLDR_LINES]
+  } else if (lower === 'hire') {
+    entry.output = `邮箱：${EMAIL}\n自荐：${SELF_PROMO_TEXT}`
+    entries.value.push(entry)
+    scrollScreenToBottom()
+    setFeedback('')
+    void copyText(`${EMAIL}\n${SELF_PROMO_TEXT}`).then((ok) => {
+      setFeedback(
+        ok ? '已复制邮箱 + 60 字自荐' : `复制失败，请手动复制：${EMAIL}`,
+        ok ? 'ok' : 'error',
+      )
+    })
+    return
+  } else if (lower === 'brief') {
+    entry.output = '→ 已开启 30s 速审，正在返回首页。'
+    entries.value.push(entry)
+    scrollScreenToBottom()
+    try {
+      setBrief(true)
+    } catch {
+      // 存储不可用时仍通过下方路由查询参数进入速审态
+    }
+    void router.push({ path: '/', query: { mode: 'brief' } }).catch(() => undefined)
+    return
   } else {
     const matches = searchMatches(command, 8)
     entry.matches = matches
@@ -478,6 +585,11 @@ function handleKeydown(event: KeyboardEvent) {
     navigateHistory(1)
   }
 }
+
+onBeforeUnmount(() => {
+  if (feedbackTimer !== null) window.clearTimeout(feedbackTimer)
+  feedbackTimer = null
+})
 </script>
 
 <template>
@@ -492,7 +604,7 @@ function handleKeydown(event: KeyboardEvent) {
         <p class="nf__code" aria-hidden="true">404</p>
         <h1 id="nf-title" class="nf__title">路由未命中 · 404</h1>
         <p class="nf__text">
-          这个地址不在站点路由表里。你可以点下方推荐直达，或在右侧终端里直接输入命令与关键词检索。
+          这个地址不在站点路由表里。下方是可能想去的页面，终端接受命令与关键词检索。
         </p>
         <div class="nf__actions">
           <RouterLink to="/" class="btn btn--primary nf__home">
@@ -501,15 +613,12 @@ function handleKeydown(event: KeyboardEvent) {
           </RouterLink>
           <button type="button" class="btn btn--secondary nf__search" @click="openSearch">
             <Search :size="16" aria-hidden="true" />
-            全局检索 (Ctrl K)
+            全局检索
           </button>
         </div>
-        <p class="nf__kbd-hint">
-          提示：按 <kbd>Ctrl</kbd> <kbd>K</kbd> 可在任意页面唤起命令面板
-        </p>
       </div>
 
-      <section class="nf__diag" aria-label="HTTP 诊断终端">
+      <section class="nf__diag" aria-label="HTTP 诊断终端" data-terminal>
         <header class="nf__diag-bar" aria-hidden="true">
           <span class="nf__dots"><i /><i /><i /></span>
           <span class="nf__diag-path mono">guest@lai-portfolio: ~ — 404</span>
@@ -534,6 +643,16 @@ function handleKeydown(event: KeyboardEvent) {
               <span class="nf__input">{{ entry.input }}</span>
             </p>
             <pre v-if="entry.output" class="nf__output"><code>{{ entry.output }}</code></pre>
+            <ul v-if="entry.lines?.length" class="nf__out-list" data-tldr-list>
+              <li
+                v-for="(line, lineIndex) in entry.lines"
+                :key="lineIndex"
+                class="nf__out-item"
+                data-tldr-item
+              >
+                {{ line }}
+              </li>
+            </ul>
             <div v-if="entry.matches?.length" class="nf__chips">
               <RouterLink
                 v-for="match in entry.matches"
@@ -589,7 +708,7 @@ function handleKeydown(event: KeyboardEvent) {
             autocorrect="off"
             spellcheck="false"
             enterkeyhint="go"
-            placeholder="输入 help 查看可用命令"
+            placeholder="输入 help 或 tldr"
             aria-describedby="nf-terminal-hint"
             data-404-input
             @keydown="handleKeydown"
@@ -597,20 +716,42 @@ function handleKeydown(event: KeyboardEvent) {
           />
         </form>
 
+        <p
+          class="nf__feedback"
+          :class="{ 'is-visible': feedback !== '', 'is-error': feedbackError }"
+          data-term-feedback
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {{ feedback }}
+        </p>
+
         <div class="nf__quick" role="group" aria-label="快捷指令">
           <span class="nf__quick-label">快捷指令</span>
           <button
             type="button"
             class="nf__quick-btn"
-            data-404-quick="help"
-            @click="quickRun('help')"
+            data-404-quick="tldr"
+            data-term-cmd="tldr"
+            @click="quickRun('tldr')"
           >
-            help
+            tldr
+          </button>
+          <button
+            type="button"
+            class="nf__quick-btn"
+            data-404-quick="demo lock"
+            data-term-cmd="demo lock"
+            @click="quickRun('demo lock')"
+          >
+            demo lock
           </button>
           <button
             type="button"
             class="nf__quick-btn"
             data-404-quick="ls"
+            data-term-cmd="ls"
             @click="quickRun('ls')"
           >
             ls
@@ -618,16 +759,17 @@ function handleKeydown(event: KeyboardEvent) {
           <button
             type="button"
             class="nf__quick-btn"
-            data-404-quick="demo lock"
-            @click="quickRun('demo lock')"
+            data-404-quick="hire"
+            data-term-cmd="hire"
+            @click="quickRun('hire')"
           >
-            demo lock
+            hire
           </button>
         </div>
 
         <p id="nf-terminal-hint" class="nf__sr-only">
-          输入 help 查看命令，Enter 执行，上下方向键翻阅历史；ls 列出全站路由，open
-          打开路由，demo 打开演练，clear 清屏，任意关键词实时检索。
+          输入 help 查看命令，Enter 执行，上下方向键翻阅历史；tldr 给出四条硬证据，hire
+          复制邮箱与 60 字自荐，brief 开启 30 秒速审并回到首页，任意关键词实时检索。
         </p>
       </section>
     </div>
@@ -643,7 +785,7 @@ function handleKeydown(event: KeyboardEvent) {
             <code>{{ matchedRule.label }}</code> 匹配；也可以回到首页或打开搜索。
           </template>
           <template v-else>
-            没匹配到专属入口，先给出 3 个默认推荐；也可以在右侧终端输入关键词检索。
+            没匹配到专属入口，先给出 3 个默认推荐；也可以直接在终端输入关键词检索。
           </template>
         </p>
       </div>
@@ -670,7 +812,6 @@ function handleKeydown(event: KeyboardEvent) {
     </section>
 
     <footer class="nf__footer">
-      <p>按 Ctrl K 打开全局检索；也可以在终端输入 help 查看命令。</p>
       <p>
         依然找不到？<RouterLink to="/about">去关于页联系我</RouterLink>，或查看
         <a
@@ -756,27 +897,6 @@ function handleKeydown(event: KeyboardEvent) {
 
 .nf__actions .btn {
   min-height: 44px;
-}
-
-.nf__kbd-hint {
-  margin: var(--space-4) 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  line-height: 1.6;
-}
-
-.nf__kbd-hint kbd {
-  display: inline-block;
-  margin-inline: 0.1em;
-  padding: 0.08em 0.42em;
-  border: 1px solid var(--color-border);
-  border-bottom-width: 2px;
-  border-radius: var(--radius-xs);
-  background: var(--color-card);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  line-height: 1.5;
 }
 
 /* ------------------------------------------------------------------ *
@@ -933,6 +1053,34 @@ function handleKeydown(event: KeyboardEvent) {
   color: var(--term-muted);
 }
 
+.nf__out-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nf__out-item {
+  position: relative;
+  margin: 0;
+  padding-left: 1.05rem;
+  color: var(--term-text);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.nf__out-item::before {
+  content: '';
+  position: absolute;
+  left: 0.15rem;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--term-green);
+}
+
 .nf__chips {
   display: flex;
   flex-wrap: wrap;
@@ -1034,6 +1182,29 @@ function handleKeydown(event: KeyboardEvent) {
 
 .nf__input-field::placeholder {
   color: var(--term-dim);
+}
+
+/* 复制反馈：始终留在 DOM 的 aria-live 状态行，空态占位避免布局跳动 */
+.nf__feedback {
+  min-height: 1.55em;
+  margin: 0;
+  padding: 0 var(--space-5);
+  background: var(--term-panel);
+  color: var(--term-green);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.nf__feedback.is-visible {
+  opacity: 1;
+}
+
+.nf__feedback.is-error {
+  color: var(--term-amber);
 }
 
 .nf__quick {
@@ -1295,6 +1466,10 @@ function handleKeydown(event: KeyboardEvent) {
     padding: 0 var(--space-4) var(--space-4);
   }
 
+  .nf__feedback {
+    padding-inline: var(--space-4);
+  }
+
   .nf__suggest-item {
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-2) var(--space-3);
@@ -1314,7 +1489,8 @@ function handleKeydown(event: KeyboardEvent) {
   .nf__chip,
   .nf__suggest-item,
   .nf__suggest-go,
-  .nf__quick-btn {
+  .nf__quick-btn,
+  .nf__feedback {
     transition: none;
   }
 

@@ -41,7 +41,7 @@ import type {
   ResumeProjectEntry,
   ResumeSkillEntry,
 } from '../types/resume'
-import { renderCode } from './code-blueprint'
+import { renderCode, sanitizeHighlightLines } from './code-blueprint'
 import { renderMarkdown } from './markdown'
 
 const VIRTUAL_CONTENT_ID = 'virtual:content'
@@ -152,6 +152,15 @@ function parseConstraints(raw: unknown): ProjectConstraint[] | undefined {
 
 type RawCodeBlueprint = Omit<CodeBlueprint, 'html'>
 
+/** 读取 highlightLines 原始数组，仅保留整数；越界/非法行号在 renderCodeBlueprints 中按代码行数过滤 */
+function parseHighlightLines(raw: unknown): number[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const lines = raw
+    .map((value) => (typeof value === 'number' ? value : Number(value)))
+    .filter((value) => Number.isInteger(value))
+  return lines.length > 0 ? lines : undefined
+}
+
 function parseCodeBlueprints(raw: unknown): RawCodeBlueprint[] | undefined {
   if (!Array.isArray(raw)) return undefined
   const items = raw
@@ -167,6 +176,7 @@ function parseCodeBlueprints(raw: unknown): RawCodeBlueprint[] | undefined {
         filename: String(r.filename ?? ''),
         code,
         caption: r.caption ? String(r.caption) : undefined,
+        highlightLines: parseHighlightLines(r.highlightLines),
       }
     })
     .filter((item): item is RawCodeBlueprint => item !== null)
@@ -177,10 +187,18 @@ async function renderCodeBlueprints(raw: unknown): Promise<CodeBlueprint[] | und
   const blueprints = parseCodeBlueprints(raw)
   if (!blueprints) return undefined
   return Promise.all(
-    blueprints.map(async (blueprint) => ({
-      ...blueprint,
-      html: await renderCode(blueprint.code, blueprint.language),
-    })),
+    blueprints.map(async (blueprint): Promise<CodeBlueprint> => {
+      const highlightLines = sanitizeHighlightLines(blueprint.highlightLines, blueprint.code)
+      return {
+        title: blueprint.title,
+        language: blueprint.language,
+        filename: blueprint.filename,
+        code: blueprint.code,
+        ...(blueprint.caption ? { caption: blueprint.caption } : {}),
+        ...(highlightLines.length > 0 ? { highlightLines } : {}),
+        html: await renderCode(blueprint.code, blueprint.language, highlightLines),
+      }
+    }),
   )
 }
 
@@ -198,6 +216,7 @@ function parseInterviewQas(raw: unknown): InterviewQa[] | undefined {
         answer,
         boundary: r.boundary ? String(r.boundary) : undefined,
         followUp: r.followUp ? String(r.followUp) : undefined,
+        tldr: r.tldr ? String(r.tldr) : undefined,
       }
     })
     .filter((item): item is InterviewQa => item !== null)

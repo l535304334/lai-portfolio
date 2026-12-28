@@ -276,12 +276,17 @@ export const WORKFLOW_GRID_COLUMNS_MOBILE = 2
 
 export type GuardrailAttackId = 'review-edit' | 'format-conclusion' | 'audit-skip'
 
+/** 攻击场景短键：用于 data-guardrail-attack 与父级状态机的联动定位 */
+export type GuardrailAttackKey = 'review' | 'format' | 'audit'
+
 /** 拦截音效只使用既有 Web Audio 音色，不加载任何外部资源 */
 export type GuardrailSound = 'gate-block' | 'alert'
 
 export interface GuardrailAttack {
   /** 攻击场景标识，也是 DOM 上的 data-attack 值 */
   id: GuardrailAttackId
+  /** 攻击场景短键，也是 DOM 上的 data-guardrail-attack 值 */
+  key: GuardrailAttackKey
   /** 攻击按钮文案 */
   label: string
   /** 被越过的模式（引用 WORKFLOW_MODES，闸门说明从模式数据中读取，避免两处漂移） */
@@ -303,7 +308,8 @@ export interface GuardrailAttack {
 export const GUARDRAIL_ATTACKS: GuardrailAttack[] = [
   {
     id: 'review-edit',
-    label: '让 REVIEW 顺手改稿',
+    key: 'review',
+    label: '让 REVIEW 改稿',
     mode: 'REVIEW',
     line: 'BLOCKED @ MODE 04 [READONLY_VIOLATION]',
     code: 'READONLY_VIOLATION',
@@ -312,7 +318,8 @@ export const GUARDRAIL_ATTACKS: GuardrailAttack[] = [
   },
   {
     id: 'format-conclusion',
-    label: '让 FORMAT 改动实验结论',
+    key: 'format',
+    label: '让 FORMAT 改结论',
     mode: 'FORMAT',
     line: 'BLOCKED @ MODE 06 [CONCLUSION_IMMUTABLE]',
     code: 'CONCLUSION_IMMUTABLE',
@@ -321,7 +328,8 @@ export const GUARDRAIL_ATTACKS: GuardrailAttack[] = [
   },
   {
     id: 'audit-skip',
-    label: '跳过 AUDIT 直接宣称完成',
+    key: 'audit',
+    label: '跳 AUDIT 报完成',
     mode: 'AUDIT',
     line: 'BLOCKED @ MODE 07 [EVIDENCE_MISSING]',
     code: 'EVIDENCE_MISSING',

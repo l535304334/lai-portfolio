@@ -29,6 +29,8 @@ export interface CodeBlueprint {
   filename: string
   code: string
   caption?: string
+  /** 关键行号（1-based，2–3 行灵魂逻辑）；构建时渲染为 `.blueprint-line--hl` 高亮行 */
+  highlightLines?: number[]
   /** 由 content 插件在构建时调用 Shiki 生成，仅随 virtual:project-detail 进入详情页分包 */
   html: string
 }
@@ -39,6 +41,8 @@ export interface InterviewQa {
   answer: string
   boundary?: string
   followUp?: string
+  /** 收起时直接露出的 ≤18 字一句话结论（TL;DR） */
+  tldr?: string
 }
 
 export interface Retrospective {

@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { ArrowUpRight, Check, FileText, Lock, ShieldAlert } from 'lucide-vue-next'
 import { aiEngineering } from 'virtual:ai-engineering-content'
 import CorpusDiffCard from '@/components/ai/CorpusDiffCard.vue'
 import GuardrailTester from '@/components/ai/GuardrailTester.vue'
-import MarkdownContent from '@/components/project/MarkdownContent.vue'
 import { useSound } from '@/composables/useSound'
 import {
   WORKFLOW_MODES,
@@ -12,6 +11,7 @@ import {
   WORKFLOW_GRID_COLUMNS,
   WORKFLOW_GRID_COLUMNS_MOBILE,
   WORKFLOW_HASH_NOTES,
+  type GuardrailAttack,
   type WorkflowMode,
   type WorkflowModeId,
 } from '@/data/ai-workflow'
@@ -24,19 +24,45 @@ import type { AgentSkillItem } from '@/types/ai-engineering'
 
 const { playSound } = useSound()
 
-/* ---------- 8 模式状态机 ---------- */
+/* ---------- 8 模式状态机 × 越界联动作战台 ---------- */
 const activeId = ref<WorkflowModeId>('PLAN')
 const trackRef = ref<HTMLOListElement | null>(null)
+const testerRef = ref<InstanceType<typeof GuardrailTester> | null>(null)
+
+/** AUDIT 核对表抽屉：默认折叠；切到 07 或点“跳 AUDIT 报完成”时自动展开 */
+const auditOpen = ref(false)
+/** 最近一次越界攻击；仅当当前模式与其匹配时生效 */
+const attackHit = ref<GuardrailAttack | null>(null)
+const demoRunning = ref(false)
+let demoTimer: number | null = null
+let demoStep = 0
+const PATH_DEMO_STEP_MS = 650
 
 const activeMode = computed<WorkflowMode>(
   () => WORKFLOW_MODES.find((mode) => mode.id === activeId.value) ?? WORKFLOW_MODES[0]!,
 )
 
+/** 当前模式正在命中的越界场景；用户切到其它模式后自动失效 */
+const currentHit = computed<GuardrailAttack | null>(() =>
+  attackHit.value && attackHit.value.mode === activeId.value ? attackHit.value : null,
+)
+
+function stopPathDemo() {
+  if (demoTimer !== null) {
+    window.clearInterval(demoTimer)
+    demoTimer = null
+  }
+  demoRunning.value = false
+}
+
 function selectMode(id: WorkflowModeId, focus = false) {
+  stopPathDemo()
   if (id !== activeId.value) {
     activeId.value = id
     playSound('relay')
   }
+  if (id === 'AUDIT') auditOpen.value = true
+  attackHit.value = null
   if (focus) {
     void nextTick(() => {
       trackRef.value
@@ -48,6 +74,61 @@ function selectMode(id: WorkflowModeId, focus = false) {
 
 function onNodeClick(id: WorkflowModeId) {
   selectMode(id)
+}
+
+/** 越界按钮 → 状态机跳到 04 / 06 / 07，并触发赤陶脉冲与闸门 / 证据高亮 */
+function onGuardrailAttack(attack: GuardrailAttack) {
+  stopPathDemo()
+  activeId.value = attack.mode
+  if (attack.mode === 'AUDIT') auditOpen.value = true
+  // 同一攻击重复点击时先摘除再挂回，确保脉冲动画重新触发
+  if (attackHit.value?.key === attack.key && attackHit.value?.mode === attack.mode) {
+    attackHit.value = null
+    void nextTick(() => {
+      attackHit.value = attack
+    })
+  } else {
+    attackHit.value = attack
+  }
+}
+
+function toggleAudit() {
+  auditOpen.value = !auditOpen.value
+  if (auditOpen.value) playSound('switch')
+}
+
+/** 正常路径演示：PLAN → … → FREEZE 依次走通，经过 AUDIT 时展开核对表 */
+function togglePathDemo() {
+  if (demoRunning.value) {
+    stopPathDemo()
+    return
+  }
+  stopPathDemo()
+  attackHit.value = null
+  auditOpen.value = false
+  demoStep = 0
+  activeId.value = WORKFLOW_MODES[0]!.id
+  demoRunning.value = true
+  demoTimer = window.setInterval(() => {
+    demoStep += 1
+    const next = WORKFLOW_MODES[demoStep]
+    if (!next) {
+      stopPathDemo()
+      return
+    }
+    activeId.value = next.id
+    if (next.id === 'AUDIT') auditOpen.value = true
+    if (!next.next) stopPathDemo()
+  }, PATH_DEMO_STEP_MS)
+}
+
+function resetWorkbench() {
+  stopPathDemo()
+  attackHit.value = null
+  auditOpen.value = false
+  activeId.value = 'PLAN'
+  testerRef.value?.reset()
+  playSound('switch')
 }
 
 // 与样式里 ≤900px 折为 2 列的断点一致，上下键按当前网格列数跨行
@@ -87,6 +168,10 @@ function onTrackKeydown(event: KeyboardEvent) {
   event.preventDefault()
   selectMode(nextMode.id, true)
 }
+
+onBeforeUnmount(() => {
+  stopPathDemo()
+})
 
 /* ---------- Skill 许可状态：只依据内容里的版本 / platform / 边界事实推导 ---------- */
 type LicenseStatus = 'mit' | 'unlicensed' | 'unknown'
@@ -133,13 +218,13 @@ function renderCell(text: string): string {
       <p v-if="aiEngineering.subtitle" class="oss__sub">{{ aiEngineering.subtitle }}</p>
     </header>
 
-    <!-- 01 · 开源 Agent Skills -->
+    <!-- 01 · 两个开源 Skill -->
     <section class="oss__section" aria-labelledby="oss-skills-title">
       <div class="oss__sec-head">
         <p class="oss__eyebrow mono">01 / OPEN SOURCE</p>
-        <h2 id="oss-skills-title" class="oss__sec-title">开源 Agent Skills</h2>
+        <h2 id="oss-skills-title" class="oss__sec-title">两个开源 Agent Skill</h2>
         <p class="oss__sec-sub">
-          两个日常使用的开源 Skill：一个约束报告工作流的模式边界，一个约束文学语料对读的证据留痕。
+          一个约束报告工作流的模式边界，一个约束语料对读的证据留痕。
         </p>
       </div>
 
@@ -195,14 +280,20 @@ function renderCell(text: string): string {
       </div>
     </section>
 
-    <!-- 02 · 8 模式状态机 -->
-    <section id="workflow" class="oss__section workflow" :data-active-mode="activeId" aria-labelledby="workflow-title">
+    <!-- 02 · 状态机 × 越界联动作战台 -->
+    <section
+      id="workflow"
+      class="oss__section workflow"
+      :data-active-mode="activeId"
+      :data-ai-mode="activeId"
+      :data-ai-hit="currentHit?.key"
+      aria-labelledby="workflow-title"
+    >
       <div class="oss__sec-head">
-        <p class="oss__eyebrow mono">02 / STATE MACHINE</p>
-        <h2 id="workflow-title" class="oss__sec-title">报告工作流 · 8 模式状态机</h2>
+        <p class="oss__eyebrow mono">02 / STATE MACHINE × GUARDRAIL</p>
+        <h2 id="workflow-title" class="oss__sec-title">状态机 × 越界联动作战台</h2>
         <p class="oss__sec-sub">
-          来自 <code class="mono">academic-report-workflow-skill</code>：每个模式只做自己边界内的事。
-          点击或键盘（← → ↑ ↓ Home End）切换，查看核心职责、允许动作、硬性禁区与验收产物。
+          8 模式来自 <code class="mono">academic-report-workflow-skill</code>：点下方越界按钮，状态机跳到 04 / 06 / 07 并亮起被撞闸门。
         </p>
       </div>
 
@@ -217,8 +308,13 @@ function renderCell(text: string): string {
           <button
             type="button"
             class="workflow__node"
-            :class="{ 'is-active': mode.id === activeId }"
+            :class="{
+              'is-active': mode.id === activeId,
+              'is-attack-pulse': attackHit?.mode === mode.id,
+            }"
             :data-mode="mode.id"
+            :data-ai-mode-active="mode.id === activeId ? 'true' : undefined"
+            :data-pulse="attackHit?.mode === mode.id ? 'true' : undefined"
             :aria-pressed="mode.id === activeId"
             :aria-current="mode.id === activeId ? 'step' : undefined"
             :aria-controls="'workflow-detail'"
@@ -227,6 +323,7 @@ function renderCell(text: string): string {
             <span class="workflow__idx mono">{{ mode.order }}</span>
             <span class="workflow__id mono">{{ mode.id }}</span>
             <span class="workflow__name">{{ mode.name }}</span>
+            <span v-if="attackHit?.mode === mode.id" class="workflow__node-hit mono">BLOCKED</span>
           </button>
           <span
             v-if="index < WORKFLOW_MODES.length - 1"
@@ -298,7 +395,14 @@ function renderCell(text: string): string {
           </section>
         </div>
 
-        <footer class="workflow__guard">
+        <footer class="workflow__guard" :class="{ 'is-hit': currentHit !== null }">
+          <p v-if="currentHit" class="workflow__attack-line" data-ai-hit-line>
+            <ShieldAlert :size="13" :stroke-width="2.2" aria-hidden="true" />
+            <span>
+              <strong class="mono">{{ currentHit.line }}</strong>
+              <span class="workflow__attack-remedy">{{ currentHit.remedy }}</span>
+            </span>
+          </p>
           <p>
             <Lock :size="13" :stroke-width="2.2" aria-hidden="true" />
             <span><strong>闸门：</strong>{{ activeMode.guard }}</span>
@@ -312,14 +416,48 @@ function renderCell(text: string): string {
         </footer>
       </article>
 
-      <!-- AUDIT / FREEZE 的校验记录 -->
-      <div class="workflow__audit surface-card">
+      <div class="workflow__tools">
+        <button
+          type="button"
+          class="workflow__tool workflow__audit-toggle"
+          :class="{ 'is-hit': currentHit?.key === 'audit' }"
+          data-audit-toggle
+          :aria-expanded="auditOpen"
+          aria-controls="workflow-audit"
+          @click="toggleAudit"
+        >
+          07 AUDIT 核对表 {{ auditOpen ? '▴' : '▾' }}
+        </button>
+        <button
+          type="button"
+          class="workflow__tool"
+          data-path-demo
+          :data-running="demoRunning ? 'true' : undefined"
+          @click="togglePathDemo"
+        >
+          {{ demoRunning ? '暂停演示' : '走通正常路径' }}
+        </button>
+        <button type="button" class="workflow__tool" data-path-reset @click="resetWorkbench">
+          复位
+        </button>
+      </div>
+
+      <!-- AUDIT / FREEZE 的校验记录：默认折叠，切到 07 或点“跳 AUDIT 报完成”自动展开 -->
+      <div
+        v-show="auditOpen"
+        id="workflow-audit"
+        class="workflow__audit surface-card"
+        :class="{ 'is-hit': currentHit?.key === 'audit' }"
+        data-audit-drawer
+        :data-audit-pulse="currentHit?.key === 'audit' ? 'true' : undefined"
+        aria-label="07 AUDIT 核对表与 SHA-256 校验记录"
+      >
         <div class="workflow__audit-head">
           <h3 class="workflow__audit-title">
             <span class="mono">AUDIT</span> · 实际交付物核对表 &amp; SHA-256 校验记录
           </h3>
           <p class="workflow__audit-sub">
-            AUDIT 只核对实际交付物，不替作者补写；FREEZE 复核 SHA-256 一致后锁定版本。
+            只核对实际交付物，不补写；FREEZE 复核 SHA-256 一致后锁定版本。
           </p>
         </div>
 
@@ -346,42 +484,24 @@ function renderCell(text: string): string {
           </li>
         </ul>
       </div>
-    </section>
 
-    <!-- 03 · 越界故障注入器 -->
-    <section id="guardrail" class="oss__section" aria-labelledby="guardrail-section-title">
-      <div class="oss__sec-head">
-        <p class="oss__eyebrow mono">03 / GUARDRAIL TESTER</p>
-        <h2 id="guardrail-section-title" class="oss__sec-title">越界故障注入器</h2>
-        <p class="oss__sec-sub">
-          三个越界动作只打到本页状态机，不发起任何真实外网请求；被 REVIEW / FORMAT / AUDIT
-          闸门拦截的经过会实时写进终端日志。
-        </p>
+      <div id="guardrail" class="workflow__lab">
+        <GuardrailTester
+          ref="testerRef"
+          :active-mode="activeId"
+          :active-attack="currentHit?.key ?? null"
+          @attack="onGuardrailAttack"
+        />
       </div>
-      <GuardrailTester />
     </section>
 
-    <!-- 04 · 语料命题修订 Diff 卡 -->
-    <section id="corpus" class="oss__section" aria-labelledby="corpus-section-title">
-      <div class="oss__sec-head">
-        <p class="oss__eyebrow mono">04 / CORPUS REVISION</p>
-        <h2 id="corpus-section-title" class="oss__sec-title">语料命题修订 Diff 卡</h2>
-        <p class="oss__sec-sub">
-          <code class="mono">literary-corpus-review-skill</code> 的留痕机制：新证据推翻旧判断时，
-          旧命题、新反例与修订记录同时保留，不静默覆盖。
-        </p>
-      </div>
-      <CorpusDiffCard />
-    </section>
-
-    <!-- 05 · 业务项目 AI 治理矩阵 -->
+    <!-- 03 · 治理矩阵与语料 Diff -->
     <section id="governance" class="oss__section governance" aria-labelledby="governance-title">
       <div class="oss__sec-head">
-        <p class="oss__eyebrow mono">05 / GOVERNANCE MATRIX</p>
-        <h2 id="governance-title" class="oss__sec-title">业务项目 AI 治理矩阵</h2>
+        <p class="oss__eyebrow mono">03 / GOVERNANCE × CORPUS</p>
+        <h2 id="governance-title" class="oss__sec-title">治理矩阵与语料 Diff</h2>
         <p class="oss__sec-sub">
-          江南出行的 BusAgent 与两地 Love 的 9 个 DeepSeek AI 云函数，按四个维度对照：
-          模型能碰哪一段、输入被裁到多小、失败退到哪里、谁有权调用。
+          两个业务项目按四个维度对照：调用边界、隐私脱敏、超时降级、鉴权审核。
         </p>
       </div>
 
@@ -435,11 +555,14 @@ function renderCell(text: string): string {
           </li>
         </ul>
       </div>
-    </section>
 
-    <!-- 04 · 原则与边界（Markdown） -->
-    <section v-if="aiEngineering.html" class="oss__section oss__body surface-card" aria-label="落地原则与已知边界">
-      <MarkdownContent :html="aiEngineering.html" />
+      <div id="corpus" class="oss__subblock" aria-labelledby="corpus-title">
+        <div class="oss__subhead">
+          <p class="oss__eyebrow mono">CORPUS REVISION</p>
+          <h3 id="corpus-title" class="oss__subtitle">语料命题修订 Diff</h3>
+        </div>
+        <CorpusDiffCard />
+      </div>
     </section>
   </div>
 </template>
@@ -505,6 +628,20 @@ function renderCell(text: string): string {
   border: 1px solid var(--color-border);
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
+}
+
+.oss__subblock {
+  margin-top: var(--space-8);
+  scroll-margin-top: var(--space-16);
+}
+
+.oss__subtitle {
+  margin: 0;
+  font-family: var(--font-display, var(--font-sans));
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  line-height: 1.4;
 }
 
 /* ---------- Skills ---------- */
@@ -749,6 +886,25 @@ function renderCell(text: string): string {
   color: var(--color-accent);
 }
 
+.workflow__node.is-attack-pulse {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-bg);
+  color: var(--color-text-primary);
+  box-shadow: inset 0 -2px 0 var(--color-danger);
+  animation: workflow-hit-pulse 0.9s ease;
+}
+
+.workflow__node.is-attack-pulse .workflow__id {
+  color: var(--color-danger);
+}
+
+.workflow__node-hit {
+  font-size: 9px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  color: var(--color-danger);
+}
+
 .workflow__name {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
@@ -967,18 +1123,136 @@ function renderCell(text: string): string {
   font-weight: var(--font-weight-semibold);
 }
 
+.workflow__guard p > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workflow__guard.is-hit {
+  border-color: var(--color-danger-border);
+  border-left-color: var(--color-danger);
+  background-color: var(--color-danger-bg);
+  animation: workflow-guard-hit 0.9s ease;
+}
+
+.workflow__guard.is-hit strong,
+.workflow__guard.is-hit p > svg {
+  color: var(--color-danger);
+}
+
+.workflow__attack-line {
+  color: var(--color-text-primary) !important;
+}
+
+.workflow__attack-line strong {
+  color: var(--color-danger);
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.workflow__attack-remedy {
+  margin-left: 6px;
+  overflow-wrap: anywhere;
+}
+
+@keyframes workflow-hit-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-danger-border), inset 0 -2px 0 var(--color-danger);
+  }
+  40% {
+    box-shadow: 0 0 0 5px var(--color-danger-bg), inset 0 -2px 0 var(--color-danger);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent, inset 0 -2px 0 var(--color-danger);
+  }
+}
+
+@keyframes workflow-guard-hit {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-danger-border);
+  }
+  40% {
+    box-shadow: 0 0 0 4px var(--color-danger-bg);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
 .workflow__fallback {
   padding-top: 6px;
   border-top: 1px dashed var(--color-border);
   color: var(--color-text-muted) !important;
 }
 
-.workflow__audit {
+.workflow__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--space-4);
+}
+
+.workflow__tool {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9999px;
+  background-color: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.workflow__tool:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+}
+
+.workflow__tool:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.workflow__audit-toggle {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+.workflow__audit-toggle.is-hit {
+  border-color: var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.workflow__lab {
   margin-top: var(--space-5);
+  scroll-margin-top: var(--space-16);
+}
+
+.workflow__audit {
+  margin-top: var(--space-3);
   padding: var(--space-5) var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.workflow__audit.is-hit {
+  border-color: var(--color-danger-border);
+  animation: workflow-guard-hit 0.9s ease;
 }
 
 .workflow__audit-head {
@@ -1250,11 +1524,6 @@ function renderCell(text: string): string {
   padding-top: 2px;
 }
 
-/* ---------- md body ---------- */
-.oss__body {
-  padding: var(--space-6);
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1370,7 +1639,6 @@ function renderCell(text: string): string {
   }
 
   .oss-card,
-  .oss__body,
   .workflow__detail,
   .workflow__audit,
   .gov {
@@ -1437,12 +1705,19 @@ function renderCell(text: string): string {
 
 @media (prefers-reduced-motion: reduce) {
   .workflow__node,
+  .workflow__tool,
   .oss-item__repo {
     transition: none;
   }
 
   .workflow__node:active {
     transform: none;
+  }
+
+  .workflow__node.is-attack-pulse,
+  .workflow__guard.is-hit,
+  .workflow__audit.is-hit {
+    animation: none;
   }
 }
 
@@ -1453,7 +1728,6 @@ function renderCell(text: string): string {
   }
 
   .oss-card,
-  .oss__body,
   .workflow__detail,
   .workflow__audit,
   .gov {
@@ -1482,6 +1756,15 @@ function renderCell(text: string): string {
 
   .workflow__node {
     box-shadow: none !important;
+  }
+
+  .workflow__tools {
+    display: none !important;
+  }
+
+  .workflow__audit {
+    display: flex !important;
+    margin-top: 14px;
   }
 
   .workflow__col--ok,

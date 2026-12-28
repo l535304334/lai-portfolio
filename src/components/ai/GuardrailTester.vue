@@ -7,13 +7,30 @@ import {
   WORKFLOW_MODES,
   type GuardrailAttack,
   type GuardrailAttackId,
+  type GuardrailAttackKey,
   type GuardrailLogEntry,
+  type WorkflowModeId,
 } from '@/data/ai-workflow'
 
 interface AttackView extends GuardrailAttack {
   modeOrder: string
   modeName: string
 }
+
+const props = withDefaults(
+  defineProps<{
+    activeMode?: WorkflowModeId
+    activeAttack?: GuardrailAttackKey | null
+  }>(),
+  {
+    activeMode: 'PLAN',
+    activeAttack: null,
+  },
+)
+
+const emit = defineEmits<{
+  (event: 'attack', attack: GuardrailAttack): void
+}>()
 
 const { playSound } = useSound()
 
@@ -61,17 +78,28 @@ function runAttack(attack: AttackView) {
     pulseTimer = null
   }, 460)
   playSound(attack.sound)
+  emit('attack', attack)
 }
 
-function clearLog() {
+function resetState() {
   logs.value = []
   pulsingId.value = null
   if (pulseTimer !== null) {
     window.clearTimeout(pulseTimer)
     pulseTimer = null
   }
+}
+
+function clearLog() {
+  resetState()
   playSound('switch')
 }
+
+function reset() {
+  resetState()
+}
+
+defineExpose({ reset })
 
 onBeforeUnmount(() => {
   if (pulseTimer !== null) window.clearTimeout(pulseTimer)
@@ -91,14 +119,7 @@ onBeforeUnmount(() => {
     <div class="guardrail__head">
       <div class="guardrail__head-copy">
         <p class="guardrail__eyebrow mono">LAB // GUARDRAIL TESTER</p>
-        <h3 id="guardrail-title" class="guardrail__title">
-          试试破坏护栏
-          <span class="guardrail__title-en mono">· GUARDRAIL TESTER</span>
-        </h3>
-        <p class="guardrail__sub">
-          三个场景分别越过 REVIEW / FORMAT / AUDIT 的边界，由各自闸门拦截并提示处置动作；
-          只在本地运行。
-        </p>
+        <h3 id="guardrail-title" class="guardrail__title">越界故障注入</h3>
       </div>
       <span class="guardrail__status mono">
         <span class="guardrail__lamp" aria-hidden="true"></span>
@@ -112,7 +133,12 @@ onBeforeUnmount(() => {
         :key="attack.id"
         type="button"
         class="guardrail__attack"
-        :class="{ 'is-pulsing': pulsingId === attack.id }"
+        :class="{
+          'is-pulsing': pulsingId === attack.id,
+          'is-hit': props.activeAttack === attack.key,
+          'is-linked': props.activeMode === attack.mode,
+        }"
+        :data-guardrail-attack="attack.key"
         :data-attack="attack.id"
         :data-mode="attack.mode"
         :aria-controls="'guardrail-log'"
@@ -171,7 +197,7 @@ onBeforeUnmount(() => {
           </p>
         </li>
         <li v-if="logs.length === 0" class="guardrail__idle mono">
-          STANDBY · 尚未注入越界操作；点击上方任意攻击按钮。
+          STANDBY · 尚未注入越界操作。
         </li>
       </ol>
     </div>
@@ -180,7 +206,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .guardrail {
-  margin-top: var(--space-5);
+  margin-top: 0;
   padding: var(--space-5) var(--space-6);
   display: flex;
   flex-direction: column;
@@ -217,7 +243,7 @@ onBeforeUnmount(() => {
 }
 
 .guardrail__title {
-  margin: 0 0 5px;
+  margin: 0;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -226,21 +252,6 @@ onBeforeUnmount(() => {
   font-weight: var(--font-weight-semibold);
   line-height: 1.35;
   color: var(--color-text-primary);
-}
-
-.guardrail__title-en {
-  font-size: 10px;
-  font-weight: var(--font-weight-regular);
-  letter-spacing: 0.14em;
-  color: var(--color-text-muted);
-}
-
-.guardrail__sub {
-  margin: 0;
-  max-width: 66ch;
-  font-size: var(--text-xs);
-  line-height: 1.7;
-  color: var(--color-text-secondary);
 }
 
 .guardrail__status {
@@ -327,6 +338,16 @@ onBeforeUnmount(() => {
   border-color: var(--color-danger);
   background-color: var(--color-danger-bg);
   animation: guardrail-attack-hit 0.42s ease;
+}
+
+.guardrail__attack.is-linked {
+  border-color: var(--color-danger-border);
+}
+
+.guardrail__attack.is-hit {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-bg);
+  box-shadow: inset 0 -2px 0 var(--color-danger);
 }
 
 .guardrail__attack-top {

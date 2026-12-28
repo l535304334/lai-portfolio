@@ -3,10 +3,11 @@ import { ref } from 'vue'
 import type { InterviewQa } from '@/types/project'
 
 /**
- * InterviewDrawer — 面试追问抽屉
+ * InterviewDrawer — 面试追问抽屉（v8）
  *
- * - 默认全部收起；按钮原生键盘可达，aria-expanded / aria-controls 关联答案区域。
- * - 每项只展开「答法」与「诚实边界」（以及可选追问），不虚构指标。
+ * - 默认全部收起；收起时问题下方直接给出 tldr 一句话结论（≤18 字）。
+ * - 按钮原生键盘可达，aria-expanded / aria-controls 关联答案区域。
+ * - 展开后显示「答法」「诚实边界」（以及可选追问），不虚构指标。
  */
 const props = withDefaults(
   defineProps<{
@@ -50,12 +51,21 @@ function numberLabel(index: number): string {
           :id="`interview-${numberLabel(index)}-toggle`"
           type="button"
           class="interview-card__toggle"
+          :class="{ 'has-tldr': !!qa.tldr }"
           :aria-expanded="isOpen(index) ? 'true' : 'false'"
           :aria-controls="`interview-${numberLabel(index)}-body`"
           @click="toggle(index)"
         >
           <span class="interview-card__num mono">追问 {{ numberLabel(index) }}</span>
           <span class="interview-card__question">{{ qa.question }}</span>
+          <span
+            v-if="qa.tldr"
+            class="interview-card__tldr"
+            data-interview-tldr
+          >
+            <span class="brief-kicker interview-card__tldr-tag">TL;DR</span>
+            <span class="interview-card__tldr-text">{{ qa.tldr }}</span>
+          </span>
           <span class="interview-card__icon no-print" aria-hidden="true">
             {{ isOpen(index) ? '−' : '+' }}
           </span>
@@ -98,6 +108,7 @@ function numberLabel(index: number): string {
 }
 
 .interview-card {
+  min-width: 0;
   background-color: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -122,10 +133,11 @@ function numberLabel(index: number): string {
 .interview-card__toggle {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'num question icon';
   align-items: center;
-  gap: var(--space-3);
+  gap: 6px var(--space-3);
   width: 100%;
-  padding: var(--space-4) var(--space-5);
+  padding: 12px var(--space-4);
   border: 0;
   background-color: transparent;
   color: inherit;
@@ -136,6 +148,13 @@ function numberLabel(index: number): string {
   appearance: none;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--transition-fast);
+}
+
+.interview-card__toggle.has-tldr {
+  grid-template-areas:
+    'num question icon'
+    'num tldr icon';
+  align-items: start;
 }
 
 .interview-card__toggle:hover {
@@ -149,6 +168,8 @@ function numberLabel(index: number): string {
 }
 
 .interview-card__num {
+  grid-area: num;
+  justify-self: start;
   flex-shrink: 0;
   padding: 2px 8px;
   border-radius: var(--radius-xs);
@@ -158,10 +179,17 @@ function numberLabel(index: number): string {
   font-size: 11px;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.02em;
+  line-height: 1.5;
   white-space: nowrap;
 }
 
+.interview-card__toggle.has-tldr .interview-card__num,
+.interview-card__toggle.has-tldr .interview-card__icon {
+  margin-top: 1px;
+}
+
 .interview-card__question {
+  grid-area: question;
   min-width: 0;
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
@@ -170,7 +198,35 @@ function numberLabel(index: number): string {
   overflow-wrap: anywhere;
 }
 
+/* 一句话结论：贴在问题下方的暖铜竖线 + 小标，收起即可扫到判断 */
+.interview-card__tldr {
+  grid-area: tldr;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--color-brief);
+}
+
+.interview-card__tldr-tag {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+}
+
+.interview-card__tldr-text {
+  min-width: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.55;
+  color: var(--color-brief-ink);
+  overflow-wrap: anywhere;
+}
+
 .interview-card__icon {
+  grid-area: icon;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -212,15 +268,17 @@ function numberLabel(index: number): string {
 .interview-card__content {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: 0 var(--space-5) var(--space-5);
+  gap: 8px;
+  padding: 10px var(--space-4) var(--space-4);
+  border-top: 1px solid var(--color-border);
 }
 
 .interview-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: var(--space-4);
+  gap: 4px;
+  min-width: 0;
+  padding: 9px var(--space-3);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-border-strong);
@@ -251,14 +309,14 @@ function numberLabel(index: number): string {
   font-size: 11px;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.08em;
-  line-height: 1.4;
+  line-height: 1.5;
   color: var(--color-text-secondary);
 }
 
 .interview-block__label::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 9999px;
   background-color: currentColor;
   flex-shrink: 0;
@@ -275,7 +333,7 @@ function numberLabel(index: number): string {
 .interview-block__text {
   margin: 0;
   font-size: var(--text-sm);
-  line-height: 1.75;
+  line-height: 1.68;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -283,16 +341,16 @@ function numberLabel(index: number): string {
 
 @media (max-width: 640px) {
   .interview-card__toggle {
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
+    gap: 5px 8px;
+    padding: 10px var(--space-3);
   }
 
   .interview-card__content {
-    padding: 0 var(--space-4) var(--space-4);
+    padding: 8px var(--space-3) var(--space-3);
   }
 
   .interview-block {
-    padding: var(--space-3);
+    padding: 8px 10px;
   }
 }
 
@@ -325,6 +383,10 @@ function numberLabel(index: number): string {
     padding-bottom: var(--space-2) !important;
   }
 
+  .interview-card__content {
+    border-top-color: #d4d4d4 !important;
+  }
+
   .interview-block {
     background-color: #ffffff !important;
     border-color: #d4d4d4 !important;
@@ -334,6 +396,15 @@ function numberLabel(index: number): string {
 
   .interview-block__text,
   .interview-card__question {
+    color: #111111 !important;
+  }
+
+  .interview-card__tldr {
+    border-left-color: #555555 !important;
+  }
+
+  .interview-card__tldr-tag,
+  .interview-card__tldr-text {
     color: #111111 !important;
   }
 

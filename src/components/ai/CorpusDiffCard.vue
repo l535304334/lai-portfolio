@@ -11,7 +11,6 @@ const example = CORPUS_PROPOSITION_EXAMPLE
     :aria-label="`${example.title}：${example.skill}（虚构示例）`"
   >
     <div class="corpus__head">
-      <p class="corpus__eyebrow mono">DEMO // FICTIONAL EXAMPLE</p>
       <p class="corpus__flow mono">旧命题 → 新反例 → 留痕修订</p>
       <p class="corpus__intro">{{ example.intro }}</p>
       <p class="corpus__disclaimer" role="note">
@@ -28,7 +27,6 @@ const example = CORPUS_PROPOSITION_EXAMPLE
         <div class="corpus__step-head">
           <span class="corpus__order mono">{{ example.oldClaim.order }}</span>
           <span class="corpus__step-title">{{ example.oldClaim.title }}</span>
-          <span class="corpus__kicker mono">{{ example.oldClaim.kicker }}</span>
           <span class="corpus__sign corpus__sign--old mono" aria-hidden="true">−</span>
         </div>
         <p class="corpus__quote">{{ example.oldClaim.quote }}</p>
@@ -39,7 +37,6 @@ const example = CORPUS_PROPOSITION_EXAMPLE
         <div class="corpus__step-head">
           <span class="corpus__order mono">{{ example.counterexample.order }}</span>
           <span class="corpus__step-title">{{ example.counterexample.title }}</span>
-          <span class="corpus__kicker mono">{{ example.counterexample.kicker }}</span>
           <span class="corpus__sign corpus__sign--counter mono" aria-hidden="true">!</span>
         </div>
         <p class="corpus__quote">{{ example.counterexample.quote }}</p>
@@ -50,7 +47,6 @@ const example = CORPUS_PROPOSITION_EXAMPLE
         <div class="corpus__step-head">
           <span class="corpus__order mono">{{ example.revision.order }}</span>
           <span class="corpus__step-title">{{ example.revision.title }}</span>
-          <span class="corpus__kicker mono">{{ example.revision.kicker }}</span>
           <span class="corpus__sign corpus__sign--revision mono" aria-hidden="true">±</span>
         </div>
         <p class="corpus__diff corpus__diff--removed">
@@ -76,14 +72,6 @@ const example = CORPUS_PROPOSITION_EXAMPLE
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
-}
-
-.corpus__eyebrow {
-  margin: 0 0 4px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  font-weight: var(--font-weight-medium);
-  color: var(--color-brass);
 }
 
 .corpus__flow {
@@ -200,12 +188,6 @@ const example = CORPUS_PROPOSITION_EXAMPLE
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   line-height: 1.4;
-}
-
-.corpus__kicker {
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  color: var(--color-text-muted);
 }
 
 .corpus__sign {
@@ -353,7 +335,6 @@ const example = CORPUS_PROPOSITION_EXAMPLE
   .corpus__note,
   .corpus__record,
   .corpus__flow,
-  .corpus__kicker,
   .corpus__order {
     color: #333333 !important;
   }

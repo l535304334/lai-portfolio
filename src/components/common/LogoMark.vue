@@ -38,6 +38,12 @@ withDefaults(defineProps<{ size?: 'nav' | 'footer' }>(), {
   border-right: 1px solid var(--color-accent);
   border-bottom: 1px solid var(--color-accent);
   pointer-events: none;
+  transition: border-color var(--transition-fast) var(--ease-in-out);
+}
+
+/* v8：30s 速审开启时，角落标记由深松绿切为暖铜高亮（细微模式反馈） */
+:global(html[data-brief='true']) .logo-mark::after {
+  border-color: var(--color-brief);
 }
 
 .logo-mark--footer {

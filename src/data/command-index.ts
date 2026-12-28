@@ -1,9 +1,10 @@
 import type { DemoKind } from '@/types/demo'
 
 /**
- * Command Palette v7 静态技术证据索引。
+ * Command Palette v8 静态技术证据索引。
  * 构建期常量，零运行时 Markdown / Shiki 解析；每个词条都穿透到
  * 项目案卷 #challenge-N 或首页对应演练台。
+ * 当前 34 条 = 30 条案卷证据 + 4 条现场演练；COMMAND_EVIDENCE_COUNT 为唯一口径来源。
  */
 export interface EvidenceCommand {
   id: string

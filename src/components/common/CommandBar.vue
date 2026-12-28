@@ -26,7 +26,9 @@ import {
   UserRound,
   Volume2,
   VolumeX,
+  Zap,
 } from 'lucide-vue-next'
+import { useBriefMode } from '@/composables/useBriefMode'
 import { useCommandBar } from '@/composables/useCommandBar'
 import { useRoleLens, type RoleLens } from '@/composables/useRoleLens'
 import { useSound } from '@/composables/useSound'
@@ -61,6 +63,7 @@ const { isOpen, close: closeBar, toggle: toggleBar } = useCommandBar()
 const { resolved, setMode } = useTheme()
 const { soundEnabled, toggleSound, playSound } = useSound()
 const { lens, setLens } = useRoleLens()
+const { brief, toggleBrief } = useBriefMode()
 
 const query = ref('')
 const selectedIndex = ref(0)
@@ -145,6 +148,12 @@ function copyPromo(): Promise<void> {
 function applyRoleLensFromBar(next: RoleLens) {
   playSound('relay')
   setLens(next)
+  dismiss(true)
+}
+
+function toggleBriefFromBar() {
+  playSound('switch')
+  toggleBrief()
   dismiss(true)
 }
 
@@ -286,30 +295,39 @@ const commands = computed<CommandItem[]>(() => [
     action: toggleSoundFromBar,
   },
   {
+    id: 'act-brief',
+    group: '快捷操作',
+    label: '切换 30s 速审模式 (B)',
+    hint: brief.value ? '当前：开启' : '当前：关闭',
+    icon: Zap,
+    keywords: ['速审', '30s', '30 秒', 'brief', 'express', 'b 键', '30s 速审', '速审模式'],
+    action: toggleBriefFromBar,
+  },
+  {
     id: 'act-lens-all',
     group: '快捷操作',
     label: '切换全站视角为全览',
-    hint: 'LENS ALL',
+    hint: '视角：全览',
     icon: Eye,
-    keywords: ['视角', '全览', 'role lens'],
+    keywords: ['视角', '全览', 'role lens', '视角：全览'],
     action: () => applyRoleLensFromBar('all'),
   },
   {
     id: 'act-lens-backend',
     group: '快捷操作',
     label: '切换全站视角为 Java 后端',
-    hint: 'LENS BACKEND',
+    hint: '视角：Java 后端',
     icon: Briefcase,
-    keywords: ['视角', 'java 后端', 'backend', 'role lens'],
+    keywords: ['视角', 'java 后端', 'backend', 'role lens', '视角：java 后端'],
     action: () => applyRoleLensFromBar('backend'),
   },
   {
     id: 'act-lens-ai',
     group: '快捷操作',
     label: '切换全站视角为全栈 · AI',
-    hint: 'LENS AI',
+    hint: '视角：全栈 · AI',
     icon: Cpu,
-    keywords: ['视角', '全栈', 'ai', 'role lens'],
+    keywords: ['视角', '全栈', 'ai', 'role lens', '视角：全栈 · ai'],
     action: () => applyRoleLensFromBar('ai'),
   },
   {
@@ -323,10 +341,10 @@ const commands = computed<CommandItem[]>(() => [
   {
     id: 'act-promo',
     group: '快捷操作',
-    label: '复制 100 字自荐语',
+    label: '复制 60 字电梯介绍',
     hint: 'SELF INTRO',
     icon: Send,
-    keywords: ['自荐', '内推', '复制自荐语', '100 字'],
+    keywords: ['自荐', '电梯', '60', '60 字', '介绍', '内推', '复制自荐语', '电梯介绍'],
     action: copyPromo,
   },
 ])
@@ -508,11 +526,11 @@ onUnmounted(() => {
         class="cmdbar"
         role="dialog"
         aria-modal="true"
-        aria-label="Command & Evidence Palette · 全局检索与快捷操作"
+        aria-label="Command Palette · 全局检索与快捷操作"
         @keydown="onDialogKeyDown"
       >
         <div class="cmdbar__head">
-          <span class="cmdbar__eyebrow mono">COMMAND &amp; EVIDENCE PALETTE</span>
+          <span class="cmdbar__eyebrow mono">COMMAND PALETTE</span>
           <span class="cmdbar__count mono" aria-live="polite">
             {{ flatVisibleCommands.length }} / {{ commands.length }} 条目
           </span>
@@ -525,7 +543,7 @@ onUnmounted(() => {
             v-model="query"
             type="text"
             class="cmdbar__input"
-            placeholder="搜页面、演练，或输入 SKIP LOCKED / Cholesky / Zip Slip..."
+            placeholder="输入机制词 / 页面 / 演练..."
             aria-label="搜索命令"
             role="combobox"
             aria-expanded="true"
@@ -579,15 +597,18 @@ onUnmounted(() => {
           </div>
 
           <p v-if="flatVisibleCommands.length === 0" class="cmdbar__empty">
-            未检索到「{{ query.trim() }}」。试试输入：SKIP LOCKED、LinUCB、Zip Slip、msgSecCheck 或 简历
+            未命中「{{ query.trim() }}」。试试：SKIP LOCKED / LinUCB / Zip Slip / 简历
           </p>
         </div>
 
         <div class="cmdbar__footer" aria-hidden="true">
-          <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 移动</span>
+          <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+          <span class="cmdbar__dot">·</span>
           <span><kbd class="kbd">↵</kbd> 直达</span>
+          <span class="cmdbar__dot">·</span>
           <span><kbd class="kbd">ESC</kbd> 退出</span>
-          <span>支持中文与技术词条模糊穿透</span>
+          <span class="cmdbar__dot">·</span>
+          <span><kbd class="kbd">B</kbd> 速审</span>
         </div>
       </div>
     </div>
@@ -779,6 +800,10 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+}
+
+.cmdbar__footer .cmdbar__dot {
+  color: var(--color-border-strong);
 }
 
 @media (max-width: 480px) {

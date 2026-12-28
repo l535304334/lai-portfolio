@@ -5,6 +5,7 @@ import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import CommandBar from '@/components/common/CommandBar.vue'
 import { useTheme } from '@/composables/useTheme'
 import { syncLensFromQuery } from '@/composables/useRoleLens'
+import { initBriefMode } from '@/composables/useBriefMode'
 
 const { ensureListener } = useTheme()
 const route = useRoute()
@@ -27,6 +28,7 @@ watch(
 
 onMounted(() => {
   ensureListener()
+  initBriefMode()
   window.addEventListener('popstate', syncLensFromAddress)
 })
 

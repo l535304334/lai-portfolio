@@ -6,10 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3efe8" />
 
-    <title>赖睿轩 · 可验证的 Java 后端与全栈工程台</title>
+    <title>赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI</title>
     <meta
       name="description"
-      content="赖睿轩，南昌大学软件工程本科（2027 届春招）。专注并发锁序、单事务一致性、受控 AI 降级与离线安全纵深——含可交互演练台与可核对源码证据。"
+      content="赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。"
     />
 
     <meta name="robots" content="index, follow" />
@@ -43,6 +43,25 @@
       })()
     </script>
 
+    <!-- 防速审态闪动：?mode=brief 优先，其次 localStorage site-brief（'1' / 'true'）；规则与 useBriefMode 一致 -->
+    <script>
+      (function () {
+        var brief = false
+        try {
+          var requested = new URLSearchParams(window.location.search).get('mode')
+          if (requested !== null) {
+            brief = requested.trim().toLowerCase() === 'brief'
+          } else {
+            var stored = localStorage.getItem('site-brief')
+            brief = stored === '1' || stored === 'true'
+          }
+        } catch (e) {
+          brief = false
+        }
+        document.documentElement.setAttribute('data-brief', brief ? 'true' : 'false')
+      })()
+    </script>
+
     <link
       rel="preload"
       href="/fonts/geist-sans-600.woff2"
@@ -72,10 +91,10 @@
       crossorigin
     />
 
-    <meta property="og:title" content="赖睿轩 · 可验证的 Java 后端与全栈工程台" />
+    <meta property="og:title" content="赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI" />
     <meta
       property="og:description"
-      content="南昌大学软件工程本科，2027 届春招。专注并发锁序、单事务一致性、受控 AI 降级与离线安全纵深——含可交互演练台与可核对源码证据。"
+      content="赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
@@ -86,10 +105,10 @@
     <meta property="og:image:height" content="630" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="赖睿轩 · 可验证的 Java 后端与全栈工程台" />
+    <meta name="twitter:title" content="赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI" />
     <meta
       name="twitter:description"
-      content="南昌大学软件工程本科，2027 届春招。专注并发锁序、单事务一致性、受控 AI 降级与离线安全纵深——含可交互演练台与可核对源码证据。"
+      content="赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。"
     />
     <meta name="twitter:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
 
@@ -102,7 +121,9 @@
           "@type": "CollegeOrUniversity",
           "name": "南昌大学"
         },
-        "description": "软件工程本科",
+        "description": "南昌大学软件工程本科（2027 届），方向 Java 后端 / 全栈 / AI 应用。",
+        "jobTitle": "Java 后端 / 全栈 / AI 应用开发",
+        "knowsAbout": ["Java 后端", "并发与事务一致性", "全栈开发", "AI 工程护栏", "离线沙箱安全"],
         "url": "https://lai-portfolio-xi.vercel.app/",
         "sameAs": ["https://github.com/l535304334"],
         "email": "mailto:535304334@qq.com"

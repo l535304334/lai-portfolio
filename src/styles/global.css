@@ -392,6 +392,169 @@ section[id] {
   border-color: var(--color-brass-border);
 }
 
+/* ===== v8 30s 速审（EXPRESS BRIEF）通用层 ===== */
+
+/* 速审开启时 Logo 角标转暖铜（LogoMark 组件内已处理，此处兜底） */
+html[data-brief='true'] .logo-mark::after {
+  border-color: var(--color-brief);
+}
+
+/* 速审眉标：短促等宽标签，用于矩阵表头、裁决卡与速审区 */
+.brief-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--color-brief);
+}
+
+/* 速审徽标：暖铜描边胶囊 + 前置方点 */
+.brief-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-brief-border);
+  border-radius: 999px;
+  background-color: var(--color-brief-subtle);
+  color: var(--color-brief);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.brief-badge::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+/* 速审标注条：左侧暖铜竖线 + 浅铜底，用于「诚实边界」「口径」等边注 */
+.brief-note {
+  padding: 9px 12px;
+  border-left: 2px solid var(--color-brief);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background-color: var(--color-brief-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+
+.brief-note strong {
+  color: var(--color-brief-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* 行内案卷标注：暖铜等宽小字 + 虚线下划线，用于指标口径、来源与边界 */
+.brief-annot {
+  color: var(--color-annot);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  border-bottom: 1px dashed var(--color-annot-border);
+  padding-bottom: 1px;
+}
+
+/* 决策雷达矩阵表：项目 × 硬约束 × 核心机制 × 实测读数 × 操作 */
+.brief-matrix-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-matrix-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-matrix-bg);
+  -webkit-overflow-scrolling: touch;
+}
+
+.brief-matrix {
+  width: 100%;
+  border: 1px solid var(--color-matrix-border);
+  border-collapse: collapse;
+  background-color: var(--color-matrix-bg);
+  color: var(--color-matrix-ink);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.brief-matrix-wrap > .brief-matrix {
+  border: none;
+}
+
+.brief-matrix th {
+  padding: 8px 10px;
+  background-color: var(--color-matrix-head-bg);
+  border-bottom: 1px solid var(--color-matrix-border);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.brief-matrix td {
+  padding: 9px 10px;
+  border-top: 1px solid var(--color-matrix-border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.brief-matrix tbody tr:first-child td {
+  border-top: none;
+}
+
+.brief-matrix tbody tr:nth-child(even) td {
+  background-color: var(--color-matrix-stripe);
+}
+
+.brief-matrix tbody tr:hover td {
+  background-color: var(--color-matrix-row-hover);
+}
+
+.brief-matrix th:first-child,
+.brief-matrix td:first-child {
+  padding-left: 12px;
+}
+
+.brief-matrix th:last-child,
+.brief-matrix td:last-child {
+  padding-right: 12px;
+}
+
+.brief-matrix__num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.brief-matrix__strong {
+  color: var(--color-brief);
+  font-weight: var(--font-weight-semibold);
+}
+
+.brief-matrix__muted {
+  color: var(--color-text-muted);
+}
+
+/* 窄屏：表头允许换行，配合 .brief-matrix-wrap 横向滚动，避免 375 撑破页面 */
+@media (max-width: 640px) {
+  .brief-matrix th {
+    white-space: normal;
+  }
+}
+
 /* ===== 滚动编排：v-reveal / v-tilt-frame（v6） ===== */
 [data-reveal] {
   opacity: 0;
@@ -549,6 +712,24 @@ html[data-vt-type]::view-transition-new(root) {
     --color-brass-subtle: #f3f4f6;
     --color-brass-border: #d1d5db;
 
+    --color-brief: #111111;
+    --color-brief-hover: #111111;
+    --color-brief-subtle: #ffffff;
+    --color-brief-border: #d1d5db;
+    --color-brief-contrast: #ffffff;
+    --color-brief-ink: #111111;
+
+    --color-matrix-bg: #ffffff;
+    --color-matrix-head-bg: #f3f4f6;
+    --color-matrix-border: #d1d5db;
+    --color-matrix-row-hover: transparent;
+    --color-matrix-stripe: transparent;
+    --color-matrix-ink: #111111;
+
+    --color-annot: #111111;
+    --color-annot-bg: #ffffff;
+    --color-annot-border: #d1d5db;
+
     --color-dot: transparent;
     --color-mark: transparent;
 
@@ -575,6 +756,10 @@ html[data-vt-type]::view-transition-new(root) {
   .sound-toggle,
   .theme-toggle,
   .sliding-pill,
+  .cmdbar__overlay,
+  .copy-toast-wrap,
+  .resume__toast,
+  .contact__toast,
   .no-print {
     display: none !important;
   }
@@ -629,6 +814,44 @@ html[data-vt-type]::view-transition-new(root) {
   /* 简历高亮在纸面保持透明底 + 纯黑字 */
   mark {
     background: transparent !important;
+    color: #111111 !important;
+  }
+
+  /* v8 速审层打印：矩阵表与标注统一白底黑字、避免行内截断 */
+  .brief-matrix-wrap {
+    overflow: visible !important;
+    border-color: #d1d5db !important;
+    background: #ffffff !important;
+  }
+
+  .brief-matrix {
+    border-color: #d1d5db !important;
+  }
+
+  .brief-matrix th,
+  .brief-matrix td {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #d1d5db !important;
+  }
+
+  .brief-matrix tr {
+    break-inside: avoid;
+  }
+
+  .brief-badge,
+  .brief-note,
+  .brief-annot {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #d1d5db !important;
+  }
+
+  .brief-note {
+    border-left-color: #111111 !important;
+  }
+
+  .brief-kicker {
     color: #111111 !important;
   }
 }

@@ -2,8 +2,10 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Search } from 'lucide-vue-next'
+import { useBriefMode } from '@/composables/useBriefMode'
 import { useCommandBar } from '@/composables/useCommandBar'
 import { useRoleLens } from '@/composables/useRoleLens'
+import { useSound } from '@/composables/useSound'
 import LogoMark from './LogoMark.vue'
 import SoundToggle from './SoundToggle.vue'
 import ThemeToggle from './ThemeToggle.vue'
@@ -16,15 +18,28 @@ interface NavLink {
 }
 
 const links: NavLink[] = [
-  { label: '项目', to: '/#projects', activePrefix: '/projects', ariaLabel: '实证项目案例' },
-  { label: '开源', to: '/ai-engineering', ariaLabel: '开源与 AI 护栏' },
-  { label: '简历', to: '/resume', ariaLabel: '在线简历与双视角' },
-  { label: '关于', to: '/about', ariaLabel: '工程演进与联系' },
+  { label: '项目', to: '/#projects', activePrefix: '/projects', ariaLabel: '项目案例' },
+  { label: '开源', to: '/ai-engineering', ariaLabel: 'AI 护栏' },
+  { label: '简历', to: '/resume', ariaLabel: '在线简历' },
+  { label: '关于', to: '/about', ariaLabel: '演进与联系' },
 ]
 
 const route = useRoute()
 const { open: openCommandBar } = useCommandBar()
 const { lens, option: lensOption, cycleLens } = useRoleLens()
+const { brief, toggleBrief } = useBriefMode()
+const { playSound } = useSound()
+
+const briefLabel = computed(() =>
+  brief.value
+    ? '30s 速审模式：开 · 点击关闭（B）'
+    : '30s 速审模式：关 · 点击开启（B）',
+)
+
+function onToggleBrief(): void {
+  playSound('switch')
+  toggleBrief()
+}
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const searchShortcut = computed(() => (isMac ? '⌘K' : 'Ctrl K'))
@@ -132,7 +147,7 @@ onUnmounted(() => {
       <RouterLink to="/" class="nav__brand plain-link">
         <LogoMark size="nav" />
         <span class="nav__name">赖睿轩</span>
-        <span class="nav__role">2027 春招 · 后端 / 全栈 / AI</span>
+        <span class="nav__role">2027 春招</span>
       </RouterLink>
 
       <nav ref="linksRef" class="nav__links" aria-label="主导航">
@@ -152,6 +167,7 @@ onUnmounted(() => {
           :aria-current="isActive(link) ? 'page' : undefined"
           :aria-label="link.ariaLabel"
           :title="link.ariaLabel"
+          data-nav-link
         >
           {{ link.label }}
         </RouterLink>
@@ -163,14 +179,26 @@ onUnmounted(() => {
           data-role-lens-toggle
           @click="cycleLens"
         >
-          <span class="nav__lens-key mono">LENS</span>
-          <span class="nav__lens-value">{{ lensOption.label }}</span>
+          <span class="nav__lens-value">视角：{{ lensOption.label }}</span>
+        </button>
+        <button
+          type="button"
+          class="nav__brief"
+          :class="{ 'is-active': brief }"
+          :aria-pressed="brief ? 'true' : 'false'"
+          :aria-label="briefLabel"
+          :title="briefLabel"
+          data-brief-toggle
+          @click="onToggleBrief"
+        >
+          <span class="nav__brief-dot" aria-hidden="true">●</span>
+          <span class="nav__brief-text">30s 速审</span>
         </button>
         <button
           type="button"
           class="nav__search"
-          :aria-label="`检索页面、项目难点、技术证据与演练台（${searchShortcut}）`"
-          :title="`检索页面、项目难点、技术证据与演练台（${searchShortcut}）`"
+          :aria-label="`检索（${searchShortcut}）`"
+          :title="`检索（${searchShortcut}）`"
           @click="openCommandBar"
         >
           <Search :size="14" :stroke-width="2" aria-hidden="true" />
@@ -344,18 +372,63 @@ onUnmounted(() => {
   color: var(--color-brass-hover);
 }
 
-.nav__lens-key {
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  opacity: 0.75;
-}
-
 .nav__lens-value {
   font-size: 11px;
   font-weight: var(--font-weight-medium);
 }
 
-@media (max-width: 920px) {
+/* 30s 速审拨动键：关闭时低对比描边，开启时暖铜描边 + 实心圆点 */
+.nav__brief {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 2rem;
+  margin-left: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background-color: var(--color-card);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.nav__brief-dot {
+  font-size: 8px;
+  line-height: 1;
+  color: var(--color-text-muted);
+  transition: color var(--transition-fast);
+}
+
+.nav__brief:hover {
+  border-color: var(--color-brief);
+  color: var(--color-brief);
+}
+
+.nav__brief[aria-pressed='true'] {
+  border-color: var(--color-brief);
+  background-color: var(--color-brief-subtle);
+  color: var(--color-brief);
+  font-weight: var(--font-weight-semibold);
+}
+
+.nav__brief[aria-pressed='true'] .nav__brief-dot {
+  color: var(--color-brief);
+}
+
+.nav__brief:focus-visible {
+  outline: 2px solid var(--color-brief);
+  outline-offset: 2px;
+}
+
+/* <980px：视角胶囊收进 CommandBar（任何宽度下都可在命令面板切换视角） */
+@media (max-width: 979px) {
   .nav__lens {
     display: none;
   }
@@ -397,6 +470,13 @@ onUnmounted(() => {
     justify-content: center;
   }
 
+  .nav__brief {
+    height: 1.75rem;
+    margin-left: 2px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
   /* 窄屏下压缩图标按钮间距，保证 375 单行零溢出 */
   .nav__links :deep(.sound-toggle),
   .nav__links :deep(.theme-toggle) {
@@ -404,9 +484,11 @@ onUnmounted(() => {
   }
 }
 
-@media (max-width: 400px) {
+/* ≤480：隐藏品牌名只留 L 标，释放 375 单行空间；四个主链接与速审 / 搜索 / 音效 / 主题全部保留 */
+@media (max-width: 480px) {
   .nav__inner {
-    gap: 4px;
+    padding: 0 10px;
+    gap: 6px;
   }
 
   .nav__brand {
@@ -414,7 +496,7 @@ onUnmounted(() => {
   }
 
   .nav__name {
-    font-size: 13px;
+    display: none;
   }
 
   .nav__links {
@@ -422,8 +504,14 @@ onUnmounted(() => {
   }
 
   .nav__link {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+
+  .nav__brief {
     padding: 0 5px;
-    font-size: 12.5px;
+    gap: 2px;
+    font-size: 10.5px;
   }
 
   .nav__search {
@@ -436,17 +524,28 @@ onUnmounted(() => {
     gap: 4px;
   }
 
-  .nav__name {
-    font-size: 12px;
+  .nav__links {
+    gap: 1px;
   }
 
   .nav__link {
     padding: 0 4px;
+    font-size: 12px;
+  }
+
+  .nav__brief {
+    padding: 0 4px;
+    font-size: 10.5px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nav__indicator.is-ready {
+    transition: none;
+  }
+
+  .nav__brief,
+  .nav__brief-dot {
     transition: none;
   }
 

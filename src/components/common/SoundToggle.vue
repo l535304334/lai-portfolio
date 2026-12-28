@@ -8,9 +8,7 @@ const { soundEnabled, toggleSound, playSound } = useSound()
 const icon = computed(() => (soundEnabled.value ? Volume2 : VolumeX))
 
 const label = computed(() =>
-  soundEnabled.value
-    ? '微触感音效已开（机械继电器 / 确认音 · 点击静音）'
-    : '开启微触感音效',
+  soundEnabled.value ? '音效：开 · 点击静音' : '音效：关 · 点击开启',
 )
 
 function onToggle(): void {

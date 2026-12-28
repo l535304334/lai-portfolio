@@ -16,24 +16,39 @@ const icon = computed(() => {
   }
 })
 
-const label = computed(() => {
+const current = computed(() => {
   switch (mode.value) {
     case 'light':
-      return '暖纸浅色 · 点击切换至炭黑深色'
+      return '浅色'
     case 'dark':
-      return '炭黑深色 · 点击切换至跟随系统'
+      return '深色'
     case 'system':
-      return '跟随系统 · 点击切换至暖纸浅色'
+      return '系统'
   }
 })
+
+const next = computed(() => {
+  switch (mode.value) {
+    case 'light':
+      return '深色'
+    case 'dark':
+      return '系统'
+    case 'system':
+      return '浅色'
+  }
+})
+
+const title = computed(() => `切换为${next.value}`)
+const ariaLabel = computed(() => `主题：${current.value}，切换为${next.value}`)
 </script>
 
 <template>
   <button
     type="button"
     class="theme-toggle"
-    :aria-label="`主题：${label}（暖纸浅色 → 炭黑深色 → 跟随系统）`"
-    :title="label"
+    :aria-label="ariaLabel"
+    :title="title"
+    data-theme-toggle
     @click="cycleMode"
   >
     <component :is="icon" :size="15" :stroke-width="1.85" aria-hidden="true" />

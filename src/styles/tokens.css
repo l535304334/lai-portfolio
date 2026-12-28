@@ -5,6 +5,8 @@
  * - 60% 暖石灰画布 + 暖纸白卡片（浅色 #f3efe8 / #fcfbf8；深色 #131311 / #1b1a17）
  * - 30% 墨炭黑结构层（主标题、品牌徽标、实心主按钮、激活筛选）
  * - 10% 深松石绿单点点缀（浅色 #1e4e3d；深色 #6eb89b），仅用于链接、编号与关键标识
+ * - v8 新增暖铜（#8a4a1c / #e9a86a）作为「30s 速审」识别色，只落在速审开关、Logo 角标、
+ *   决策矩阵表与案卷标注；矩阵表另设独立表面令牌，深色模式成对补齐。
  */
 
 :root {
@@ -108,6 +110,26 @@
   --color-brass-subtle: rgba(138, 90, 24, 0.09);
   --color-brass-border: rgba(138, 90, 24, 0.28);
 
+  /* v8 30s 速审（EXPRESS BRIEF）：暖铜识别色（浅色）+ 决策雷达矩阵表表面 */
+  --color-brief: #8a4a1c;
+  --color-brief-hover: #6f3a13;
+  --color-brief-subtle: rgba(138, 74, 28, 0.1);
+  --color-brief-border: rgba(138, 74, 28, 0.34);
+  --color-brief-contrast: #fcfbf8;
+  --color-brief-ink: #3a2412;
+
+  --color-matrix-bg: #fcfbf8;
+  --color-matrix-head-bg: #ece6db;
+  --color-matrix-border: #d3cabb;
+  --color-matrix-row-hover: rgba(30, 78, 61, 0.055);
+  --color-matrix-stripe: rgba(25, 24, 21, 0.022);
+  --color-matrix-ink: #191815;
+
+  /* v8 案卷标注 / 边注（默认沿用暖铜仪标语义） */
+  --color-annot: #8a5a18;
+  --color-annot-bg: rgba(138, 90, 24, 0.08);
+  --color-annot-border: rgba(138, 90, 24, 0.28);
+
   /* 仪器纸面点阵与角标 */
   --color-dot: rgba(25, 24, 21, 0.12);
   --color-mark: rgba(25, 24, 21, 0.42);
@@ -158,6 +180,25 @@
   --color-brass-hover: #ecc47c;
   --color-brass-subtle: rgba(223, 176, 92, 0.13);
   --color-brass-border: rgba(223, 176, 92, 0.32);
+
+  /* v8 30s 速审（深色） */
+  --color-brief: #e9a86a;
+  --color-brief-hover: #f3bd88;
+  --color-brief-subtle: rgba(233, 168, 106, 0.14);
+  --color-brief-border: rgba(233, 168, 106, 0.36);
+  --color-brief-contrast: #131311;
+  --color-brief-ink: #f6d9bd;
+
+  --color-matrix-bg: #1b1a17;
+  --color-matrix-head-bg: #25231f;
+  --color-matrix-border: #423e37;
+  --color-matrix-row-hover: rgba(110, 184, 155, 0.08);
+  --color-matrix-stripe: rgba(243, 239, 232, 0.028);
+  --color-matrix-ink: #f3efe8;
+
+  --color-annot: #dfb05c;
+  --color-annot-bg: rgba(223, 176, 92, 0.1);
+  --color-annot-border: rgba(223, 176, 92, 0.32);
 
   --color-dot: rgba(243, 239, 232, 0.1);
   --color-mark: rgba(243, 239, 232, 0.36);

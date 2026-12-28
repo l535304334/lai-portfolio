@@ -2,9 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
 const SITE_ORIGIN = 'https://lai-portfolio-xi.vercel.app'
-const DEFAULT_TITLE = '赖睿轩 · 可验证的 Java 后端与全栈工程台'
+const DEFAULT_TITLE = '赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI'
 const DEFAULT_DESC =
-  '赖睿轩，南昌大学软件工程本科（2027 届春招），专注并发一致性、事务设计与系统工程落地。'
+  '赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。'
 
 function setMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
   let tag = document.querySelector(`meta[${attrName}="${attrValue}"]`)
@@ -41,7 +41,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/ProjectDetail.vue'),
     meta: {
       title: '项目案例',
-      description: '深度工程案卷：问题约束、分层架构、技术取舍、验证指标、诚实复盘与已知边界。',
+      description: '工程案卷：10 秒裁决、核心难点、源码蓝图、分层架构、面试追问与已知边界。',
     },
   },
   {
@@ -49,8 +49,8 @@ const routes: RouteRecordRaw[] = [
     name: 'ai-engineering',
     component: () => import('@/pages/AiEngineering.vue'),
     meta: {
-      title: 'AI 与开源',
-      description: '开源 Agent Skills 与业务系统内可控 AI 落地：最小数据面、确定性校验、超时自动降级与可复现评估。',
+      title: 'AI 护栏与开源',
+      description: '开源 Agent Skills 与可控 AI 落地：8 模式状态机、越界注入联动、治理矩阵与可复现评估。',
     },
   },
   {
@@ -58,8 +58,8 @@ const routes: RouteRecordRaw[] = [
     name: 'resume',
     component: () => import('@/pages/Resume.vue'),
     meta: {
-      title: '简历',
-      description: '赖睿轩 · 2027 届春招在线简历 · Java 后端 / 全栈 / AI 应用落地，支持一键打印导出 PDF。',
+      title: '在线简历',
+      description: '赖睿轩 · 2027 春招在线简历 · Java 后端 / 全栈 / AI，支持 30s 骨架与 A4 打印导出 PDF。',
     },
   },
   {
@@ -67,8 +67,8 @@ const routes: RouteRecordRaw[] = [
     name: 'about',
     component: () => import('@/pages/About.vue'),
     meta: {
-      title: '关于我',
-      description: '赖睿轩的工程价值观、技术跃迁与工作方式 —— 证据先于主张，诚实标注边界。',
+      title: '演进与联系',
+      description: '赖睿轩的工程演进与原则：Git Diff 时间轴、真实取舍与联系方式。证据先于主张。',
     },
   },
   // 旧版路由平滑重定向（兼容外链与历史书签）
@@ -82,7 +82,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/NotFound.vue'),
     meta: {
       title: '页面未找到',
-      description: '访问的页面不存在，可返回首页浏览精选工程项目与简历。',
+      description: '页面不存在。返回首页看四个真实交付，或按 ⌘/Ctrl K 检索机制词。',
     },
   },
 ]

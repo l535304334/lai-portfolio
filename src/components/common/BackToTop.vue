@@ -10,7 +10,7 @@ const visible = ref(false)
 const progress = ref(0)
 
 const dashOffset = computed(() => CIRCUMFERENCE * (1 - progress.value / 100))
-const title = computed(() => `返回顶部（当前阅读进度 ${progress.value}%）`)
+const title = computed(() => `回到顶部 · ${progress.value}%`)
 
 let rafId = 0
 let resizeObserver: ResizeObserver | null = null

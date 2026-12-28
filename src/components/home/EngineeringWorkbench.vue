@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import SlidingPill from '@/components/common/SlidingPill.vue'
-import type { PillItem } from '@/components/common/SlidingPill.vue'
-import { isDemoKind, LAB_STATUS_LABELS, type DemoKind, type LabStatus } from '@/types/demo'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { LAB_STATUS_LABELS, type DemoKind, type LabStatus } from '@/types/demo'
 import LockOrderLab from './workbench/LockOrderLab.vue'
 import LinucbLab from './workbench/LinucbLab.vue'
 import CircuitBreakerLab from './workbench/CircuitBreakerLab.vue'
@@ -13,8 +11,12 @@ type AiState = 'idle' | 'model' | 'fallback'
 interface PanelCopy {
   num: string
   title: string
-  desc: string
-  tag: string
+  nameplate: string
+}
+
+interface WorkbenchTab {
+  value: DemoKind
+  label: string
 }
 
 const props = defineProps<{
@@ -26,38 +28,39 @@ const emit = defineEmits<{
 }>()
 
 const rootRef = ref<HTMLElement | null>(null)
+const lockRef = ref<InstanceType<typeof LockOrderLab> | null>(null)
+const linucbRef = ref<InstanceType<typeof LinucbLab> | null>(null)
+const fallbackRef = ref<InstanceType<typeof CircuitBreakerLab> | null>(null)
+const sandboxRef = ref<InstanceType<typeof OfflineSandboxLab> | null>(null)
 
-const tabs: PillItem[] = [
+const tabs: WorkbenchTab[] = [
   { value: 'lock', label: '01 并发锁序' },
   { value: 'linucb', label: '02 LinUCB' },
   { value: 'fallback', label: '03 AI 熔断' },
   { value: 'sandbox', label: '04 离线沙箱' },
 ]
 
+/** 面板内 2 行描述已收为单行等宽约束铭牌：保留机制、参数与边界，不写说明文。 */
 const PANELS: Record<DemoKind, PanelCopy> = {
   lock: {
     num: '01',
     title: '并发锁序',
-    desc: '两笔事务抢同一单：加锁顺序相反会死锁；统一“先订单、再司机”并跳过已锁行，把冲突挡在事务外。',
-    tag: '派单抢单',
+    nameplate: '先订单后司机 + SKIP LOCKED · 提交后再推 WS',
   },
   linucb: {
     num: '02',
-    title: 'LinUCB 习题推荐',
-    desc: '72 万次离线仿真里，默认 α=1.0 只带来 7.1 个百分点的均衡正确率提升；调高探索或混合反馈，把覆盖收缩拉回来。',
-    tag: '离线仿真',
+    title: 'LinUCB 调参',
+    nameplate: '72 万次离线仿真 · μ(墨炭) + α·σ(暖铜)',
   },
   fallback: {
     num: '03',
     title: 'AI 3s 熔断',
-    desc: 'DeepSeek 只做排序建议，入参只有序号、票价、耗时、余票；3 秒不返回就切本地确定性比较，不自动重试。',
-    tag: '班线推荐',
+    nameplate: '仅传 4 字段 · 3s 超时无重试切本地',
   },
   sandbox: {
     num: '04',
     title: '离线沙箱',
-    desc: '六种导入全当不可信输入：ZIP 穿越、体积炸弹、XXE 被 4 层安全闸门逐层拦截，合法 5,909 题题库正常入库。',
-    tag: '离线导入',
+    nameplate: '6 类导入全当不可信 · 4 层闸门逐层拦截',
   },
 }
 
@@ -75,18 +78,35 @@ const panel = computed<PanelCopy>(() => PANELS[activeTab.value])
 const status = computed<LabStatus>(() => statuses[activeTab.value])
 const panelTitleId = computed(() => `wb-panel-title-${activeTab.value}`)
 
-function onTabChange(value: string): void {
-  if (!isDemoKind(value) || value === props.modelValue) return
+function focusTab(index: number): void {
+  const buttons = rootRef.value?.querySelectorAll<HTMLElement>('.wb-tab')
+  buttons?.[index]?.focus()
+}
+
+function onTabClick(value: DemoKind): void {
+  if (value === props.modelValue) return
   emit('update:modelValue', value)
 }
 
-function tagDemoTabs(): void {
-  const root = rootRef.value
-  if (!root) return
-  for (const el of root.querySelectorAll<HTMLElement>('.wb-tabs .sliding-pill__item')) {
-    const value = el.dataset.value
-    if (value) el.setAttribute('data-demo-tab', value)
+/** 自研紧凑页签：方向键 / Home / End 切 Tab，roving tabindex，<640px 2×2 网格。 */
+function onTabKeydown(event: KeyboardEvent, index: number): void {
+  let next = index
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    next = (index + 1) % tabs.length
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    next = (index - 1 + tabs.length) % tabs.length
+  } else if (event.key === 'Home') {
+    next = 0
+  } else if (event.key === 'End') {
+    next = tabs.length - 1
+  } else {
+    return
   }
+  event.preventDefault()
+  const target = tabs[next]
+  if (!target) return
+  onTabClick(target.value)
+  void nextTick(() => focusTab(next))
 }
 
 function onLockStatus(value: LabStatus): void {
@@ -109,19 +129,30 @@ function onAiState(value: AiState): void {
   aiState.value = value
 }
 
+/**
+ * 点火入口：首页触发键 / ?demo= / workbench:demo 事件 / 其他页面「↻ 演练」。
+ * 目标 Tab 未激活时先切 Tab，等 Lab 挂载后调其 trigger()；同一 Tab 可重复点火。
+ */
+async function triggerDemo(kind?: DemoKind): Promise<void> {
+  const target = kind ?? props.modelValue
+  if (target !== props.modelValue) emit('update:modelValue', target)
+  await nextTick()
+  await nextTick()
+  if (target === 'lock') lockRef.value?.trigger()
+  else if (target === 'linucb') linucbRef.value?.trigger()
+  else if (target === 'fallback') fallbackRef.value?.trigger()
+  else sandboxRef.value?.trigger()
+}
+
 watch(
   () => props.modelValue,
   (kind) => {
     statuses[kind] = 'idle'
     if (kind === 'fallback') aiState.value = 'idle'
-    void nextTick(tagDemoTabs)
   },
 )
 
-onMounted(() => {
-  tagDemoTabs()
-  void nextTick(tagDemoTabs)
-})
+defineExpose({ triggerDemo })
 </script>
 
 <template>
@@ -135,7 +166,7 @@ onMounted(() => {
     <div class="wb-bar">
       <span class="wb-live">
         <span class="wb-live__dot" aria-hidden="true" />
-        LAB 01–04 // LIVE INSTRUMENT
+        LAB 01–04
       </span>
       <span
         class="wb-status"
@@ -151,21 +182,26 @@ onMounted(() => {
 
     <div class="wb-body">
       <div class="wb-headrow">
-        <header class="wb-head">
-          <p class="wb-eyebrow">交互式机制演示</p>
-          <h2 id="workbench-title" class="wb-title">可注射故障的工程实证台</h2>
-        </header>
-        <div class="wb-tabs">
-          <SlidingPill
-            :model-value="modelValue"
-            :items="tabs"
-            aria-label="工程实证台实验室"
-            size="md"
-            tone="accent"
-            role="tablist"
-            panel-prefix="wb-panel-"
-            @update:model-value="onTabChange"
-          />
+        <h2 id="workbench-title" class="wb-title">工程实证台</h2>
+        <div class="wb-tabs" role="tablist" aria-label="工程实证台实验室">
+          <button
+            v-for="(tab, index) in tabs"
+            :id="`wb-tab-${tab.value}`"
+            :key="tab.value"
+            type="button"
+            role="tab"
+            class="wb-tab sliding-pill__item"
+            :class="{ 'is-active': activeTab === tab.value }"
+            :data-demo-tab="tab.value"
+            :data-value="tab.value"
+            :aria-selected="activeTab === tab.value"
+            :aria-controls="`wb-panel-${tab.value}`"
+            :tabindex="activeTab === tab.value ? 0 : -1"
+            @click="onTabClick(tab.value)"
+            @keydown="onTabKeydown($event, index)"
+          >
+            {{ tab.label }}
+          </button>
         </div>
       </div>
 
@@ -176,33 +212,32 @@ onMounted(() => {
           role="tabpanel"
           :aria-labelledby="panelTitleId"
           :data-panel="activeTab"
+          :data-lab-panel="activeTab"
           :data-ai-state="activeTab === 'fallback' ? aiState : undefined"
           tabindex="0"
         >
           <header class="wb-panel__head">
-            <span class="wb-panel__num mono" aria-hidden="true">{{ panel.num }}</span>
-            <div class="wb-panel__headings">
-              <h3 :id="panelTitleId" class="wb-panel__title">{{ panel.title }}</h3>
-              <p class="wb-panel__desc">{{ panel.desc }}</p>
-            </div>
-            <span class="wb-panel__tag">{{ panel.tag }}</span>
+            <h3 :id="panelTitleId" class="wb-panel__title">
+              <span class="wb-panel__num mono" aria-hidden="true">{{ panel.num }}</span>
+              {{ panel.title }}
+            </h3>
+            <p class="wb-panel__nameplate mono" data-lab-nameplate>{{ panel.nameplate }}</p>
           </header>
 
-          <LockOrderLab v-if="activeTab === 'lock'" @status="onLockStatus" />
-          <LinucbLab v-else-if="activeTab === 'linucb'" @status="onLinucbStatus" />
+          <LockOrderLab v-if="activeTab === 'lock'" ref="lockRef" @status="onLockStatus" />
+          <LinucbLab v-else-if="activeTab === 'linucb'" ref="linucbRef" @status="onLinucbStatus" />
           <CircuitBreakerLab
             v-else-if="activeTab === 'fallback'"
+            ref="fallbackRef"
             @status="onFallbackStatus"
             @ai-state="onAiState"
           />
-          <OfflineSandboxLab v-else @status="onOfflineStatus" />
+          <OfflineSandboxLab v-else ref="sandboxRef" @status="onOfflineStatus" />
         </section>
       </div>
     </div>
 
-    <footer class="wb-foot">
-      本地纯前端实时演算 · 零外部请求 · 机制与数值源自真实仓库源码与离线仿真记录
-    </footer>
+    <footer class="wb-foot">本地实时演算 · 零外网请求</footer>
   </section>
 </template>
 
@@ -210,243 +245,179 @@ onMounted(() => {
 .workbench {
   --wb-bg: #1a1815;
   --wb-bar: #111110;
-  --wb-elev: #221f1b;
+  --wb-surface: #1c1a16;
+  --wb-ink: #f3efe8;
+  --wb-muted: rgba(243, 239, 232, 0.64);
+  --wb-dim: rgba(243, 239, 232, 0.46);
   --wb-line: rgba(243, 239, 232, 0.13);
   --wb-line-strong: rgba(243, 239, 232, 0.26);
-  --wb-ink: #f3efe8;
-  --wb-ink-soft: #cfc9bd;
-  --wb-ink-muted: #a09a8e;
-  --wb-pine: #7cc3a4;
-  --wb-pine-bg: rgba(110, 184, 155, 0.12);
-  --wb-pine-line: rgba(110, 184, 155, 0.4);
   --wb-amber: #e0b15c;
-  --wb-amber-bg: rgba(224, 177, 92, 0.12);
-  --wb-amber-line: rgba(224, 177, 92, 0.42);
+  --wb-pine: #7cc3a4;
   --wb-danger: #e9a08b;
-  --wb-danger-bg: rgba(190, 89, 66, 0.16);
-  --wb-danger-line: rgba(233, 160, 139, 0.45);
-  --color-dot: rgba(243, 239, 232, 0.075);
-  --color-mark: rgba(243, 239, 232, 0.32);
-
+  --wb-brass: #d7a45a;
   position: relative;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--wb-line-strong);
-  border-radius: var(--radius-lg, 10px);
-  background-color: var(--wb-bg);
+  border: 1px solid #2e2a24;
+  border-radius: var(--radius-lg);
+  background: var(--wb-bg);
   color: var(--wb-ink);
-  box-shadow:
-    0 1px 2px rgba(25, 24, 21, 0.2),
-    0 18px 40px -28px rgba(25, 24, 21, 0.55);
-  scroll-margin-top: 5rem;
-  -webkit-font-smoothing: antialiased;
+  box-shadow: 0 14px 34px -26px rgba(17, 16, 14, 0.75);
+  scroll-margin-top: 5.5rem;
+  overflow: hidden;
+  font-size: 0.8125rem;
 }
 
 .wb-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.75rem;
-  min-height: 34px;
-  padding: 0.4rem 1rem;
-  background-color: var(--wb-bar);
+  gap: 0.75rem;
+  min-height: 30px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--wb-line);
+  background: var(--wb-bar);
   font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: var(--font-weight-medium, 500);
-  line-height: 1.3;
-  letter-spacing: 0.12em;
-  color: var(--wb-ink-soft);
-  text-transform: uppercase;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  color: var(--wb-muted);
 }
 
 .wb-live {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
+  gap: 0.4rem;
   white-space: nowrap;
 }
 
 .wb-live__dot {
-  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--wb-amber);
-  box-shadow: 0 0 0 3px rgba(224, 177, 92, 0.14);
+  background: var(--wb-pine);
 }
 
 .wb-status {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  flex: none;
-  padding: 2px 8px;
-  border: 1px solid var(--wb-line);
-  border-radius: 999px;
-  font-size: 0.625rem;
-  letter-spacing: 0.04em;
-  color: var(--wb-ink-soft);
+  gap: 0.375rem;
+  min-width: 0;
+  color: var(--wb-muted);
   white-space: nowrap;
 }
 
 .wb-status__dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background-color: var(--wb-ink-muted);
-  transition: background-color 180ms ease;
+  background: currentColor;
+  opacity: 0.85;
 }
 
-.wb-status__label {
-  transition: color 180ms ease;
-}
-
-.wb-status[data-status='running'] .wb-status__dot {
-  background-color: var(--wb-amber);
-  animation: wb-status-breathe 1.3s ease-in-out infinite;
-}
-
-.wb-status[data-status='running'] .wb-status__label {
+.wb-status[data-status='running'] {
   color: var(--wb-amber);
 }
 
-.wb-status[data-status='blocked'] .wb-status__dot,
-.wb-status[data-status='tripped'] .wb-status__dot {
-  background-color: var(--wb-danger);
-}
-
-.wb-status[data-status='blocked'] .wb-status__label,
-.wb-status[data-status='tripped'] .wb-status__label {
+.wb-status[data-status='blocked'] {
   color: var(--wb-danger);
 }
 
-.wb-status[data-status='committed'] .wb-status__dot {
-  background-color: var(--wb-pine);
-}
-
-.wb-status[data-status='committed'] .wb-status__label {
+.wb-status[data-status='committed'] {
   color: var(--wb-pine);
-}
-
-@keyframes wb-status-breathe {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
 }
 
 .wb-body {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  min-width: 0;
-  padding: 1.1rem 1.15rem 1.2rem;
+  gap: 8px;
+  padding: 10px 12px;
 }
 
 .wb-headrow {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.55rem 0.9rem;
-  min-width: 0;
-}
-
-.wb-head {
-  display: flex;
-  flex: 1 1 18rem;
-  flex-direction: column;
-  gap: 0.22rem;
-  min-width: 0;
-}
-
-.wb-eyebrow {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: var(--font-weight-medium, 500);
-  line-height: 1.4;
-  letter-spacing: 0.12em;
-  color: var(--wb-amber);
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
 }
 
 .wb-title {
   margin: 0;
-  font-size: clamp(1.05rem, 0.9rem + 0.7vw, 1.35rem);
-  font-weight: var(--font-weight-semibold, 600);
+  font-size: 1.2rem;
+  font-weight: 650;
   letter-spacing: -0.01em;
-  line-height: 1.35;
+  line-height: 1.2;
   color: var(--wb-ink);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .wb-tabs {
   display: flex;
-  flex: 0 1 auto;
-  justify-content: flex-end;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* SlidingPill 深色仪器适配：暖铜指示条、墨色文字 */
-.wb-tabs :deep(.sliding-pill) {
-  background-color: rgba(243, 239, 232, 0.06) !important;
-  border-color: var(--wb-line) !important;
-  box-shadow: none;
-}
-
-.wb-tabs :deep(.sliding-pill__item) {
-  color: var(--wb-ink-muted);
-}
-
-.wb-tabs :deep(.sliding-pill__item:not(.is-active):hover) {
-  color: var(--wb-ink);
-  background-color: rgba(243, 239, 232, 0.07);
-}
-
-.wb-tabs :deep(.sliding-pill--accent .sliding-pill__indicator) {
-  background-color: var(--wb-amber);
-  box-shadow: none;
-}
-
-.wb-tabs :deep(.sliding-pill--accent .sliding-pill__item.is-active) {
-  color: #14120f;
-}
-
-.wb-tabs :deep(.sliding-pill__item:focus-visible) {
-  outline: 2px solid var(--wb-amber);
-  outline-offset: -2px;
-}
-
-.wb-tabs :deep(.sliding-pill--accent .sliding-pill__item.is-active:focus-visible) {
-  outline-color: #14120f;
-}
-
-.wb-stage {
-  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
   border: 1px solid var(--wb-line);
-  border-radius: 10px;
-  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--wb-bar);
+}
+
+.wb-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--wb-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.wb-tab:hover {
+  background: rgba(243, 239, 232, 0.08);
+  color: var(--wb-ink);
+}
+
+.wb-tab.is-active {
+  background: var(--wb-ink);
+  color: #171512;
+}
+
+.wb-tab.is-active:hover {
+  background: #ffffff;
+  color: #171512;
+}
+
+.wb-tab:focus-visible {
+  outline: 2px solid var(--wb-amber);
+  outline-offset: 2px;
 }
 
 .wb-panel {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 8px;
   min-width: 0;
-  padding: 1.05rem 1rem 1.1rem;
-  border-radius: inherit;
-  background-color: rgba(26, 24, 21, 0.72);
+  padding: 10px;
+  border: 1px solid var(--wb-line);
+  border-radius: var(--radius-md);
+  background-color: var(--wb-surface);
+  outline: none;
+}
+
+.wb-panel.dot-grid {
+  background-image: radial-gradient(rgba(243, 239, 232, 0.085) 1px, transparent 1px);
+  background-size: 14px 14px;
 }
 
 .wb-panel:focus-visible {
@@ -456,117 +427,93 @@ onMounted(() => {
 
 .wb-panel__head {
   display: flex;
-  align-items: flex-start;
   flex-wrap: wrap;
-  gap: 0.65rem;
-  min-width: 0;
-}
-
-.wb-panel__num {
-  flex: none;
-  padding-top: 0.15rem;
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
-  color: var(--wb-amber);
-}
-
-.wb-panel__headings {
-  display: flex;
-  flex: 1 1 12rem;
-  flex-direction: column;
-  gap: 0.3rem;
+  align-items: baseline;
+  gap: 2px 10px;
   min-width: 0;
 }
 
 .wb-panel__title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: var(--font-weight-semibold, 600);
-  letter-spacing: 0;
-  line-height: 1.4;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
   color: var(--wb-ink);
-}
-
-.wb-panel__desc {
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.68;
-  color: var(--wb-ink-muted);
-  overflow-wrap: anywhere;
-}
-
-.wb-panel__tag {
-  flex: none;
-  padding: 3px 8px;
-  border: 1px solid var(--wb-line);
-  border-radius: 999px;
-  background-color: rgba(243, 239, 232, 0.06);
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.08em;
-  color: var(--wb-ink-soft);
   white-space: nowrap;
 }
 
-.wb-foot {
-  margin: 0;
-  padding: 0.6rem 1.15rem 0.75rem;
-  border-top: 1px solid var(--wb-line);
+.wb-panel__num {
+  font-family: var(--font-mono);
   font-size: 0.6875rem;
-  line-height: 1.6;
-  letter-spacing: 0.01em;
-  color: var(--wb-ink-muted);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--wb-brass);
+}
+
+.wb-panel__nameplate {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--wb-muted);
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 979px) {
+.wb-stage {
+  min-width: 0;
+}
+
+.wb-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 12px;
+  border-top: 1px solid var(--wb-line);
+  background: var(--wb-bar);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: var(--wb-dim);
+  text-align: center;
+}
+
+@media (max-width: 639px) {
+  .wb-body {
+    padding: 9px 10px;
+  }
+
   .wb-headrow {
-    align-items: stretch;
+    align-items: flex-start;
   }
 
   .wb-tabs {
-    flex-basis: 100%;
-    justify-content: flex-start;
-  }
-
-  .wb-tabs :deep(.sliding-pill) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-  }
-}
-
-@media (max-width: 479px) {
-  .wb-bar {
-    padding: 0.4rem 0.8rem;
-    gap: 0.35rem 0.5rem;
+    gap: 4px;
   }
 
-  .wb-live {
-    letter-spacing: 0.08em;
-  }
-
-  .wb-body {
-    gap: 0.7rem;
-    padding: 0.85rem 0.75rem 0.9rem;
+  .wb-tab {
+    height: 2rem;
+    padding: 0 0.35rem;
+    font-size: 0.75rem;
   }
 
   .wb-panel {
-    gap: 0.7rem;
-    padding: 0.8rem 0.7rem 0.85rem;
-  }
-
-  .wb-foot {
-    padding: 0.55rem 0.8rem 0.7rem;
-  }
-
-  .wb-title {
-    font-size: 1.05rem;
+    padding: 9px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wb-status[data-status='running'] .wb-status__dot {
-    animation: none;
-    opacity: 1;
+  .wb-tab {
+    transition: none;
   }
 }
 </style>

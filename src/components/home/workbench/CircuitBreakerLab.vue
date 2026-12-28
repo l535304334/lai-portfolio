@@ -1,17 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import {
-  ArrowRight,
-  CircleCheck,
-  CircleStop,
-  Lock,
-  Play,
-  RotateCcw,
-  ShieldCheck,
-  Square,
-  TriangleAlert,
-  Unplug,
-} from 'lucide-vue-next'
+import { ArrowRight, Play, RotateCcw, ShieldCheck, Unplug } from 'lucide-vue-next'
 import { playSound } from '@/composables/useSound'
 import type { LabStatus } from '@/types/demo'
 
@@ -22,8 +11,7 @@ import type { LabStatus } from '@/types/demo'
 
 type BreakerPhase = 'idle' | 'running' | 'tripped' | 'committed'
 type BreakerAiState = 'idle' | 'model' | 'fallback'
-type DialTone = 'pine' | 'amber' | 'danger' | 'neutral'
-type BreakerTone = 'closed' | 'open' | 'interrupted'
+type DialTone = 'pine' | 'amber' | 'danger'
 type ChipTone = 'neutral' | 'pine' | 'amber' | 'danger'
 
 interface SanitizedStop {
@@ -58,7 +46,7 @@ const emit = defineEmits<{
   'ai-state': [value: BreakerAiState]
 }>()
 
-/** 与 v6 演练保持同一组脱敏样本：只含 idx / price / duration / seats。 */
+/** 与既有演练保持同一组脱敏样本：只含 idx / price / duration / seats。 */
 const SANITIZED_STOPS: readonly SanitizedStop[] = [
   { idx: 1, price: 38, duration: 95, seats: 4 },
   { idx: 2, price: 42, duration: 80, seats: 2 },
@@ -70,7 +58,7 @@ const LOCAL_RANKED_STOPS: readonly SanitizedStop[] = [...SANITIZED_STOPS].sort(
   (a, b) => a.price - b.price || a.duration - b.duration || b.seats - a.seats,
 )
 
-/** 逐行 JSON 仍可被 JSON.parse 读取，保留 v6 门禁对 [data-ai-input] 的断言。 */
+/** 逐行 JSON 仍可被 JSON.parse 读取，保留门禁对 [data-ai-input] 的断言。 */
 const aiInputJson = `[\n${SANITIZED_STOPS.map((row) => `  ${JSON.stringify(row)}`).join(',\n')}\n]`
 
 /** 左侧原文只用于展示“出机前遮挡”，均为虚构演示数据，带 aria-hidden。 */
@@ -106,17 +94,17 @@ function arcPath(
   return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x} ${end.y}`
 }
 
-/* 原生 SVG 物理断路器几何：上为倒计表盘，下为刀闸。 */
+/* 原生 SVG 物理断路器几何：上为倒计表盘，下为刀闸（紧凑版 340 × 208）。 */
 const DIAL_CX = 170
-const DIAL_CY = 112
+const DIAL_CY = 68
 const DIAL_START = 150
 const DIAL_SWEEP = 240
-const DIAL_TRACK_RADIUS = 64
+const DIAL_TRACK_RADIUS = 40
 const DIAL_TICK_COUNT = 8
 
-const BLADE_PIVOT = { x: 92, y: 318 } as const
-const BLADE_LENGTH = 150
-const BLADE_OPEN_DEG = -32
+const BLADE_PIVOT = { x: 92, y: 174 } as const
+const BLADE_LENGTH = 140
+const BLADE_OPEN_DEG = -28
 const bladeOpenTip = polar(
   BLADE_PIVOT.x,
   BLADE_PIVOT.y,
@@ -126,14 +114,14 @@ const bladeOpenTip = polar(
 const bladeTravelPath = `M ${BLADE_PIVOT.x + BLADE_LENGTH} ${BLADE_PIVOT.y} A ${BLADE_LENGTH} ${BLADE_LENGTH} 0 0 0 ${bladeOpenTip.x} ${bladeOpenTip.y}`
 
 const SCREW_POINTS = [
-  { id: 'tl', x: 28, y: 28 },
-  { id: 'tr', x: 312, y: 28 },
-  { id: 'bl', x: 28, y: 392 },
-  { id: 'br', x: 312, y: 392 },
+  { id: 'tl', x: 22, y: 20 },
+  { id: 'tr', x: 318, y: 20 },
+  { id: 'bl', x: 22, y: 190 },
+  { id: 'br', x: 318, y: 190 },
 ] as const
 
 function dialLabel(text: string, angleDeg: number): DialLabel {
-  const point = polar(DIAL_CX, DIAL_CY, 80, angleDeg)
+  const point = polar(DIAL_CX, DIAL_CY, 59, angleDeg)
   return { text, x: point.x, y: point.y }
 }
 
@@ -142,8 +130,8 @@ const dialTicks: readonly TickMark[] = Array.from(
   (_, index) => {
     const angle = DIAL_START + (DIAL_SWEEP / DIAL_TICK_COUNT) * index
     const major = index % 2 === 0
-    const outer = polar(DIAL_CX, DIAL_CY, 76, angle)
-    const inner = polar(DIAL_CX, DIAL_CY, major ? 69 : 72, angle)
+    const outer = polar(DIAL_CX, DIAL_CY, 49, angle)
+    const inner = polar(DIAL_CX, DIAL_CY, major ? 43 : 46, angle)
     return {
       id: index,
       major,
@@ -188,6 +176,7 @@ let bladeFrame: number | null = null
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
 }
@@ -205,13 +194,8 @@ function setPhase(next: BreakerPhase): void {
 }
 
 const elapsedText = computed<string>(() => `${(elapsedMs.value / 1000).toFixed(1)}s`)
-const elapsedSeconds = computed<number>(() => Number((elapsedMs.value / 1000).toFixed(1)))
 const elapsedPercent = computed<number>(() =>
   Math.min(100, Math.max(0, (elapsedMs.value / TIMEOUT_MS) * 100)),
-)
-
-const isInterrupted = computed<boolean>(
-  () => phase.value === 'idle' && elapsedMs.value > 0,
 )
 
 const dialProgress = computed<number>(() => {
@@ -222,16 +206,14 @@ const dialProgress = computed<number>(() => {
 const dialTone = computed<DialTone>(() => {
   if (phase.value === 'tripped') return 'danger'
   if (phase.value === 'running') return injectFault.value ? 'amber' : 'pine'
-  if (phase.value === 'committed') return 'pine'
-  if (isInterrupted.value) return 'amber'
   return 'pine'
 })
 
 const needleAngle = computed<number>(() => DIAL_START + DIAL_SWEEP * dialProgress.value)
 const needlePoints = computed<string>(() => {
-  const tip = polar(DIAL_CX, DIAL_CY, 50, needleAngle.value)
-  const baseA = polar(DIAL_CX, DIAL_CY, 7, needleAngle.value + 90)
-  const baseB = polar(DIAL_CX, DIAL_CY, 7, needleAngle.value - 90)
+  const tip = polar(DIAL_CX, DIAL_CY, 31, needleAngle.value)
+  const baseA = polar(DIAL_CX, DIAL_CY, 5, needleAngle.value + 90)
+  const baseB = polar(DIAL_CX, DIAL_CY, 5, needleAngle.value - 90)
   return `${tip.x},${tip.y} ${baseA.x},${baseA.y} ${baseB.x},${baseB.y}`
 })
 
@@ -251,12 +233,6 @@ const breakerLabel = computed<string>(() =>
   phase.value === 'tripped' ? 'OPEN · 跳闸' : 'CLOSED',
 )
 
-const breakerTone = computed<BreakerTone>(() => {
-  if (phase.value === 'tripped') return 'open'
-  if (isInterrupted.value) return 'interrupted'
-  return 'closed'
-})
-
 const sourceChip = computed<{ label: string; tone: ChipTone }>(() => {
   if (phase.value === 'tripped') return { label: 'FALLBACK', tone: 'danger' }
   if (phase.value === 'committed') return { label: 'MODEL', tone: 'pine' }
@@ -265,7 +241,6 @@ const sourceChip = computed<{ label: string; tone: ChipTone }>(() => {
       ? { label: 'WAITING · 已拔线', tone: 'amber' }
       : { label: 'WAITING · 模型在线', tone: 'pine' }
   }
-  if (isInterrupted.value) return { label: 'IDLE · 未跳闸', tone: 'amber' }
   return { label: 'IDLE · 合闸', tone: 'neutral' }
 })
 
@@ -278,9 +253,7 @@ const statusText = computed<string>(() => {
     case 'committed':
       return `模型已返回 · ${elapsedText.value} · MODEL`
     default:
-      return isInterrupted.value
-        ? `已中断 · ${elapsedText.value} · 未跳闸`
-        : '待机 · CLOSED · 等待发起推荐'
+      return '待机 · CLOSED · 合闸待命'
   }
 })
 
@@ -295,22 +268,31 @@ const stateNote = computed<string>(() => {
     case 'committed':
       return '模型在超时前返回：响应来源标记 MODEL，推荐不占座'
     default:
-      return isInterrupted.value
-        ? '已中断：刀闸保持 CLOSED，未触发跳闸'
-        : '合闸待机：打开「拔掉外部模型」再发起推荐，等满 3.0s 即跳闸'
+      return '超时阈值 3.0s，无重试；跳闸后切本地确定性比较，最多 3 轮 CHECK / COMPARE。'
   }
+})
+
+const resultKind = computed<'fallback' | 'model' | undefined>(() => {
+  if (phase.value === 'tripped') return 'fallback'
+  if (phase.value === 'committed') return 'model'
+  return undefined
 })
 
 const runDisabled = computed<boolean>(
   () => phase.value === 'running' || phase.value === 'tripped',
 )
-const stopDisabled = computed<boolean>(() => phase.value !== 'running')
 const resetDisabled = computed<boolean>(
   () => phase.value === 'idle' && elapsedMs.value === 0,
 )
 const switchDisabled = computed<boolean>(
   () => phase.value === 'running' || phase.value === 'tripped',
 )
+
+const runLabel = computed<string>(() => {
+  if (phase.value === 'running') return '等待模型响应中'
+  if (phase.value === 'tripped') return '已跳闸，需先复位'
+  return injectFault.value ? '发起推荐（模型已拔掉，3 秒后跳闸）' : '发起推荐（模型在线）'
+})
 
 /* ============================================================
  * 计时器 / 刀闸动画 / 交互
@@ -339,7 +321,7 @@ function clearTimers(): void {
   clearBladeFrame()
 }
 
-/** 刀闸真实转动：0 = 水平闭合，1 = 抬起 32° 断开；reduced-motion 直接落终态。 */
+/** 刀闸真实转动：0 = 水平闭合，1 = 抬起 28° 断开；reduced-motion 直接落终态。 */
 function setBlade(open: boolean, instant = false): void {
   clearBladeFrame()
   const target = open ? 1 : 0
@@ -373,8 +355,7 @@ function toggleFault(): void {
     : '已接回外部模型：下次发起由模型在超时前返回。'
 }
 
-function runRecommendation(): void {
-  if (runDisabled.value) return
+function startRun(): void {
   clearTimers()
   setBlade(false, true)
   elapsedMs.value = 0
@@ -445,21 +426,25 @@ function runRecommendation(): void {
   }
 }
 
-function stopRun(): void {
-  if (phase.value !== 'running') return
-  clearTimers()
-  setPhase('idle')
-  playSound('switch')
-  announcement.value = `已中断，计时停在 ${elapsedText.value}，断路器保持 CLOSED。`
+function runRecommendation(): void {
+  if (runDisabled.value) return
+  startRun()
 }
 
 function resetLab(): void {
   clearTimers()
   elapsedMs.value = 0
   setBlade(false, true)
+  injectFault.value = false
   setPhase('idle')
   playSound('switch')
   announcement.value = '已重置，断路器回到 CLOSED 待机。'
+}
+
+/** 首页触发键 / ?demo= 点火：拔掉模型并立即发起推荐；reduced-motion 直接落终态。 */
+function trigger(): void {
+  injectFault.value = true
+  startRun()
 }
 
 onMounted(() => {
@@ -470,1272 +455,815 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimers()
 })
+
+defineExpose({ trigger })
 </script>
 
 <template>
-  <div class="lab lab03" :data-ai-state="aiState" :data-ai-phase="phase">
+  <div class="breaker-lab" data-lab="fallback" :data-ai-state="aiState" :data-ai-phase="phase">
     <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
 
-    <!-- 上方：脱敏切面对比 -->
-    <section class="lab-section" aria-label="脱敏切面对比">
-      <header class="section-head">
-        <div class="section-head__title">
-          <span class="section-head__index mono">FIG. 03-A</span>
-          <h4>脱敏切面对比</h4>
-        </div>
-        <span class="section-head__meta mono">SERVER-SIDE SCRUB · ALLOW-LIST</span>
-      </header>
-
-      <div class="scrub">
-        <div class="scrub__raw">
-          <div class="scrub__label-row">
-            <span class="micro-label">原始订单 · 留在服务端</span>
-            <span class="chip chip--neutral">
-              <Lock :size="11" aria-hidden="true" />
-              已遮挡
-            </span>
-          </div>
-          <dl class="raw-list">
-            <div v-for="field in HIDDEN_FIELDS" :key="field.label" class="raw-row">
-              <dt>{{ field.label }}</dt>
-              <dd>
-                <span class="raw-value" aria-hidden="true">{{ field.value }}</span>
-              </dd>
-            </div>
-          </dl>
-          <p class="sr-only">姓名、手机与真实线路已在出机前遮挡，不进入模型上下文。</p>
-        </div>
-
-        <div class="scrub__gate" aria-hidden="true">
-          <ShieldCheck :size="18" :stroke-width="1.6" />
-          <span class="scrub__gate-label">脱敏切面</span>
-          <ArrowRight :size="14" class="scrub__arrow" />
-        </div>
-
-        <div class="scrub__plane">
-          <div class="scrub__label-row">
-            <span class="micro-label">入模数据面</span>
-            <span class="chip chip--pine">4 字段白名单</span>
-          </div>
-          <p class="plane__schema mono">{ idx, price, duration, seats }</p>
-          <pre class="plane__json mono" data-ai-input><code>{{ aiInputJson }}</code></pre>
-          <p class="plane__note">其余字段在服务端剥离，未进入模型上下文。</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 控制条 -->
-    <div class="controls">
+    <div class="ai-controls">
       <button
         type="button"
-        class="lab-switch"
         role="switch"
+        class="ai-switch"
+        :class="{ 'is-on': injectFault }"
         :aria-checked="injectFault"
         :disabled="switchDisabled"
         data-fault-toggle
+        aria-label="拔掉外部模型（3 秒超时无重试）"
         @click="toggleFault"
       >
-        <span class="lab-switch__track" aria-hidden="true">
-          <span class="lab-switch__thumb" />
+        <span class="ai-switch__track" aria-hidden="true">
+          <span class="ai-switch__thumb" />
         </span>
-        <span class="lab-switch__text">
-          <span class="lab-switch__label">
-            <Unplug :size="13" aria-hidden="true" />
-            拔掉外部模型（注入 3s 超时）
-          </span>
-          <span class="lab-switch__hint">打开后等满 3.0s → OPEN · 跳闸</span>
+        <span class="ai-switch__label">
+          <Unplug :size="11" aria-hidden="true" />
+          拔掉模型
         </span>
       </button>
 
-      <div class="actions">
+      <div class="ai-actions">
         <button
           type="button"
           class="lab-btn lab-btn--primary"
           data-ai-run
+          data-lab-trigger="fallback"
           :disabled="runDisabled"
-          :aria-busy="phase === 'running'"
+          :aria-label="runLabel"
           @click="runRecommendation"
         >
-          <Play :size="13" aria-hidden="true" />
-          <span>发起班线推荐</span>
+          <Play :size="12" aria-hidden="true" />
+          发起推荐
         </button>
         <button
           type="button"
-          class="lab-btn"
-          data-ai-stop
-          :disabled="stopDisabled"
-          @click="stopRun"
-        >
-          <Square :size="12" aria-hidden="true" />
-          <span>中断</span>
-        </button>
-        <button
-          type="button"
-          class="lab-btn"
+          class="lab-btn lab-btn--ghost"
           data-ai-replay
           :disabled="resetDisabled"
+          aria-label="复位断路器演练"
           @click="resetLab"
         >
-          <RotateCcw :size="13" aria-hidden="true" />
-          <span>重置</span>
+          <RotateCcw :size="12" aria-hidden="true" />
+          复位
         </button>
       </div>
     </div>
-    <p class="status" data-ai-status>{{ statusText }}</p>
 
-    <!-- 下方：物理断路器闸刀（原生 SVG） -->
-    <section class="lab-section" aria-label="物理断路器">
-      <header class="section-head">
-        <div class="section-head__title">
-          <span class="section-head__index mono">FIG. 03-B</span>
-          <h4>物理断路器</h4>
-        </div>
-        <span class="section-head__meta mono">CLOSED → ∅3.0s → OPEN · TRIP</span>
-      </header>
-
-      <div class="breaker dot-grid instrument-frame" :class="`breaker--${dialTone}`">
-        <div class="breaker__layout">
-          <div class="breaker__device">
-            <svg
-              class="breaker-svg"
-              :class="[`is-${dialTone}`, { 'is-open': phase === 'tripped' }]"
-              viewBox="0 0 340 420"
-              role="presentation"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <rect class="plate" x="10" y="10" width="320" height="400" rx="16" />
-              <g class="plate-screws">
-                <circle
-                  v-for="screw in SCREW_POINTS"
-                  :key="screw.id"
-                  :cx="screw.x"
-                  :cy="screw.y"
-                  r="5.5"
-                />
-              </g>
-
-              <!-- 倒计表盘 -->
-              <g class="dial">
-                <circle class="dial__face" :cx="DIAL_CX" :cy="DIAL_CY" r="86" />
-                <path class="dial__track" :d="dialTrackPath" />
-                <path class="dial__progress" :d="dialProgressPath" />
-                <line
-                  v-for="tick in dialTicks"
-                  :key="tick.id"
-                  class="dial__tick"
-                  :class="{ 'is-major': tick.major }"
-                  :x1="tick.x1"
-                  :y1="tick.y1"
-                  :x2="tick.x2"
-                  :y2="tick.y2"
-                />
-                <text
-                  v-for="label in dialLabels"
-                  :key="label.text"
-                  class="dial__label"
-                  :x="label.x"
-                  :y="label.y"
-                  text-anchor="middle"
-                  dominant-baseline="central"
-                >
-                  {{ label.text }}
-                </text>
-                <polygon class="dial__needle" :points="needlePoints" />
-                <circle class="dial__hub" :cx="DIAL_CX" :cy="DIAL_CY" r="8" />
-                <circle class="dial__hub-core" :cx="DIAL_CX" :cy="DIAL_CY" r="3" />
-              </g>
-
-              <line class="plate-divider" x1="56" y1="216" x2="284" y2="216" />
-
-              <!-- 刀闸本体：左端为转轴，右端为静触头，OPEN 时绕左端抬起 -->
-              <g class="knife-base">
-                <rect class="knife-base__plate" x="44" y="236" width="252" height="162" rx="14" />
-                <path class="knife-travel" :d="bladeTravelPath" />
-                <circle class="terminal terminal--left" :cx="BLADE_PIVOT.x" :cy="BLADE_PIVOT.y" r="16" />
-                <circle class="terminal terminal--right" cx="248" cy="318" r="16" />
-
-                <g
-                  class="knife"
-                  :transform="`rotate(${bladeAngle} ${BLADE_PIVOT.x} ${BLADE_PIVOT.y})`"
-                >
-                  <line
-                    class="knife__bar"
-                    :x1="BLADE_PIVOT.x"
-                    :y1="BLADE_PIVOT.y"
-                    x2="242"
-                    y2="318"
-                  />
-                  <rect class="knife__handle" x="198" y="302" width="46" height="32" rx="8" />
-                  <line class="knife__grip" x1="210" y1="308" x2="210" y2="328" />
-                  <line class="knife__grip" x1="221" y1="308" x2="221" y2="328" />
-                  <line class="knife__grip" x1="232" y1="308" x2="232" y2="328" />
-                </g>
-
-                <circle class="terminal__pivot" :cx="BLADE_PIVOT.x" :cy="BLADE_PIVOT.y" r="7" />
-                <circle class="terminal__core" cx="248" cy="318" r="7" />
-                <circle class="trip-led" cx="170" cy="374" r="4.5" />
-              </g>
-            </svg>
-          </div>
-
-          <div class="readout" :class="`readout--${breakerTone}`">
-            <p class="readout__kicker mono">PHYSICAL BREAKER · 3.0s</p>
-            <p class="readout__state">{{ breakerLabel }}</p>
-            <div class="readout__chips">
-              <span class="chip" :class="`chip--${sourceChip.tone}`">{{ sourceChip.label }}</span>
-              <span class="chip chip--neutral">自动重试 关</span>
-              <span class="chip chip--neutral">CHECK / COMPARE ≤ 3 轮</span>
-            </div>
-            <div class="readout__timer">
-              <span class="mono readout__elapsed" data-ai-elapsed>{{ elapsedText }}</span>
-              <span class="mono readout__limit">/ 3.0s</span>
-            </div>
-            <div
-              class="meter"
-              role="progressbar"
-              aria-label="模型响应等待计时"
-              aria-valuemin="0"
-              aria-valuemax="3"
-              :aria-valuenow="elapsedSeconds"
-              :aria-valuetext="elapsedText"
-            >
-              <span
-                class="meter__fill"
-                :class="`meter__fill--${dialTone}`"
-                :style="{ width: `${elapsedPercent}%` }"
-              />
-            </div>
-            <p class="readout__note">{{ stateNote }}</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 结果区：保留 v6 data-ai-result 选择器 -->
-    <div class="result-wrap">
-        <div
-          v-if="phase === 'tripped'"
-          key="fallback"
-          class="result result--danger"
-          data-ai-result="fallback"
-        >
-          <p class="result__head">
-            <TriangleAlert :size="16" aria-hidden="true" />
-            <strong>FALLBACK · 本地确定性比较</strong>
-            <code class="result__code mono">3.0s</code>
-          </p>
-          <p class="result__body">
-            等满 3.0 秒仍无响应：断路器跳闸并切到本地规则；本次调用不再自动重试（最多 3 轮
-            CHECK / COMPARE 也不再继续）。推荐照常返回，不占座。
-          </p>
-          <div class="local-table-wrap">
-            <table class="local-table">
-              <caption class="sr-only">
-                本地确定性比较结果，按价格升序、耗时升序、余票降序排列（演示样本）
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">本地序</th>
-                  <th scope="col">idx</th>
-                  <th scope="col">price</th>
-                  <th scope="col">duration</th>
-                  <th scope="col">seats</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="(row, index) in LOCAL_RANKED_STOPS"
-                  :key="row.idx"
-                  :class="{ 'is-first': index === 0 }"
-                >
-                  <th scope="row">{{ index + 1 }}</th>
-                  <td>{{ row.idx }}</td>
-                  <td>{{ row.price }}</td>
-                  <td>{{ row.duration }}</td>
-                  <td>{{ row.seats }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="result__summary">
-            本地首位：<code class="mono">idx {{ LOCAL_RANKED_STOPS[0]?.idx ?? '—' }}</code>
-            · 演示口径 price ↑ → duration ↑ → seats ↓
-          </p>
-          <p class="result__foot">
-            3 条脱敏演示样本 · 非线上指标；3 轮 CHECK / COMPARE 上限与自动重试关闭均为机制说明。
-          </p>
+    <div class="ai-grid">
+      <section class="ai-cut" aria-label="脱敏切面">
+        <div class="ai-subhead">
+          <span class="ai-subhead__title">脱敏切面</span>
+          <span class="ai-subhead__meta mono">3 字段已遮挡</span>
         </div>
 
-        <div
-          v-else-if="phase === 'committed'"
-          key="model"
-          class="result result--ok"
-          data-ai-result="model"
-        >
-          <p class="result__head">
-            <CircleCheck :size="16" aria-hidden="true" />
-            <strong>MODEL · 模型返回</strong>
-            <code class="result__code mono">{{ elapsedText }}</code>
-          </p>
-          <p class="result__body">
-            外部模型在超时前返回，响应来源标记 MODEL。推荐只作为建议，不占座、不越过预订事务的余票校验。
-          </p>
+        <ul class="ai-raw" aria-hidden="true">
+          <li v-for="field in HIDDEN_FIELDS" :key="field.label" class="ai-raw__row">
+            <span class="ai-raw__label">{{ field.label }}</span>
+            <span class="ai-raw__value">{{ field.value }}</span>
+          </li>
+        </ul>
+
+        <div class="ai-gate" aria-hidden="true">
+          <span>服务端白名单切面</span>
+          <ArrowRight :size="10" />
         </div>
 
-        <div
-          v-else-if="isInterrupted"
-          key="stopped"
-          class="result result--neutral"
-          data-ai-result="stopped"
-        >
-          <p class="result__head">
-            <CircleStop :size="16" aria-hidden="true" />
-            <strong>已中断 · 未跳闸</strong>
-            <code class="result__code mono">{{ elapsedText }}</code>
-          </p>
-          <p class="result__body">
-            计时停在 {{ elapsedText }}，断路器保持 CLOSED；点「重置」回到待机，或直接重新发起推荐。
-          </p>
+        <pre class="ai-input" data-ai-input aria-label="传给模型的 4 字段 JSON">{{ aiInputJson }}</pre>
+      </section>
+
+      <section class="ai-breaker" aria-label="断路器">
+        <div class="ai-subhead">
+          <span class="ai-subhead__title">断路器</span>
+          <span class="ai-chip mono" :class="`tone-${sourceChip.tone}`">{{ sourceChip.label }}</span>
         </div>
+
+        <svg class="breaker-svg" viewBox="0 0 340 208" role="img" :aria-label="`断路器：${breakerLabel}，3 秒倒计时 ${elapsedText}`">
+          <defs>
+            <linearGradient id="breaker-plate" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#201d19" />
+              <stop offset="1" stop-color="#15130f" />
+            </linearGradient>
+          </defs>
+
+          <rect x="8" y="6" width="324" height="196" rx="10" class="breaker-plate" />
+          <circle v-for="screw in SCREW_POINTS" :key="screw.id" :cx="screw.x" :cy="screw.y" r="2.4" class="breaker-screw" />
+
+          <path :d="dialTrackPath" class="breaker-dial-track" />
+          <path
+            :d="dialProgressPath"
+            :class="['breaker-dial-progress', `tone-${dialTone}`]"
+          />
+          <line
+            v-for="tick in dialTicks"
+            :key="tick.id"
+            :x1="tick.x1"
+            :y1="tick.y1"
+            :x2="tick.x2"
+            :y2="tick.y2"
+            :class="['breaker-tick', { 'is-major': tick.major }]"
+          />
+          <text
+            v-for="label in dialLabels"
+            :key="label.text"
+            :x="label.x"
+            :y="label.y"
+            class="breaker-dial-label"
+            text-anchor="middle"
+            dominant-baseline="middle"
+          >
+            {{ label.text }}
+          </text>
+          <polygon :points="needlePoints" :class="['breaker-needle', `tone-${dialTone}`]" />
+          <circle :cx="DIAL_CX" :cy="DIAL_CY" r="5" class="breaker-needle-hub" />
+
+          <rect x="40" y="128" width="260" height="66" rx="7" class="breaker-base" />
+          <path :d="bladeTravelPath" class="breaker-travel" />
+
+          <rect x="226" y="164" width="18" height="20" rx="3" class="breaker-terminal" />
+          <circle cx="232" cy="174" r="3" class="breaker-contact" />
+
+          <g :transform="`rotate(${bladeAngle} 92 174)`" class="breaker-blade-group">
+            <line x1="92" y1="174" x2="232" y2="174" class="breaker-blade" />
+            <circle cx="232" cy="174" r="3.6" class="breaker-tip" />
+            <circle cx="92" cy="174" r="6.5" class="breaker-hinge" />
+          </g>
+
+          <text x="170" y="190" text-anchor="middle" :class="['breaker-state', { 'is-open': phase === 'tripped' }]">
+            {{ breakerLabel }}
+          </text>
+        </svg>
+
+        <div class="ai-readout">
+          <span class="ai-readout__elapsed mono" data-ai-elapsed>{{ elapsedText }} / 3.0s</span>
+          <span
+            class="ai-meter"
+            role="progressbar"
+            :aria-valuenow="Math.round(elapsedPercent)"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-label="3 秒熔断倒计时进度"
+          >
+            <span
+              class="ai-meter__fill"
+              :class="`tone-${dialTone}`"
+              :style="{ width: `${elapsedPercent}%` }"
+            />
+          </span>
+        </div>
+
+        <p class="ai-status mono" :class="`tone-${sourceChip.tone}`" data-ai-status role="status" aria-live="polite" aria-atomic="true">
+          {{ statusText }}
+        </p>
+        <p class="ai-note">{{ stateNote }}</p>
+      </section>
     </div>
 
-    <p class="lab-caption">
-      计时为仿真时钟，3.0s 是配置的单次调用超时；3 轮 CHECK / COMPARE 为 BusAgent 的工具循环上限。脱敏样本为演示数据，不代表线上指标。
-    </p>
+    <div
+      class="ai-fallback"
+      :class="{ 'is-fallback': phase === 'tripped', 'is-model': phase === 'committed' }"
+      :data-ai-result="resultKind"
+    >
+      <span class="ai-fallback__label">
+        <ShieldCheck :size="11" aria-hidden="true" />
+        本地兜底序
+      </span>
+      <span v-if="resultKind" class="ai-fallback__tag mono" aria-hidden="true">
+        {{ resultKind === 'fallback' ? 'FALLBACK · 3.0s' : `MODEL · ${elapsedText}` }}
+      </span>
+      <ol class="ai-fallback__rows" aria-label="本地确定性比较：price 升序、duration 升序、seats 降序">
+        <li v-for="(stop, index) in LOCAL_RANKED_STOPS" :key="stop.idx" class="ai-fallback__item mono">
+          <span class="ai-fallback__rank">{{ index + 1 }}</span>
+          <span>G{{ stop.idx }}</span>
+          <span>¥{{ stop.price }}</span>
+          <span>{{ stop.duration }}分</span>
+          <span>{{ stop.seats }}座</span>
+        </li>
+      </ol>
+    </div>
   </div>
 </template>
 
 <style scoped>
-/* ============================================================
- * 恒深色暖炭仪器面板：消费外壳 --wb-*，并带深色 fallback
- * ============================================================ */
-.lab {
-  --lab-bar: var(--wb-bar, #111110);
-  --lab-elev: var(--wb-elev, #221f1b);
-  --lab-ink: var(--wb-ink, #f3efe8);
-  --lab-ink-soft: var(--wb-ink-soft, #cfc9bd);
-  --lab-ink-muted: var(--wb-ink-muted, #a09a8e);
-  --lab-line: var(--wb-line, rgba(243, 239, 232, 0.13));
-  --lab-line-strong: var(--wb-line-strong, rgba(243, 239, 232, 0.26));
-  --lab-pine: var(--wb-pine, #7cc3a4);
-  --lab-pine-bg: var(--wb-pine-bg, rgba(110, 184, 155, 0.12));
-  --lab-pine-line: var(--wb-pine-line, rgba(110, 184, 155, 0.4));
-  --lab-amber: var(--wb-amber, #e0b15c);
-  --lab-amber-bg: var(--wb-amber-bg, rgba(224, 177, 92, 0.12));
-  --lab-amber-line: var(--wb-amber-line, rgba(224, 177, 92, 0.42));
-  --lab-danger: var(--wb-danger, #e9a08b);
-  --lab-danger-bg: var(--wb-danger-bg, rgba(190, 89, 66, 0.16));
-  --lab-danger-line: var(--wb-danger-line, rgba(233, 160, 139, 0.45));
-  --lab-brass: var(--wb-brass, var(--wb-amber, #e0b15c));
-  --lab-soft: rgba(243, 239, 232, 0.035);
-  --lab-soft-2: rgba(243, 239, 232, 0.065);
-  --lab-primary-ink: #131311;
-
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
-  color: var(--lab-ink);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.lab p,
-.lab h4,
-.lab dl,
-.lab dd {
-  margin: 0;
-}
-
-.lab-section {
-  display: grid;
-  gap: 0.55rem;
-  min-width: 0;
-}
-
-.section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.35rem 0.75rem;
-}
-
-.section-head__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.section-head__index {
-  color: var(--lab-brass);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-}
-
-.section-head h4 {
-  color: var(--lab-ink);
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-}
-
-.section-head__meta {
-  color: var(--lab-ink-muted);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  overflow-wrap: anywhere;
-}
-
-.micro-label {
-  color: var(--lab-ink-muted);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-/* 通用小标签 */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border: 1px solid var(--lab-line);
-  border-radius: 999px;
-  background: var(--lab-soft);
-  color: var(--lab-ink-soft);
-  font-size: 10px;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.chip--pine {
-  border-color: var(--lab-pine-line);
-  background: var(--lab-pine-bg);
-  color: var(--lab-pine);
-}
-
-.chip--amber {
-  border-color: var(--lab-amber-line);
-  background: var(--lab-amber-bg);
-  color: var(--lab-amber);
-}
-
-.chip--danger {
-  border-color: var(--lab-danger-line);
-  background: var(--lab-danger-bg);
-  color: var(--lab-danger);
-}
-
-.chip--neutral {
-  color: var(--lab-ink-muted);
-}
-
-/* ============================================================
- * 脱敏切面对比
- * ============================================================ */
-.scrub {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1.15fr);
-  overflow: hidden;
-  border: 1px solid var(--lab-line);
-  border-radius: 8px;
-  background: var(--lab-soft);
-}
-
-.scrub__raw,
-.scrub__plane {
+.breaker-lab {
+  --lab-ink: #f3efe8;
+  --lab-muted: rgba(243, 239, 232, 0.64);
+  --lab-dim: rgba(243, 239, 232, 0.48);
+  --lab-line: rgba(243, 239, 232, 0.13);
+  --lab-line-strong: rgba(243, 239, 232, 0.26);
+  --lab-amber: #e0b15c;
+  --lab-pine: #7cc3a4;
+  --lab-danger: #e9a08b;
+  --lab-inset: #12110f;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 6px;
   min-width: 0;
-  padding: 0.8rem 0.85rem;
-}
-
-.scrub__label-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem 0.5rem;
-}
-
-.raw-list {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.raw-row {
-  display: grid;
-  grid-template-columns: 66px minmax(0, 1fr);
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.32rem 0.45rem;
-  border: 1px dashed var(--lab-line);
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.14);
-}
-
-.raw-row dt {
-  color: var(--lab-ink-muted);
-  font-size: 10.5px;
-  line-height: 1.4;
-}
-
-.raw-row dd {
-  min-width: 0;
-}
-
-.raw-value {
-  display: block;
-  color: var(--lab-ink-soft);
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  filter: blur(3.6px);
-  opacity: 0.85;
-  pointer-events: none;
-  user-select: none;
-}
-
-.scrub__gate {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.5rem 0.25rem;
-  border-right: 1px dashed var(--lab-line);
-  border-left: 1px dashed var(--lab-line);
-  background: rgba(243, 239, 232, 0.02);
-  color: var(--lab-brass);
-  text-align: center;
-}
-
-.scrub__gate-label {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  line-height: 1.4;
-}
-
-.scrub__arrow {
-  color: var(--lab-ink-muted);
-}
-
-.scrub__plane {
-  background: var(--lab-bar);
-}
-
-.plane__schema {
-  color: var(--lab-pine);
-  font-size: 11px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.plane__json {
-  max-width: 100%;
-  margin: 0;
-  padding: 0.55rem 0.6rem;
-  overflow-x: auto;
-  border: 1px solid var(--lab-line);
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.28);
-  color: var(--lab-ink-soft);
-  font-size: 11px;
-  line-height: 1.55;
-  white-space: pre;
-}
-
-.plane__json code {
-  font: inherit;
-}
-
-.plane__note {
-  color: var(--lab-ink-muted);
-  font-size: 10px;
-  line-height: 1.55;
-}
-
-/* ============================================================
- * 控制条
- * ============================================================ */
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 0.75rem;
-}
-
-.lab-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  max-width: 100%;
-  min-height: 38px;
-  padding: 0.4rem 0.7rem 0.4rem 0.5rem;
-  border: 1px solid var(--lab-line);
-  border-radius: 7px;
-  background: var(--lab-soft);
-  color: var(--lab-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast, 140ms ease),
-    background var(--transition-fast, 140ms ease);
-}
-
-.lab-switch:hover:not(:disabled) {
-  border-color: var(--lab-line-strong);
-  background: var(--lab-soft-2);
-}
-
-.lab-switch:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.lab-switch[aria-checked='true'] {
-  border-color: var(--lab-amber-line);
-  background: var(--lab-amber-bg);
-}
-
-.lab-switch__track {
-  position: relative;
-  flex: none;
-  width: 30px;
-  height: 16px;
-  border: 1px solid var(--lab-line-strong);
-  border-radius: 999px;
-  background: rgba(243, 239, 232, 0.1);
-  transition:
-    background var(--transition-fast, 140ms ease),
-    border-color var(--transition-fast, 140ms ease);
-}
-
-.lab-switch__thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--lab-ink-muted);
-  transition:
-    transform var(--transition-fast, 140ms ease),
-    background var(--transition-fast, 140ms ease);
-}
-
-.lab-switch[aria-checked='true'] .lab-switch__thumb {
-  background: var(--lab-amber);
-  transform: translateX(14px);
-}
-
-.lab-switch__text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.lab-switch__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--lab-ink);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.lab-switch__hint {
-  color: var(--lab-ink-muted);
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-left: auto;
 }
 
 .lab-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
+  gap: 4px;
+  height: 1.75rem;
+  padding: 0 0.6rem;
   border: 1px solid var(--lab-line-strong);
-  border-radius: 6px;
-  background: transparent;
+  border-radius: 5px;
+  background: var(--lab-inset);
   color: var(--lab-ink);
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 550;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition:
-    background var(--transition-fast, 140ms ease),
-    border-color var(--transition-fast, 140ms ease),
-    transform var(--transition-fast, 140ms ease);
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .lab-btn:hover:not(:disabled) {
-  border-color: rgba(243, 239, 232, 0.4);
-  background: var(--lab-soft-2);
-}
-
-.lab-btn:active:not(:disabled) {
-  transform: translateY(1px) scale(0.985);
+  border-color: var(--lab-ink);
+  background: rgba(243, 239, 232, 0.08);
 }
 
 .lab-btn:disabled {
-  opacity: 0.38;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
 .lab-btn--primary {
-  border-color: var(--lab-pine);
-  background: var(--lab-pine);
-  color: var(--lab-primary-ink);
+  border-color: var(--lab-ink);
+  background: var(--lab-ink);
+  color: #171512;
 }
 
 .lab-btn--primary:hover:not(:disabled) {
-  border-color: var(--lab-pine);
-  background: var(--lab-pine);
-  filter: brightness(1.08);
+  border-color: #fff;
+  background: #fff;
+  color: #171512;
 }
 
-.lab-switch:focus-visible,
+.lab-btn--ghost {
+  background: transparent;
+}
+
 .lab-btn:focus-visible {
   outline: 2px solid var(--lab-amber);
   outline-offset: 2px;
 }
 
-.status {
-  color: var(--lab-ink-muted);
+.ai-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+}
+
+.ai-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lab-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ai-switch:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ai-switch__track {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 28px;
+  height: 15px;
+  border: 1px solid var(--lab-line-strong);
+  border-radius: 999px;
+  background: rgba(243, 239, 232, 0.06);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.ai-switch__thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--lab-muted);
+  transition:
+    transform var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.ai-switch.is-on {
+  color: var(--lab-amber);
+}
+
+.ai-switch.is-on .ai-switch__track {
+  border-color: var(--lab-amber);
+  background: rgba(224, 177, 92, 0.24);
+}
+
+.ai-switch.is-on .ai-switch__thumb {
+  transform: translateX(13px);
+  background: var(--lab-amber);
+}
+
+.ai-switch__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ai-switch:focus-visible {
+  outline: 2px solid var(--lab-amber);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ai-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.ai-cut {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ai-breaker {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--lab-line);
+}
+
+.ai-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 16px;
+}
+
+.ai-subhead__title {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.5;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--lab-muted);
+  white-space: nowrap;
+}
+
+.ai-subhead__meta {
+  font-size: 0.5625rem;
+  color: var(--lab-dim);
+  white-space: nowrap;
+}
+
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border: 1px solid var(--lab-line-strong);
+  border-radius: 3px;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--lab-muted);
+}
+
+.ai-chip.tone-pine {
+  border-color: rgba(124, 195, 164, 0.5);
+  color: var(--lab-pine);
+}
+
+.ai-chip.tone-amber {
+  border-color: rgba(224, 177, 92, 0.55);
+  color: var(--lab-amber);
+}
+
+.ai-chip.tone-danger {
+  border-color: rgba(233, 160, 139, 0.6);
+  color: var(--lab-danger);
+}
+
+.ai-raw {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 4px 7px;
+  list-style: none;
+  border: 1px dashed var(--lab-line);
+  border-radius: 5px;
+  background: rgba(243, 239, 232, 0.02);
+}
+
+.ai-raw__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.59375rem;
+  line-height: 1.55;
+}
+
+.ai-raw__label {
+  flex: none;
+  color: var(--lab-dim);
+}
+
+.ai-raw__value {
+  min-width: 0;
+  color: var(--lab-muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(243, 239, 232, 0.34);
   overflow-wrap: anywhere;
 }
 
-/* ============================================================
- * 物理断路器舞台
- * ============================================================ */
-.breaker {
-  position: relative;
-  overflow: hidden;
-  min-width: 0;
-  border: 1px solid var(--lab-line);
-  border-radius: 10px;
-  background-color: rgba(17, 17, 16, 0.62);
-  --color-dot: rgba(243, 239, 232, 0.1);
-  --color-mark: rgba(243, 239, 232, 0.36);
-}
-
-.breaker__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+.ai-gate {
+  display: flex;
   align-items: center;
-  gap: 1rem 1.25rem;
-  padding: 1rem;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--lab-amber);
 }
 
-.breaker__device {
-  width: 100%;
-  max-width: 340px;
-  min-width: 0;
-  margin-inline: auto;
+.ai-input {
+  margin: 0;
+  padding: 5px 6px;
+  border: 1px solid var(--lab-line);
+  border-left: 2px solid var(--lab-pine);
+  border-radius: 5px;
+  background: var(--lab-inset);
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  line-height: 1.5;
+  color: var(--lab-ink);
+  overflow-x: hidden;
+  white-space: pre;
 }
 
 .breaker-svg {
   display: block;
   width: 100%;
   height: auto;
-  color: var(--lab-ink);
+  overflow: visible;
 }
 
-.breaker-svg .plate {
-  fill: var(--lab-elev);
+.breaker-plate {
+  fill: url(#breaker-plate);
   stroke: var(--lab-line-strong);
-  stroke-width: 1.5;
-}
-
-.breaker-svg .plate-screws circle {
-  fill: var(--lab-bar);
-  stroke: var(--lab-line-strong);
-  stroke-width: 1.2;
-}
-
-.breaker-svg .plate-divider {
-  stroke: var(--lab-line);
   stroke-width: 1;
-  stroke-dasharray: 2 4;
 }
 
-.breaker-svg .dial__face {
-  fill: var(--lab-bar);
-  stroke: var(--lab-line);
-  stroke-width: 1.2;
+.breaker-screw {
+  fill: rgba(243, 239, 232, 0.18);
 }
 
-.breaker-svg .dial__track {
+.breaker-dial-track {
   fill: none;
-  stroke: var(--lab-line-strong);
-  stroke-width: 5;
+  stroke: rgba(243, 239, 232, 0.16);
+  stroke-width: 3;
   stroke-linecap: round;
 }
 
-.breaker-svg .dial__progress {
+.breaker-dial-progress {
   fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke var(--transition-fast);
+}
+
+.breaker-dial-progress.tone-pine {
   stroke: var(--lab-pine);
-  stroke-width: 5;
-  stroke-linecap: round;
-  transition: stroke var(--transition-fast, 140ms ease);
 }
 
-.breaker-svg.is-amber .dial__progress {
+.breaker-dial-progress.tone-amber {
   stroke: var(--lab-amber);
 }
 
-.breaker-svg.is-neutral .dial__progress {
-  stroke: var(--lab-ink-muted);
-}
-
-.breaker-svg.is-danger .dial__progress {
+.breaker-dial-progress.tone-danger {
   stroke: var(--lab-danger);
 }
 
-.breaker-svg .dial__tick {
-  stroke: var(--lab-ink-muted);
+.breaker-tick {
+  stroke: rgba(243, 239, 232, 0.28);
   stroke-width: 1;
-  opacity: 0.65;
 }
 
-.breaker-svg .dial__tick.is-major {
-  stroke-width: 1.6;
-  opacity: 0.95;
+.breaker-tick.is-major {
+  stroke: rgba(243, 239, 232, 0.52);
+  stroke-width: 1.4;
 }
 
-.breaker-svg .dial__label {
-  fill: var(--lab-ink-muted);
+.breaker-dial-label {
+  fill: var(--lab-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
+  font-size: 13px;
 }
 
-.breaker-svg .dial__needle {
-  fill: var(--lab-ink-soft);
-  transition: fill var(--transition-fast, 140ms ease);
-}
-
-.breaker-svg.is-pine .dial__needle {
+.breaker-needle.tone-pine {
   fill: var(--lab-pine);
 }
 
-.breaker-svg.is-amber .dial__needle {
+.breaker-needle.tone-amber {
   fill: var(--lab-amber);
 }
 
-.breaker-svg.is-danger .dial__needle {
+.breaker-needle.tone-danger {
   fill: var(--lab-danger);
 }
 
-.breaker-svg.is-neutral .dial__needle {
-  fill: var(--lab-ink-muted);
+.breaker-needle-hub {
+  fill: #2b2723;
+  stroke: rgba(243, 239, 232, 0.4);
+  stroke-width: 1;
 }
 
-.breaker-svg .dial__hub {
-  fill: var(--lab-elev);
-  stroke: var(--lab-line-strong);
-  stroke-width: 1.5;
+.breaker-base {
+  fill: rgba(0, 0, 0, 0.3);
+  stroke: rgba(243, 239, 232, 0.12);
+  stroke-width: 1;
 }
 
-.breaker-svg .dial__hub-core {
-  fill: var(--lab-ink-muted);
-}
-
-.breaker-svg .knife-base__plate {
-  fill: var(--lab-bar);
-  stroke: var(--lab-line);
-  stroke-width: 1.5;
-}
-
-.breaker-svg .knife-travel {
+.breaker-travel {
   fill: none;
+  stroke: rgba(243, 239, 232, 0.2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.breaker-terminal {
+  fill: rgba(243, 239, 232, 0.1);
   stroke: var(--lab-line-strong);
-  stroke-width: 1.2;
-  stroke-dasharray: 3 4;
+  stroke-width: 1;
 }
 
-.breaker-svg .terminal {
-  fill: var(--lab-elev);
-  stroke: var(--lab-line-strong);
-  stroke-width: 1.5;
+.breaker-contact {
+  fill: var(--lab-pine);
 }
 
-.breaker-svg .terminal__pivot,
-.breaker-svg .terminal__core {
-  fill: var(--lab-bar);
-  stroke: var(--lab-brass);
-  stroke-width: 1.5;
-}
-
-.breaker-svg .knife__bar {
-  stroke: var(--lab-pine);
-  stroke-width: 9;
-  stroke-linecap: round;
-  transition: stroke var(--transition-fast, 140ms ease);
-}
-
-.breaker-svg .knife__handle {
-  fill: var(--lab-elev);
-  stroke: var(--lab-pine);
-  stroke-width: 2;
-  transition: stroke var(--transition-fast, 140ms ease);
-}
-
-.breaker-svg .knife__grip {
-  stroke: var(--lab-line-strong);
-  stroke-width: 1.2;
+.breaker-blade {
+  stroke: var(--lab-ink);
+  stroke-width: 3.6;
   stroke-linecap: round;
 }
 
-.breaker-svg .trip-led {
-  fill: var(--lab-line-strong);
-  transition: fill var(--transition-fast, 140ms ease);
+.breaker-tip {
+  fill: var(--lab-amber);
 }
 
-.breaker-svg.is-open .knife__bar {
-  stroke: var(--lab-danger);
+.breaker-hinge {
+  fill: #2b2723;
+  stroke: var(--lab-ink);
+  stroke-width: 1.6;
 }
 
-.breaker-svg.is-open .knife__handle {
-  stroke: var(--lab-danger);
+.breaker-state {
+  fill: var(--lab-dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
-.breaker-svg.is-open .trip-led {
+.breaker-state.is-open {
   fill: var(--lab-danger);
 }
 
-/* 右侧读数 */
-.readout {
-  display: grid;
-  gap: 0.55rem;
-  align-content: center;
-  min-width: 0;
-}
-
-.readout__kicker {
-  color: var(--lab-ink-muted);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-}
-
-.readout__state {
-  color: var(--lab-pine);
-  font-family: var(--font-mono);
-  font-size: clamp(1.35rem, 1rem + 2vw, 1.85rem);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.readout--open .readout__state {
-  color: var(--lab-danger);
-}
-
-.readout--interrupted .readout__state {
-  color: var(--lab-amber);
-}
-
-.readout__chips {
+.ai-readout {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.readout__timer {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 0.1rem;
-}
-
-.readout__elapsed {
-  color: var(--lab-ink);
-  font-size: 1.35rem;
-  font-weight: 600;
-}
-
-.readout__limit {
-  color: var(--lab-ink-muted);
-  font-size: 10.5px;
-}
-
-.meter {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(243, 239, 232, 0.1);
-}
-
-.meter__fill {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--lab-pine);
-  transition:
-    width 100ms linear,
-    background var(--transition-fast, 140ms ease);
-}
-
-.meter__fill--amber {
-  background: var(--lab-amber);
-}
-
-.meter__fill--danger {
-  background: var(--lab-danger);
-}
-
-.meter__fill--neutral {
-  background: var(--lab-ink-muted);
-}
-
-.readout__note {
-  color: var(--lab-ink-soft);
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-/* ============================================================
- * 结果区
- * ============================================================ */
-.result {
-  display: grid;
-  gap: 0.55rem;
-  min-width: 0;
-  padding: 0.85rem 0.9rem;
-  border: 1px solid var(--lab-line);
-  border-left: 3px solid var(--lab-line-strong);
-  border-radius: 8px;
-  background: var(--lab-soft);
-}
-
-.result--danger {
-  border-color: var(--lab-danger-line);
-  border-left-color: var(--lab-danger);
-  background: var(--lab-danger-bg);
-}
-
-.result--ok {
-  border-color: var(--lab-pine-line);
-  border-left-color: var(--lab-pine);
-  background: var(--lab-pine-bg);
-}
-
-.result--neutral {
-  border-color: var(--lab-amber-line);
-  border-left-color: var(--lab-amber);
-  background: var(--lab-amber-bg);
-}
-
-.result__head {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-}
-
-.result__head strong {
-  font-size: 12.5px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-}
-
-.result--danger .result__head {
-  color: var(--lab-danger);
-}
-
-.result--ok .result__head {
-  color: var(--lab-pine);
-}
-
-.result--neutral .result__head {
-  color: var(--lab-amber);
-}
-
-.result__code {
-  margin-left: auto;
-  color: inherit;
-  font-size: 10.5px;
-  opacity: 0.82;
-}
-
-.result__body {
-  color: var(--lab-ink-soft);
-  font-size: 12px;
-  line-height: 1.68;
-}
-
-.result__summary {
-  color: var(--lab-ink-soft);
-  font-size: 11px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.result__summary code {
-  color: var(--lab-pine);
-  font-weight: 600;
-}
-
-.result__foot {
-  color: var(--lab-ink-muted);
-  font-size: 10px;
-  line-height: 1.55;
-}
-
-.local-table-wrap {
+  gap: 6px;
   min-width: 0;
-  overflow-x: auto;
-  border: 1px solid var(--lab-line);
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.16);
 }
 
-.local-table {
-  width: 100%;
-  border-collapse: collapse;
-  color: var(--lab-ink-soft);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.5;
-}
-
-.local-table th,
-.local-table td {
-  padding: 5px 8px;
-  text-align: left;
+.ai-readout__elapsed {
+  flex: none;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--lab-ink);
   white-space: nowrap;
 }
 
-.local-table thead th {
-  border-bottom: 1px solid var(--lab-line);
-  color: var(--lab-ink-muted);
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+.ai-meter {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(243, 239, 232, 0.12);
 }
 
-.local-table tbody th {
-  color: var(--lab-ink-muted);
-  font-weight: 500;
+.ai-meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lab-pine);
+  transition: width 120ms linear;
 }
 
-.local-table tbody tr + tr th,
-.local-table tbody tr + tr td {
-  border-top: 1px solid rgba(243, 239, 232, 0.06);
+.ai-meter__fill.tone-amber {
+  background: var(--lab-amber);
 }
 
-.local-table tr.is-first th,
-.local-table tr.is-first td {
+.ai-meter__fill.tone-danger {
+  background: var(--lab-danger);
+}
+
+.ai-status {
+  margin: 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--lab-muted);
+  overflow-wrap: anywhere;
+}
+
+.ai-status.tone-pine {
   color: var(--lab-pine);
-  font-weight: 700;
 }
 
-.lab-caption {
-  color: var(--lab-ink-muted);
-  font-size: 10px;
-  line-height: 1.6;
+.ai-status.tone-amber {
+  color: var(--lab-amber);
 }
 
-/* ============================================================
- * 响应式：375px 不产生页面级横向溢出
- * ============================================================ */
-@media (max-width: 760px) {
-  .breaker__layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-    padding: 0.9rem;
-  }
+.ai-status.tone-danger {
+  color: var(--lab-danger);
+}
 
-  .breaker__device {
-    max-width: 300px;
-  }
+.ai-note {
+  margin: 0;
+  font-size: 0.625rem;
+  line-height: 1.5;
+  color: var(--lab-dim);
+  overflow-wrap: anywhere;
+}
+
+.ai-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--lab-line);
+  border-radius: 5px;
+  background: var(--lab-inset);
+}
+
+.ai-fallback.is-fallback {
+  border-color: rgba(233, 160, 139, 0.45);
+}
+
+.ai-fallback.is-model {
+  border-color: rgba(124, 195, 164, 0.45);
+}
+
+.ai-fallback__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: 0.59375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--lab-muted);
+  white-space: nowrap;
+}
+
+.ai-fallback.is-fallback .ai-fallback__label {
+  color: var(--lab-danger);
+}
+
+.ai-fallback.is-model .ai-fallback__label {
+  color: var(--lab-pine);
+}
+
+.ai-fallback__tag {
+  flex: none;
+  font-size: 0.5625rem;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--lab-muted);
+  white-space: nowrap;
+}
+
+.ai-fallback.is-fallback .ai-fallback__tag {
+  color: var(--lab-danger);
+}
+
+.ai-fallback.is-model .ai-fallback__tag {
+  color: var(--lab-pine);
+}
+
+.ai-fallback__rows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.ai-fallback__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.5625rem;
+  line-height: 1.4;
+  color: var(--lab-muted);
+  white-space: nowrap;
+}
+
+.ai-fallback__rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(243, 239, 232, 0.1);
+  font-size: 0.5rem;
+  font-weight: 600;
+  color: var(--lab-ink);
+}
+
+.ai-fallback.is-fallback .ai-fallback__rank {
+  background: rgba(233, 160, 139, 0.24);
+  color: var(--lab-danger);
 }
 
 @media (max-width: 640px) {
-  .scrub {
+  .ai-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 
-  .scrub__gate {
-    flex-direction: row;
-    gap: 0.5rem;
-    padding: 0.4rem;
-    border-top: 1px dashed var(--lab-line);
-    border-right: 0;
-    border-bottom: 1px dashed var(--lab-line);
+  .ai-breaker {
+    padding-left: 0;
+    padding-top: 8px;
     border-left: 0;
+    border-top: 1px solid var(--lab-line);
   }
 
-  .scrub__arrow {
-    transform: rotate(90deg);
+  .breaker-svg {
+    max-width: 320px;
+    margin: 0 auto;
   }
 
-  .raw-row {
-    grid-template-columns: 62px minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 560px) {
-  .plane__json {
-    font-size: 10px;
-  }
-
-  .controls {
-    align-items: stretch;
-  }
-
-  .lab-switch {
-    width: 100%;
-  }
-
-  .actions {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .actions .lab-btn {
-    flex: 1 1 0;
-    padding-inline: 8px;
-  }
-
-  .result__code {
-    margin-left: 0;
+  .ai-input {
+    font-size: 0.5625rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lab-btn:active:not(:disabled) {
-    transform: none;
-  }
-
-  .meter__fill {
+  .ai-switch__track,
+  .ai-switch__thumb,
+  .lab-btn,
+  .breaker-dial-progress,
+  .ai-meter__fill {
     transition: none;
   }
 }

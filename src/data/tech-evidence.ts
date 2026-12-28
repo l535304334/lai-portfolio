@@ -1,8 +1,10 @@
 /**
- * 技术栈 X-Ray 证据数据 — Portfolio v7.0
+ * 技术栈 X-Ray 证据数据 — Portfolio v8.0（Tactile Blueprint）
  *
  * 4 组 · 12 项技术（4 + 3 + 4 + 1），每项映射到真实项目中的工程证据。
  * 证据文案与项目实现一一对应；不新增计划外技术（如 node:sqlite / SQLite）。
+ * v8：新增 hot 标记（首页 X-Ray 默认栏的 6 项高频技术）与 PROJECT_RADAR（速审态决策雷达），
+ * 原有 12 项 / 18 条证据与查询函数保持不变。
  */
 
 export type TechGroupId = 'backend' | 'ai' | 'frontend' | 'offline'
@@ -25,6 +27,8 @@ export interface TechItem {
   id: string
   /** 技术名称；同时作为 data-tech 与状态文案取值 */
   name: string
+  /** 是否首页 X-Ray 默认栏展示的高频技术（v8：6 项；其余 6 项展开后可见） */
+  hot?: boolean
   /** 该技术在哪些项目里留下了可核对的证据 */
   evidence: TechEvidenceItem[]
 }
@@ -44,6 +48,7 @@ export const TECH_GROUPS: TechGroup[] = [
       {
         id: 'java-17',
         name: 'Java 17',
+        hot: true,
         evidence: [
           { slug: 'jiangnan-travel', note: '统一锁序派单引擎', challengeAnchor: 'challenge-1' },
           { slug: 'adaptive-quiz-system', note: '进程内 7 维 LinUCB', challengeAnchor: 'challenge-1' },
@@ -60,6 +65,7 @@ export const TECH_GROUPS: TechGroup[] = [
       {
         id: 'mysql-8',
         name: 'MySQL 8',
+        hot: true,
         evidence: [
           { slug: 'jiangnan-travel', note: 'SKIP LOCKED 空闲司机锁', challengeAnchor: 'challenge-1' },
           { slug: 'adaptive-quiz-system', note: '存储生成列唯一索引', challengeAnchor: 'challenge-2' },
@@ -68,6 +74,7 @@ export const TECH_GROUPS: TechGroup[] = [
       {
         id: 'redis',
         name: 'Redis',
+        hot: true,
         evidence: [
           { slug: 'jiangnan-travel', note: '接口限流与会话撤销', challengeAnchor: 'challenge-2' },
         ],
@@ -81,6 +88,7 @@ export const TECH_GROUPS: TechGroup[] = [
       {
         id: 'deepseek',
         name: 'DeepSeek',
+        hot: true,
         evidence: [
           { slug: 'jiangnan-travel', note: '3 轮受限 Agent + 3s 降级', challengeAnchor: 'challenge-3' },
           { slug: 'love-letter', note: '9 云函数限流与内容审核', challengeAnchor: 'challenge-2' },
@@ -110,6 +118,7 @@ export const TECH_GROUPS: TechGroup[] = [
       {
         id: 'vue-3',
         name: 'Vue 3',
+        hot: true,
         evidence: [
           { slug: 'jiangnan-travel', note: '三端同仓角色隔离', challengeAnchor: 'challenge-2' },
           { slug: 'adaptive-quiz-system', note: '三模式练习与错题统计', challengeAnchor: 'challenge-3' },
@@ -149,6 +158,7 @@ export const TECH_GROUPS: TechGroup[] = [
       {
         id: 'indexeddb',
         name: 'IndexedDB',
+        hot: true,
         evidence: [
           {
             slug: 'interactive-quiz-system',
@@ -194,4 +204,47 @@ export function getMatchedSlugs(
   if (!availableSlugs) return slugs
   const available = new Set(availableSlugs)
   return slugs.filter((slug) => available.has(slug))
+}
+
+/* -------------------------------------------------------------------------- *
+ * 速审态决策雷达：硬约束 / 核心机制
+ * 取数自 src/content/projects/*.md 的 frontmatter constraints（「硬约束」「解法机制」原文），
+ * 只做短句摘录，不改写、不虚构；案卷 frontmatter 更新时需同步此表。
+ * -------------------------------------------------------------------------- */
+
+export interface ProjectRadarRow {
+  /** 对应 ProjectSummary.slug */
+  slug: string
+  /** 硬约束：案卷 frontmatter「硬约束」原文短句 */
+  constraint: string
+  /** 核心机制：案卷 frontmatter「解法机制」原文短句 */
+  mechanism: string
+}
+
+export const PROJECT_RADAR: ProjectRadarRow[] = [
+  {
+    slug: 'jiangnan-travel',
+    constraint: '抢单不死锁，三端不串号，班线不超卖',
+    mechanism: '锁序+SKIP LOCKED，3s 降级',
+  },
+  {
+    slug: 'adaptive-quiz-system',
+    constraint: '作答、进度、矩阵与幂等记录原子一致',
+    mechanism: '单事务提交 + 生成列唯一索引兜底',
+  },
+  {
+    slug: 'love-letter',
+    constraint: '20 页调用收口，9 个 AI 接口不裸调',
+    mechanism: '四层收口 + OpenID 鉴权 + 公共护栏',
+  },
+  {
+    slug: 'interactive-quiz-system',
+    constraint: '6 类导入按不可信处理，核心不依赖外网',
+    mechanism: '白名单 + 2MB/8MB 上限 + 线性解析',
+  },
+]
+
+/** 按项目 slug 取雷达表行（硬约束 / 核心机制）；未收录返回 undefined */
+export function findProjectRadar(slug: string): ProjectRadarRow | undefined {
+  return PROJECT_RADAR.find((row) => row.slug === slug)
 }

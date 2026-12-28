@@ -1,185 +1,124 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
-import { Briefcase, ScanLine, ShieldCheck } from 'lucide-vue-next'
+import { RouterLink, useRoute } from 'vue-router'
+import { ScanLine } from 'lucide-vue-next'
 import { projectSummaries } from 'virtual:content'
 import type { ProjectSummary } from '@/types/project'
 import type { DemoKind } from '@/types/demo'
 import ProjectCover from '@/components/project/ProjectCover.vue'
-import SlidingPill from '@/components/common/SlidingPill.vue'
 import TechXRay from '@/components/home/TechXRay.vue'
-import { TECH_ITEMS, getTechEvidenceForSlug } from '@/data/tech-evidence'
+import {
+  TECH_ITEMS,
+  PROJECT_RADAR,
+  getTechEvidenceForSlug,
+} from '@/data/tech-evidence'
 import { useViewTransition } from '@/composables/useViewTransition'
 import { useRoleLens } from '@/composables/useRoleLens'
-import { vPointerGlow, vTilt } from '@/composables/usePointerCraft'
-import { vCount, vReveal } from '@/composables/useScrollChoreography'
+import { useBriefMode } from '@/composables/useBriefMode'
 
 /**
- * 首页项目画廊（Bento 非对称网格 + 技术栈 X-Ray 聚光灯）
- * - 数据源：virtual:content 的 projectSummaries（标题、日期、指标、技术栈、GitHub、封面）
- * - 展示层文案（一句话价值、要点、关键数字、图注）在本文件集中维护
- * - 点击卡片正文 / CTA → useViewTransition().navigateWithTransition('/projects/<slug>', …)
- *   外链（GitHub）不拦截；修饰键 / 中键 / 右键保留浏览器默认行为
+ * 首页项目画廊（v8「四个真实交付」）
+ * - 完整态：4 张极简卡（1 标题 + 1 句 ≤24 字结论 + 3 组大读数 + 1 张真实封面 + 拆解 / 源码 / 演练）
+ * - 速审态（useBriefMode）：同一份数据切换为 4 行决策雷达矩阵表（项目 × 硬约束 × 核心机制 × 实测读数 × 操作）
+ * - 文案 / 读数照抄 docs/V8_OPTIMIZATION_PLAN.md §3 B；硬约束与核心机制取案卷 frontmatter（PROJECT_RADAR）
+ * - 与 TechXRay 联动：activeTech 锁定聚光，previewTech 悬停预览；外链与演练链接不拦截
+ * - 点击卡片 / 标题 / CTA → useViewTransition().navigateWithTransition('/projects/<slug>', …)
  */
 
-type CategoryFilter = 'all' | 'backend' | 'fullstack' | 'offline'
-
 interface StatItem {
-  /** 需要 v-count 数字动画时传目标数字（数字元素只放数字，后缀相邻） */
-  count?: number
-  /** 静态值（如 3s、7.1% → 8.9%） */
-  value?: string
-  /** 紧邻数字的后缀，保留前导空格（如 " 万次决策"） */
-  suffix: string
-  /** 数字下方的小注 */
-  label?: string
-}
-
-interface PointItem {
-  label: string
-  text: string
+  /** 大读数主值，如 3、72、7.1%→8.9%、5,909 */
+  value: string
+  /** 紧随其后的单位（保留前导空格，如 " 端同仓"），保证拼接文本可读 */
+  unit: string
 }
 
 interface GalleryMeta {
-  /** 一句话价值；缺省回退到 project.subtitle */
-  value?: string
-  /** 主 CTA 文案（不含箭头，箭头由模板单独渲染） */
-  cta: string
-  /** 封面 alt 与图注 */
+  /** 一句话结论（≤24 字，照抄计划 §3 B） */
+  conclusion: string
+  /** 封面 alt / 图注：真实截图描述（ProjectCover 用作 alt） */
   coverCaption: string
-  /** 关键数字（v-count 只用于 72 万次 / 20 页面 / 26 云函数 / 5,909 题） */
+  /** 直达首页演练台 */
+  demo: DemoKind
+  /** 3 组实测读数 */
   stats: StatItem[]
-  /** 仅江南出行：并发 / 库存 / 降级 3 要点 */
-  points?: PointItem[]
-  /** 企业实习徽标（仅江南出行） */
-  badge?: string
-  /** 第 4 张加强标签（离线安全纵深） */
-  accentTag?: string
-  /** 直达首页演练台（lock / linucb / fallback / sandbox） */
-  demo?: DemoKind
+}
+
+interface EvidenceBadge {
+  tech: string
+  note: string
 }
 
 const GALLERY_META: Record<string, GalleryMeta> = {
   'jiangnan-travel': {
-    badge: '企业实习代表作 · 江西省江南出行运输服务有限公司 · 2026.07–08',
-    value: '把网约车并发派单、班线防超卖和 3 秒 AI 熔断装进一套三端系统。',
-    cta: '拆解实习代表作',
+    conclusion: '并发派单零死锁，班线防超卖，AI 3s 熔断。',
+    coverCaption: '城际班线规划推荐结果（本地规则对比 3 条直达线路、票价与余票依据）',
     demo: 'lock',
-    coverCaption: '城际班线规划推荐结果（本地规则对比 3 条直达线路）',
     stats: [
-      { value: '3', suffix: ' 端同仓', label: '乘客 / 司机 / 后台' },
-      { value: '3s', suffix: ' 超时降级', label: '无重试切本地规则' },
-      { value: '4', suffix: ' 个字段', label: 'Agent 入参白名单' },
-    ],
-    points: [
-      {
-        label: '并发派单',
-        text: '先订单后司机统一锁序 + SKIP LOCKED，事务提交后再推 WebSocket。',
-      },
-      {
-        label: '库存防超卖',
-        text: '推荐接口不占座，下单事务锁班次，三端 HttpOnly Cookie 独立会话。',
-      },
-      {
-        label: 'AI 降级',
-        text: 'DeepSeek 只拿 4 个脱敏字段，3s 超时无重试切回本地规则。',
-      },
+      { value: '3', unit: ' 端同仓' },
+      { value: '3s', unit: ' 降级' },
+      { value: '4', unit: ' 字段' },
     ],
   },
   'adaptive-quiz-system': {
-    value: '在 InnoDB 单事务里跑完 7 维 LinUCB 更新，用 72 万次仿真抓出并修复覆盖收缩。',
-    cta: '深入案卷',
+    conclusion: '单事务跑 7 维 LinUCB，72 万次仿真纠偏。',
+    coverCaption:
+      '主实验学习曲线（默认参数下 LinUCB 与 Random / Weakest-first / SM-2-inspired 均衡测验正确率对比）',
     demo: 'linucb',
-    coverCaption: '主实验学习曲线（LinUCB 与三个基线对照）',
     stats: [
-      { count: 72, suffix: ' 万次决策', label: 'LinUCB 离线仿真核验' },
-      { value: '7.1% → 8.9%', suffix: '', label: 'α 调优后均衡正确率' },
-      { value: '240+', suffix: ' 项离线单测', label: '全部通过' },
+      { value: '72', unit: ' 万次' },
+      { value: '7.1%→8.9%', unit: '' },
+      { value: '240+', unit: ' 单测' },
     ],
   },
   'love-letter': {
-    value: '把聊天、相册、纪念日、日记与日常打卡收进 20 个页面、26 个云函数和 9 个受控 AI 函数。',
-    cta: '深入案卷',
+    conclusion: '20 页 26 云函数，一套护栏管 9 个 AI 接口。',
+    coverCaption: '小程序首页界面（演示数据：倒数纪念卡片、今日课程与日常记录快捷入口）',
     demo: 'fallback',
-    coverCaption: '小程序首页（倒数纪念卡片、今日课程与日常记录）',
     stats: [
-      { count: 20, suffix: ' 页面', label: 'Taro 四层架构' },
-      { count: 26, suffix: ' 云函数', label: '微信云开发' },
-      { value: '9', suffix: ' 个 AI 函数', label: '统一限流审核' },
+      { value: '20', unit: ' 页面' },
+      { value: '26', unit: ' 云函数' },
+      { value: '9', unit: ' AI 接口' },
     ],
   },
   'interactive-quiz-system': {
-    value: '一个 WebView2 / Android 共用的离线内核，5,909 题零外链导入，万题检索 ~0.2s。',
-    cta: '深入案卷',
+    conclusion: '双端同核零外网，4 层沙箱拦 6 类导入。',
+    coverCaption: '离线刷题主界面（5,909 题库进度条、题目卡片与键盘 / 错题 / 复习工具栏）',
     demo: 'sandbox',
-    accentTag: '离线安全纵深',
-    coverCaption: '离线刷题主界面（5,909 题库与键盘 / 错题 / 复习工具）',
     stats: [
-      { count: 5909, suffix: ' 题', label: '离线题库' },
-      { value: '0', suffix: ' 外链', label: '导入与运行零外网' },
-      { value: '~0.2s', suffix: ' 冷加载', label: '万题索引' },
+      { value: '5,909', unit: ' 题' },
+      { value: '0', unit: ' 外链' },
+      { value: '~0.2s', unit: ' 冷启' },
     ],
   },
 }
 
 const FALLBACK_META: GalleryMeta = {
-  cta: '深入案卷',
+  conclusion: '',
   coverCaption: '',
+  demo: 'lock',
   stats: [],
 }
 
-const FILTERS: { value: CategoryFilter; label: string }[] = [
-  { value: 'all', label: '全部' },
-  { value: 'backend', label: 'Java 后端' },
-  { value: 'fullstack', label: '全栈 / 小程序' },
-  { value: 'offline', label: '跨端 / 离线' },
-]
-
-const CATEGORY_LABEL: Record<CategoryFilter, string> = {
-  all: '全部',
-  backend: 'Java 后端',
-  fullstack: '全栈 / 小程序',
-  offline: '跨端 / 离线',
-}
-
 const projects = projectSummaries
+const radarBySlug = new Map(PROJECT_RADAR.map((row) => [row.slug, row]))
 
-const activeCategory = ref<CategoryFilter>('all')
 const activeTech = ref<string | null>(null)
+const previewTech = ref<string | null>(null)
+/** 当前真正驱动卡片聚光的技术：锁定优先，其次悬停预览 */
+const displayTech = computed(() => activeTech.value || previewTech.value)
 
 const { navigateWithTransition } = useViewTransition()
 const { lens, option: lensOption, roleIncludes } = useRoleLens()
+const { brief } = useBriefMode()
+const route = useRoute()
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-function formatCount(value: number): string {
-  return value.toLocaleString('en-US')
-}
-
 function categoryOf(project: ProjectSummary): string {
   return project.category ? String(project.category) : 'other'
 }
-
-const cards = computed(() => {
-  const lensActive = lens.value !== 'all'
-  const list = projects.map((project, index) => {
-    const meta = GALLERY_META[project.slug] ?? FALLBACK_META
-    return {
-      project,
-      meta,
-      index,
-      fig: `Fig. ${pad2(index + 1)}`,
-      value: meta.value || project.subtitle || '',
-      evidence: activeTech.value
-        ? getTechEvidenceForSlug(activeTech.value, project.slug)
-        : undefined,
-      lensMatched: !lensActive || roleIncludes(categoryOf(project)),
-    }
-  })
-  return list
-})
 
 const projectSlugs = computed(() => projects.map((project) => project.slug))
 const isLensActive = computed(() => lens.value !== 'all')
@@ -187,59 +126,78 @@ const lensMatchedCount = computed(
   () => projects.filter((project) => roleIncludes(categoryOf(project))).length,
 )
 
-const filterItems = computed(() =>
-  FILTERS.map((filter) => ({
-    value: filter.value,
-    label: filter.label,
-    count:
-      filter.value === 'all'
-        ? projects.length
-        : projects.filter((project) => categoryOf(project) === filter.value).length,
-  })),
-)
-
-const filteredCards = computed(() => {
-  if (activeCategory.value === 'all') return cards.value
-  return cards.value.filter((card) => categoryOf(card.project) === activeCategory.value)
+const cards = computed(() => {
+  const lensActive = isLensActive.value
+  const tech = displayTech.value
+  return projects.map((project, index) => {
+    const meta = GALLERY_META[project.slug] ?? FALLBACK_META
+    const radar = radarBySlug.get(project.slug)
+    const note = tech ? getTechEvidenceForSlug(tech, project.slug) : undefined
+    const evidence: EvidenceBadge | null = tech && note ? { tech, note } : null
+    return {
+      project,
+      meta,
+      radar: radar ?? {
+        slug: project.slug,
+        constraint: project.highlight ?? '—',
+        mechanism: project.subtitle ?? '—',
+      },
+      index,
+      caseCode: project.caseCode ?? 'CASE ' + pad2(index + 1),
+      fig: pad2(index + 1),
+      demo: meta.demo,
+      conclusion: meta.conclusion || project.subtitle || '',
+      stats: meta.stats,
+      readings: meta.stats.map((stat) => stat.value + stat.unit).join(' · '),
+      evidence,
+      isEvidence: Boolean(evidence),
+      isDimmed: Boolean(tech) && !evidence,
+      lensMatched: !lensActive || roleIncludes(categoryOf(project)),
+    }
+  })
 })
 
-const isFiltered = computed(() => activeCategory.value !== 'all')
-const isSingle = computed(() => filteredCards.value.length === 1)
-
-const resultLabel = computed(() => {
-  const label = CATEGORY_LABEL[activeCategory.value]
-  const count = filteredCards.value.length
-  return activeCategory.value === 'all'
-    ? `全部方向 · ${count} 个项目`
-    : `${label} · ${count} / ${projects.length} 个项目`
-})
-
-/** SlidingPill 切换：清掉聚光灯（避免高亮刚被筛掉的卡片） */
-function onFilterChange(value: string) {
-  if (activeTech.value) activeTech.value = null
-  if (value !== activeCategory.value) {
-    activeCategory.value = value as CategoryFilter
-  }
-}
-
-/** X-Ray 切换：激活时若筛选不是 all，自动回到 all，让所有命中卡片都在场 */
+/** X-Ray 锁定 / 清空 */
 function onXrayChange(value: string | null) {
   activeTech.value = value
-  if (value && activeCategory.value !== 'all') {
-    activeCategory.value = 'all'
-  }
+  if (!value) previewTech.value = null
 }
 
-/** 正常左键点击卡片 / CTA → View Transition 钻孔；外链与修饰键不拦截 */
+/** X-Ray 悬停预览 */
+function onXrayPreview(value: string | null) {
+  previewTech.value = value ?? null
+}
+
+/** 正常左键点击卡片 / 标题 / CTA / 雷达行 → View Transition 钻孔；外链、演练与修饰键不拦截 */
 function onProjectClick(event: MouseEvent, slug: string) {
   if (event.button !== 0) return
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   if (event.defaultPrevented) return
-  // 外链（GitHub 等 target=_blank）不拦截，交给浏览器默认行为
   const target = event.target as Element | null
-  if (target?.closest?.('a[target="_blank"], .bento-card__repo, .bento-card__lab')) return
+  if (
+    target?.closest?.(
+      'a[target="_blank"], .bento-card__repo, .bento-card__lab, .radar__demo',
+    )
+  ) {
+    return
+  }
   event.preventDefault()
-  void navigateWithTransition(`/projects/${slug}`, { slug, type: 'drill-in' })
+  void navigateWithTransition('/projects/' + slug, { slug, type: 'drill-in' })
+}
+
+/**
+ * 演练微章：已在首页且 URL 已是 ?demo=<kind> 时，路由 query 不变不会触发 Home 的 watch，
+ * 改为派发 workbench:demo 事件重复点火（Home 监听并滚动到 #workbench）；
+ * 其余情况交给 RouterLink 正常跳转 /?demo=<kind>。
+ */
+function onDemoClick(event: MouseEvent, demo: DemoKind) {
+  if (event.button !== 0) return
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (route.path !== '/' || route.query.demo !== demo) return
+  event.preventDefault()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('workbench:demo', { detail: demo }))
+  }
 }
 </script>
 
@@ -251,244 +209,226 @@ function onProjectClick(event: MouseEvent, slug: string) {
     :data-active-tech="activeTech ?? ''"
   >
     <div class="container">
-      <header class="pg-head">
+      <div class="pg-head">
         <div class="pg-head__main">
           <p class="pg-eyebrow mono">
-            <span class="pg-eyebrow__text">
-              <span class="section-num">02</span>{{ ' ' }}<span class="pg-eyebrow__sep" aria-hidden="true">//</span>{{ ' ' }}<span>VERIFIED ARCHIVES · 实证案卷</span>
-            </span>
+            <span class="section-num">02</span>{{ ' ' }}<span class="pg-eyebrow__sep" aria-hidden="true">//</span>{{ ' ' }}<span>PROJECTS</span>
           </p>
           <h2 id="projects-title" class="pg-title">四个真实交付</h2>
-          <p class="pg-lede">
-            每一项都带着硬约束落地，也坦诚写下尚未验证的边界。按方向筛选，或打开下方 X-Ray
-            反查某项技术究竟落在哪一行证据里。
-          </p>
+          <p class="pg-lede">硬约束落地，未验证边界如实标注。</p>
         </div>
-        <div class="pg-head__seal" aria-hidden="true">
-          <span class="pg-head__seal-text">
-            <strong class="pg-head__seal-num mono">{{ pad2(projects.length) }}</strong>
-            项交付 / {{ TECH_ITEMS.length }} 条技术证据 / 0 虚构指标
-          </span>
-        </div>
-      </header>
-
-      <div class="pg-controls">
-        <SlidingPill
-          v-model="activeCategory"
-          :items="filterItems"
-          aria-label="按项目方向筛选"
-          size="md"
-          tone="ink"
-          role="group"
-          @change="onFilterChange"
-        />
-        <p class="pg-controls__meta" aria-live="polite" aria-atomic="true">
-          {{ resultLabel }}
+        <p class="pg-head__seal mono" data-gallery-seal>
+          {{ pad2(projects.length) }} 交付 · {{ TECH_ITEMS.length }} 证据
         </p>
       </div>
 
       <p v-if="isLensActive" class="lens-badge pg-lens" data-gallery-lens>
-        当前视角：{{ lensOption.label }} · 已高亮 {{ lensMatchedCount }} 个项目
+        当前视角：{{ lensOption.label }} · 高亮 {{ lensMatchedCount }} 个项目
       </p>
 
       <TechXRay
         :active-tech="activeTech"
         :project-slugs="projectSlugs"
         @update:active-tech="onXrayChange"
+        @preview-tech="onXrayPreview"
       />
 
+      <!-- 速审态：4 行决策雷达矩阵表 -->
+      <div
+        v-if="brief"
+        class="brief-matrix-wrap radar-wrap"
+        role="region"
+        aria-label="决策雷达矩阵，可横向滚动"
+        tabindex="0"
+      >
+        <table class="brief-matrix radar" data-radar>
+          <caption class="sr-only">
+            四个真实交付的决策雷达：项目、硬约束、核心机制、实测读数与操作
+          </caption>
+          <colgroup>
+            <col class="radar__col radar__col--project" />
+            <col class="radar__col radar__col--constraint" />
+            <col class="radar__col radar__col--mechanism" />
+            <col class="radar__col radar__col--readings" />
+            <col class="radar__col radar__col--actions" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">项目</th>
+              <th scope="col">硬约束</th>
+              <th scope="col">核心机制</th>
+              <th scope="col">实测读数</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="card in cards"
+              :key="card.project.slug"
+              class="radar__row"
+              :class="[
+                {
+                  'lens-matched': card.lensMatched && isLensActive,
+                  'lens-dim': !card.lensMatched && isLensActive,
+                },
+                {
+                  'is-dimmed': card.isDimmed,
+                  'is-evidence': card.isEvidence,
+                },
+              ]"
+              :data-slug="card.project.slug"
+              @click="onProjectClick($event, card.project.slug)"
+            >
+              <th scope="row" class="radar__project">
+                <span class="radar__case mono">{{ card.caseCode }}</span>
+                <a
+                  class="radar__link"
+                  :href="'/projects/' + card.project.slug"
+                  :aria-label="'查看 ' + card.project.title + ' 项目拆解'"
+                  @click="onProjectClick($event, card.project.slug)"
+                >
+                  {{ card.project.title }}
+                </a>
+              </th>
+              <td class="radar__cell">{{ card.radar.constraint }}</td>
+              <td class="radar__cell">{{ card.radar.mechanism }}</td>
+              <td class="radar__cell radar__readings">{{ card.readings }}</td>
+              <td class="radar__actions">
+                <a
+                  class="radar__action"
+                  :href="'/projects/' + card.project.slug"
+                  @click="onProjectClick($event, card.project.slug)"
+                >
+                  案卷 <span aria-hidden="true">→</span>
+                </a>
+                <RouterLink
+                  v-if="card.demo"
+                  class="radar__action radar__demo"
+                  :to="{ path: '/', query: { demo: card.demo } }"
+                  :data-demo-link="card.demo"
+                  :aria-label="'直达 ' + card.project.title + ' 对应演练台'"
+                  @click="onDemoClick($event, card.demo)"
+                >
+                  <span aria-hidden="true">↻</span> 演练
+                </RouterLink>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 完整态：4 张极简卡 -->
       <ul
+        v-else
         id="project-gallery-grid"
         class="bento-grid"
-        :class="{
-          'is-filtered': isFiltered,
-          'is-single': isSingle,
-          'is-spotlit': Boolean(activeTech),
-        }"
+        :class="{ 'is-spotlit': Boolean(displayTech) }"
         aria-label="核心项目卡片"
       >
         <li
-          v-for="card in filteredCards"
+          v-for="card in cards"
           :key="card.project.slug"
           class="bento-cell"
-          :class="`bento-cell--${card.project.slug}`"
-          v-reveal="card.index * 55"
+          :class="'bento-cell--' + card.project.slug"
         >
           <article
             class="bento-card project-card"
             :class="[
-              `bento-card--${card.project.slug}`,
               {
                 'lens-matched': card.lensMatched && isLensActive,
                 'lens-dim': !card.lensMatched && isLensActive,
               },
               {
-                'is-dimmed': Boolean(activeTech) && !card.evidence,
-                'is-evidence': Boolean(activeTech) && Boolean(card.evidence),
+                'is-dimmed': card.isDimmed,
+                'is-evidence': card.isEvidence,
               },
             ]"
             :data-slug="card.project.slug"
             :data-category="categoryOf(card.project)"
             :data-tech="card.project.tags?.join(' ') ?? ''"
             :data-featured="card.project.featured ? 'true' : 'false'"
-            v-pointer-glow
-            v-tilt
             @click="onProjectClick($event, card.project.slug)"
           >
-            <div class="bento-card__inner">
-              <!-- 标题 / 一句话价值 -->
-              <div class="bento-card__lead">
-                <div class="bento-card__meta">
-                  <span class="bento-card__meta-main">
-                    <span v-if="card.meta.badge" class="bento-card__badge">
-                      <Briefcase :size="12" :stroke-width="1.9" aria-hidden="true" />
-                      <span>{{ card.meta.badge }}</span>
-                    </span>
-                    <span v-else class="bento-card__kicker mono">{{ card.project.date }}</span>
-                    <span v-if="card.meta.accentTag" class="bento-card__accent-tag">
-                      <ShieldCheck :size="12" :stroke-width="1.9" aria-hidden="true" />
-                      <span>{{ card.meta.accentTag }}</span>
-                    </span>
-                  </span>
-                  <span class="bento-card__index mono" aria-hidden="true">
-                    {{ pad2(card.index + 1) }} / {{ pad2(cards.length) }}
-                  </span>
-                </div>
+            <div class="bento-card__top">
+              <span class="bento-card__case mono">{{ card.caseCode }}</span>
+              <RouterLink
+                v-if="card.demo"
+                class="bento-card__lab"
+                :to="{ path: '/', query: { demo: card.demo } }"
+                :data-demo-link="card.demo"
+                :aria-label="'直达 ' + card.project.title + ' 对应演练台'"
+                @click="onDemoClick($event, card.demo)"
+              >
+                <span aria-hidden="true">↻</span> 演练
+              </RouterLink>
+            </div>
 
-                <h3 class="bento-card__title">
-                  <a
-                    class="bento-card__link"
-                    :href="`/projects/${card.project.slug}`"
-                    :aria-label="`查看 ${card.project.title} 项目拆解`"
-                    @click="onProjectClick($event, card.project.slug)"
-                  >
-                    {{ card.project.title }}
-                  </a>
-                </h3>
+            <h3 class="bento-card__title">
+              <a
+                class="bento-card__link"
+                :href="'/projects/' + card.project.slug"
+                :aria-label="'查看 ' + card.project.title + ' 项目拆解'"
+                @click="onProjectClick($event, card.project.slug)"
+              >
+                {{ card.project.title }}
+              </a>
+            </h3>
 
-                <p class="bento-card__value">{{ card.value }}</p>
-              </div>
+            <p class="bento-card__value">{{ card.conclusion }}</p>
 
-              <!-- 封面画框（ProjectCover 的 thumb 根带 data-tilt-frame / data-vt-home） -->
-              <div class="bento-card__media">
-                <div class="bento-card__frame project-card__thumb">
-                  <ProjectCover
-                    :cover="card.project.cover"
-                    :title="card.project.title"
-                    variant="thumb"
-                    :fig-index="pad2(card.index + 1)"
-                    :caption="card.meta.coverCaption"
-                    :eager="card.project.featured === true"
-                    :vt-slug="card.project.slug"
-                  />
-                </div>
-                <p v-if="card.meta.coverCaption" class="bento-card__figcaption">
-                  <span class="bento-card__fig mono">{{ card.fig }}</span>
-                  <span class="bento-card__figtext">{{ card.meta.coverCaption }}</span>
+            <ul v-if="card.stats.length" class="bento-card__stats">
+              <li
+                v-for="(stat, statIndex) in card.stats"
+                :key="stat.value + '-' + statIndex"
+                class="bento-stat"
+              >
+                <p class="bento-stat__value">
+                  <span class="bento-stat__num">{{ stat.value }}</span><span v-if="stat.unit" class="bento-stat__unit">{{ stat.unit }}</span>
                 </p>
+              </li>
+            </ul>
 
-                <span
-                  v-if="activeTech && card.evidence"
-                  class="bento-card__evidence"
-                  :data-evidence-tech="activeTech"
-                  :data-evidence-slug="card.project.slug"
-                >
-                  <ScanLine :size="11" :stroke-width="2" aria-hidden="true" />
-                  <span class="bento-card__evidence-tech">{{ activeTech }}</span>
-                  <span class="bento-card__evidence-sep" aria-hidden="true">·</span>
-                  <span class="bento-card__evidence-note">{{ card.evidence }}</span>
-                </span>
-              </div>
+            <div class="bento-card__frame">
+              <ProjectCover
+                :cover="card.project.cover"
+                :title="card.project.title"
+                variant="thumb"
+                :fig-index="card.fig"
+                :caption="card.meta.coverCaption"
+                :eager="card.project.featured === true"
+                :vt-slug="card.project.slug"
+              />
+              <span
+                v-if="card.evidence"
+                class="bento-card__evidence"
+                :data-evidence-tech="card.evidence.tech"
+                :data-evidence-slug="card.project.slug"
+              >
+                <ScanLine :size="11" :stroke-width="2" aria-hidden="true" />
+                <span class="bento-card__evidence-tech">{{ card.evidence.tech }}</span>
+                <span class="bento-card__evidence-sep" aria-hidden="true">·</span>
+                <span class="bento-card__evidence-note">{{ card.evidence.note }}</span>
+              </span>
+            </div>
 
-              <!-- 要点 / 数字 / 真实指标 / 技术栈 -->
-              <div class="bento-card__details">
-                <ul v-if="card.meta.points?.length" class="bento-card__points">
-                  <li
-                    v-for="(point, pointIndex) in card.meta.points"
-                    :key="point.label"
-                    class="bento-point"
-                  >
-                    <span class="bento-point__idx mono" aria-hidden="true">
-                      {{ pad2(pointIndex + 1) }}
-                    </span>
-                    <p class="bento-point__body">
-                      <strong class="bento-point__label">{{ point.label }}：</strong>{{ point.text }}
-                    </p>
-                  </li>
-                </ul>
-
-                <ul v-if="card.meta.stats.length" class="bento-card__stats">
-                  <li
-                    v-for="(stat, statIndex) in card.meta.stats"
-                    :key="`${stat.label ?? ''}-${stat.suffix}-${stat.count ?? stat.value ?? statIndex}`"
-                    class="bento-stat"
-                  >
-                    <p class="bento-stat__value">
-                      <template v-if="stat.count !== undefined">
-                        <span class="bento-stat__num" v-count="stat.count ?? 0">{{
-                          formatCount(stat.count ?? 0)
-                        }}</span
-                        ><span class="bento-stat__suffix">{{ stat.suffix }}</span>
-                      </template>
-                      <template v-else>
-                        <span class="bento-stat__num bento-stat__num--static">{{ stat.value }}</span
-                        ><span v-if="stat.suffix" class="bento-stat__suffix">{{ stat.suffix }}</span>
-                      </template>
-                    </p>
-                    <p v-if="stat.label" class="bento-stat__label">{{ stat.label }}</p>
-                  </li>
-                </ul>
-
-                <ul
-                  v-if="card.project.tags?.length"
-                  class="bento-card__tags"
-                  :aria-label="`${card.project.title} 技术栈`"
-                >
-                  <li
-                    v-for="tag in card.project.tags.slice(0, 5)"
-                    :key="tag"
-                    class="bento-card__tag"
-                  >
-                    {{ tag }}
-                  </li>
-                </ul>
-              </div>
-
-              <!-- 主 CTA + GitHub 外链（外链在覆盖层之上，不拦截） -->
-              <div class="bento-card__foot">
-                <a
-                  class="bento-card__cta"
-                  :href="`/projects/${card.project.slug}`"
-                  @click="onProjectClick($event, card.project.slug)"
-                >
-                  <span class="bento-card__cta-label">
-                    {{ card.meta.cta }} <span class="bento-card__arrow" aria-hidden="true">→</span>
-                  </span>
-                </a>
-                <RouterLink
-                  v-if="card.meta.demo"
-                  class="bento-card__lab"
-                  :to="{ path: '/', query: { demo: card.meta.demo } }"
-                  :data-demo-link="card.meta.demo"
-                  :aria-label="`直达 ${card.project.title} 对应演练台`"
-                >
-                  <span class="bento-card__lab-label">
-                    直达演练 <span class="bento-card__lab-arrow" aria-hidden="true">↻</span>
-                  </span>
-                </RouterLink>
-                <a
-                  v-if="card.project.github"
-                  class="bento-card__repo"
-                  :href="card.project.github"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :aria-label="`在 GitHub 查看 ${card.project.title} 源码`"
-                >
-                  <span class="bento-card__repo-label">
-                    源码 <span class="bento-card__repo-arrow" aria-hidden="true">↗</span>
-                  </span>
-                </a>
-              </div>
+            <div class="bento-card__foot">
+              <a
+                class="bento-card__cta"
+                :href="'/projects/' + card.project.slug"
+                @click="onProjectClick($event, card.project.slug)"
+              >
+                拆解 <span aria-hidden="true">→</span>
+              </a>
+              <a
+                v-if="card.project.github"
+                class="bento-card__repo"
+                :href="card.project.github"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="'在 GitHub 查看 ' + card.project.title + ' 源码'"
+              >
+                源码 <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </article>
         </li>
@@ -499,19 +439,20 @@ function onProjectClick(event: MouseEvent, slug: string) {
 
 <style scoped>
 /* ============================================================
-   区块标题
+   区块标题：眉标 / 标题 / 单行短句 / 精简印章
    ============================================================ */
 .project-gallery {
   position: relative;
-  padding: clamp(2.4rem, 5vw, 3.8rem) 0 0.5rem;
+  padding: clamp(1.9rem, 4vw, 2.9rem) 0 0.5rem;
 }
 
 .pg-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 18px 36px;
-  margin-bottom: 22px;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-bottom: 12px;
 }
 
 .pg-head__main {
@@ -519,100 +460,223 @@ function onProjectClick(event: MouseEvent, slug: string) {
 }
 
 .pg-eyebrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  margin: 0 0 11px;
-  color: var(--color-text-muted);
-  font-size: 0.66rem;
+  margin: 0 0 6px;
+  font-size: 0.68rem;
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   line-height: 1.4;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.pg-eyebrow .section-num {
+  color: var(--color-accent);
 }
 
 .pg-eyebrow__sep {
-  color: var(--color-accent);
-  letter-spacing: -0.02em;
-  opacity: 0.7;
+  margin: 0 1px;
+  color: var(--color-border-strong);
 }
 
 .pg-title {
   margin: 0;
   color: var(--color-text-primary);
-  font-size: clamp(1.65rem, 3.2vw, 2.15rem);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
+  font-size: clamp(1.38rem, 2.4vw, 1.9rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .pg-lede {
-  max-width: 60ch;
-  margin: 11px 0 0;
+  margin: 6px 0 0;
   color: var(--color-text-secondary);
-  font-size: 0.92rem;
-  line-height: 1.75;
+  font-size: 0.82rem;
+  line-height: 1.6;
 }
 
 .pg-head__seal {
-  display: flex;
-  align-items: flex-end;
-  flex: 0 0 auto;
-  padding-bottom: 6px;
-}
-
-.pg-head__seal-text {
-  max-width: 19rem;
-  color: var(--color-text-muted);
-  font-size: 0.64rem;
-  letter-spacing: 0.03em;
-  line-height: 1.7;
-  text-align: right;
-}
-
-.pg-head__seal-num {
-  color: var(--color-accent);
-  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.05em;
-  line-height: 0.9;
-  margin-right: 0.12em;
-}
-
-/* ============================================================
-   筛选行
-   ============================================================ */
-.pg-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  min-width: 0;
-  margin-bottom: 14px;
-}
-
-.pg-controls__meta {
+  flex: none;
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.5;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-card);
+  color: var(--color-text-secondary);
+  font-size: 0.66rem;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.04em;
+  line-height: 1.35;
   white-space: nowrap;
 }
 
 .pg-lens {
   display: inline-flex;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
 
 /* ============================================================
-   Bento 网格：行 1 全宽 / 行 2 7+5 / 行 3 全宽紧凑
+   速审态：决策雷达矩阵（复用 P1 全局 .brief-matrix 体系）
+   ============================================================ */
+.radar-wrap {
+  margin: 0 0 4px;
+  max-width: 100%;
+}
+
+.radar {
+  min-width: 760px;
+  table-layout: fixed;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.radar__col--project {
+  width: 17%;
+}
+
+.radar__col--constraint {
+  width: 22%;
+}
+
+.radar__col--mechanism {
+  width: 24%;
+}
+
+.radar__col--readings {
+  width: 21%;
+}
+
+.radar__col--actions {
+  width: 16%;
+}
+
+.radar__row {
+  cursor: pointer;
+}
+
+/* 首列：项目名（粘性列，横向滚动时保持可见） */
+.radar th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 9px 10px 9px 12px;
+  border-top: 1px solid var(--color-matrix-border);
+  border-bottom: none;
+  background-color: var(--color-matrix-bg);
+  color: var(--color-matrix-ink);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  vertical-align: top;
+}
+
+.radar tbody tr:first-child th[scope='row'] {
+  border-top: none;
+}
+
+.radar__case {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--color-annot);
+  font-size: 0.6rem;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+
+.radar__link {
+  display: inline-block;
+  color: var(--color-matrix-ink);
+  font-size: 0.84rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.45;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.radar__link:hover {
+  color: var(--color-brief);
+  text-decoration: underline;
+}
+
+.radar__cell {
+  color: var(--color-matrix-ink);
+}
+
+.radar__readings {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.radar__actions {
+  white-space: nowrap;
+}
+
+.radar__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0;
+  color: var(--color-brief);
+  font-size: 0.76rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.5;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.radar__action + .radar__action {
+  margin-left: 9px;
+}
+
+.radar__action:hover {
+  text-decoration: underline;
+}
+
+/* 聚光 / 弱化 / 视角：只改透明度与左侧标记，不破列宽与行高 */
+.radar__row.is-dimmed td {
+  opacity: 0.34;
+}
+
+.radar__row.is-dimmed .radar__project > * {
+  opacity: 0.34;
+}
+
+.radar__row.is-evidence th[scope='row'] {
+  box-shadow: inset 3px 0 0 var(--color-brief);
+}
+
+.radar__row.is-evidence .radar__link {
+  color: var(--color-brief);
+}
+
+.radar__row.is-evidence .radar__case {
+  color: var(--color-brief);
+}
+
+/* 视角弱化：全局 .lens-dim 的透明度落在行容器上会透出粘性列，改落到单元格内容 */
+.radar__row.lens-dim {
+  opacity: 1;
+  filter: none;
+}
+
+.radar__row.lens-dim td,
+.radar__row.lens-dim .radar__project > * {
+  opacity: 0.46;
+  filter: saturate(0.7);
+}
+
+/* ============================================================
+   完整态：4 张极简卡（2×2）
    ============================================================ */
 .bento-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 14px;
   align-items: stretch;
   margin: 0;
   padding: 0;
@@ -625,42 +689,32 @@ function onProjectClick(event: MouseEvent, slug: string) {
 }
 
 .bento-card {
-  --card-pad: 18px;
   position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   width: 100%;
   min-width: 0;
-  padding: var(--card-pad);
+  padding: 12px;
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 12px;
   background-color: var(--color-card);
   box-shadow: var(--shadow-card);
+  cursor: pointer;
   transition:
-    border-color 200ms var(--ease-out),
-    box-shadow 260ms var(--ease-out);
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal);
 }
 
-/* v-pointer-glow 写入的 --mx / --my 只做柔和的暖色光晕，不改变布局 */
-.bento-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(
-    440px circle at var(--mx, 50%) var(--my, 50%),
-    var(--color-accent-subtle),
-    transparent 68%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 260ms var(--ease-out);
-}
+@media (min-width: 760px) {
+  .bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
 
-.bento-card:hover::before {
-  opacity: 1;
+  .bento-card {
+    padding: 15px;
+  }
 }
 
 .bento-card:hover {
@@ -668,14 +722,12 @@ function onProjectClick(event: MouseEvent, slug: string) {
   box-shadow: var(--shadow-card-hover);
 }
 
-/* hover 只做边框 / 阴影 / 柔光与画框 tilt，不改变卡片盒模型位置，避免测试与指针抖动 */
-
 .bento-card:has(.bento-card__link:focus-visible) {
   outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-/* X-Ray 聚光灯状态：只改透明度 / 缩放 / 边框，不改变尺寸与位置 */
+/* X-Ray 聚光灯：只改透明度 / 边框，不改变尺寸与位置 */
 .bento-card.is-evidence {
   border-color: var(--color-accent);
   box-shadow:
@@ -685,202 +737,145 @@ function onProjectClick(event: MouseEvent, slug: string) {
 
 .bento-card.is-dimmed {
   opacity: 0.34;
-  transform: scale(0.985);
 }
 
 .bento-card.is-dimmed:hover {
   border-color: var(--color-border);
   box-shadow: var(--shadow-card);
-  transform: scale(0.985);
 }
 
-.bento-card.is-dimmed::before {
-  opacity: 0;
-}
-
-/* ---------- 卡片内部网格 ---------- */
-.bento-card__inner {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'lead'
-    'media'
-    'details'
-    'foot';
-  gap: 15px;
-  align-items: start;
-  min-width: 0;
-}
-
-.bento-card__lead,
-.bento-card__details,
-.bento-card__foot {
-  min-width: 0;
-}
-
-.bento-card__lead {
-  grid-area: lead;
-}
-
-.bento-card__media {
-  position: relative;
-  grid-area: media;
-  min-width: 0;
-}
-
-.bento-card__details {
-  grid-area: details;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.bento-card__foot {
-  grid-area: foot;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-  padding-top: 2px;
-}
-
-/* ---------- 标题区 ---------- */
-.bento-card__meta {
+/* 卡片首行：案卷编号 + 演练微章 */
+.bento-card__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  min-height: 20px;
-  margin-bottom: 9px;
+  gap: 8px;
+  min-height: 24px;
+  margin-bottom: 6px;
 }
 
-.bento-card__meta-main {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  min-width: 0;
-}
-
-.bento-card__badge {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-  padding: 4px 9px;
-  border: 1px solid var(--color-accent-border);
-  border-radius: 7px;
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
-  font-size: 0.66rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  line-height: 1.45;
-}
-
-.bento-card__badge svg {
-  flex: 0 0 auto;
-  margin-top: 1.5px;
-}
-
-.bento-card__badge > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.bento-card__accent-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border: 1px solid var(--color-accent);
-  border-radius: 7px;
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1.45;
-  white-space: nowrap;
-}
-
-.bento-card__accent-tag svg {
-  flex: 0 0 auto;
-}
-
-.bento-card__kicker {
-  color: var(--color-text-muted);
+.bento-card__case {
   font-size: 0.64rem;
-  letter-spacing: 0.03em;
-  line-height: 1.5;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  color: var(--color-accent);
+  white-space: nowrap;
 }
 
-.bento-card__index {
-  flex: 0 0 auto;
-  margin-left: auto;
-  color: var(--color-text-muted);
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
+.bento-card__lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 999px;
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.35;
   white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.bento-card__lab:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-accent-contrast);
 }
 
 .bento-card__title {
   margin: 0;
+  font-size: 1.06rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
+  letter-spacing: -0.005em;
   color: var(--color-text-primary);
-  font-size: clamp(1.32rem, 3.4vw, 1.62rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.22;
-  text-wrap: balance;
 }
 
-.bento-card--jiangnan-travel .bento-card__title {
-  font-size: clamp(1.6rem, 3.2vw, 2.05rem);
-  letter-spacing: -0.035em;
+@media (min-width: 760px) {
+  .bento-card__title {
+    font-size: 1.12rem;
+  }
 }
 
 .bento-card__link {
   color: inherit;
   text-decoration: none;
-  transition: color 180ms var(--ease-out);
+  text-underline-offset: 4px;
 }
 
-/* 整卡可点：标题链接的透明覆盖层；外链与 CTA 以更高 z-index 浮在其上 */
-.bento-card__link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-}
-
-.bento-card:hover .bento-card__link {
+.bento-card__link:hover {
   color: var(--color-accent);
 }
 
+.bento-card__link:focus-visible {
+  text-decoration: underline;
+}
+
 .bento-card__value {
-  max-width: 52ch;
-  margin: 9px 0 0;
+  margin: 5px 0 0;
   color: var(--color-text-secondary);
-  font-size: 0.86rem;
-  line-height: 1.72;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
-.bento-card--jiangnan-travel .bento-card__value {
-  max-width: 46ch;
-  font-size: 0.92rem;
+/* 3 组大读数：主值 + 单位同一行，不换行、不撑破 375 */
+.bento-card__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* ---------- 封面画框 ---------- */
+.bento-stat {
+  min-width: 0;
+}
+
+.bento-stat__value {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.bento-stat__num {
+  font-size: clamp(1rem, 0.55rem + 1.05vw, 1.32rem);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-stat__unit {
+  font-size: 0.62rem;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+/* 封面画框：真实 cover + 证据微标（深松绿，浮在画框右上） */
 .bento-card__frame {
   position: relative;
+  margin-top: 12px;
   border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-  transition: border-color 180ms var(--ease-out);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+  overflow: hidden;
+  transition: border-color var(--transition-normal);
+}
+
+.bento-card:hover .bento-card__frame {
+  border-color: var(--color-border-strong);
 }
 
 .bento-card__frame :deep(figure) {
@@ -888,49 +883,18 @@ function onProjectClick(event: MouseEvent, slug: string) {
 }
 
 .bento-card__frame :deep(.cover-stage) {
-  border-radius: 13px;
+  border-radius: 11px;
 }
 
-.bento-card:hover .bento-card__frame {
-  border-color: var(--color-border-strong);
-}
-
-.bento-card--jiangnan-travel .bento-card__frame {
-  border-color: var(--color-border-strong);
-  box-shadow: 0 16px 36px -30px rgba(25, 24, 21, 0.42);
-}
-
-.bento-card__figcaption {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 8px 2px 0;
-  color: var(--color-text-muted);
-  font-size: 0.68rem;
-  line-height: 1.55;
-}
-
-.bento-card__fig {
-  flex: 0 0 auto;
-  color: var(--color-accent);
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
-}
-
-.bento-card__figtext {
-  min-width: 0;
-}
-
-/* ---------- X-Ray 证据微标（深松绿，浮在画框右上） ---------- */
 .bento-card__evidence {
   position: absolute;
-  top: 9px;
-  right: 9px;
-  z-index: 4;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
   display: inline-flex;
   align-items: flex-start;
   gap: 5px;
-  max-width: calc(100% - 18px);
+  max-width: calc(100% - 16px);
   padding: 5px 9px;
   border-radius: 7px;
   background: #1b4a3a;
@@ -965,436 +929,153 @@ function onProjectClick(event: MouseEvent, slug: string) {
   overflow-wrap: anywhere;
 }
 
-/* ---------- 3 要点（仅 featured） ---------- */
-.bento-card__points {
+/* 底部操作：拆解 → / 源码 ↗ */
+.bento-card__foot {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bento-point {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  min-width: 0;
-}
-
-.bento-point + .bento-point {
-  padding-top: 7px;
-  border-top: 1px dashed var(--color-border);
-}
-
-.bento-point__idx {
-  flex: 0 0 auto;
-  color: var(--color-accent);
-  font-size: 0.6rem;
-  letter-spacing: 0.05em;
-  line-height: 1.7;
-}
-
-.bento-point__body {
-  min-width: 0;
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 0.8rem;
-  line-height: 1.66;
-}
-
-.bento-point__label {
-  color: var(--color-text-primary);
-  font-weight: 600;
-}
-
-/* ---------- 关键数字（v-count） ---------- */
-.bento-card__stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px 22px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bento-stat {
-  min-width: 0;
-}
-
-.bento-stat__value {
-  margin: 0;
-  color: var(--color-text-primary);
-  line-height: 1.15;
-}
-
-.bento-stat__num {
-  color: var(--color-text-primary);
-  font-family: var(--font-mono);
-  font-size: clamp(1.16rem, 1.8vw, 1.4rem);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  white-space: nowrap;
-}
-
-.bento-stat__num--static {
-  letter-spacing: -0.02em;
-}
-
-.bento-stat__suffix {
-  color: var(--color-text-secondary);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-.bento-stat__label {
-  margin: 4px 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.63rem;
-  letter-spacing: 0.01em;
-  line-height: 1.45;
-}
-
-/* ---------- 技术栈标签 ---------- */
-.bento-card__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bento-card__tag {
-  display: inline-flex;
   align-items: center;
-  padding: 3px 7px;
-  border-radius: 5px;
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.01em;
-  line-height: 1.5;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 
-/* ---------- 底部操作 ---------- */
 .bento-card__cta {
-  position: relative;
-  z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 3px;
   height: 36px;
-  padding: 0 15px;
-  border-radius: 9px;
-  background: var(--color-ink);
+  padding: 0 13px;
+  border-radius: 8px;
+  background-color: var(--color-ink);
   color: var(--color-ink-contrast);
   font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
   transition:
-    background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .bento-card__cta:hover {
-  background: var(--color-accent);
+  background-color: var(--color-accent);
   color: var(--color-accent-contrast);
 }
 
-.bento-card__arrow {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.82em;
-  line-height: 1;
-  transition: transform 180ms var(--ease-out);
-}
-
-.bento-card__cta:hover .bento-card__arrow {
-  transform: translateX(2px);
-}
-
 .bento-card__repo {
-  position: relative;
-  z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
   height: 36px;
   padding: 0 11px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 9px;
-  background: transparent;
+  border-radius: 8px;
   color: var(--color-text-secondary);
   font-size: 0.74rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
   transition:
-    border-color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .bento-card__repo:hover {
   border-color: var(--color-ink);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
   color: var(--color-text-primary);
 }
 
-.bento-card__repo-arrow {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.8em;
-  line-height: 1;
-  transition: transform 180ms var(--ease-out);
+/* 极窄屏（<360）压缩读数主值，保证 3 列不互相挤压 */
+@media (max-width: 359px) {
+  .bento-stat__num {
+    font-size: 0.94rem;
+  }
+
+  .bento-stat__unit {
+    font-size: 0.58rem;
+  }
 }
 
-.bento-card__repo:hover .bento-card__repo-arrow {
-  transform: translate(1.5px, -1.5px);
+/* 减弱动效：关掉位移过渡，聚光 / 展开机制仍照常执行 */
+@media (prefers-reduced-motion: reduce) {
+  .bento-card,
+  .bento-card__frame,
+  .bento-card__cta,
+  .bento-card__repo,
+  .bento-card__lab {
+    transition: none;
+  }
 }
 
-.bento-card__lab {
-  position: relative;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 11px;
-  border: 1px solid var(--color-accent-border);
-  border-radius: 9px;
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
-  font-size: 0.74rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition:
-    border-color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
-}
-
-.bento-card__lab:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-}
-
-.bento-card__lab-arrow {
-  display: inline-block;
-  line-height: 1;
-  transition: transform 180ms var(--ease-out);
-}
-
-.bento-card__lab:hover .bento-card__lab-arrow {
-  transform: rotate(180deg);
-}
-
-.bento-card__cta:focus-visible,
-.bento-card__repo:focus-visible,
-.bento-card__lab:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
-/* ============================================================
-   响应式：<640 单列 / 640–899 双列 / ≥900 十二列 bento
-   ============================================================ */
-@media (max-width: 639px) {
-  .pg-head {
-    align-items: flex-start;
+/* 打印：完整态双列卡片，压成黑白可读（全站 header/footer 由全局打印规则隐藏） */
+@media print {
+  .project-gallery {
+    padding-top: 0;
   }
 
   .pg-head__seal {
-    display: none;
+    border-color: #666 !important;
+    background: transparent !important;
+    color: #111 !important;
   }
 
-  .pg-controls__meta {
-    white-space: normal;
+  .pg-eyebrow,
+  .pg-eyebrow .section-num,
+  .pg-lede {
+    color: #111 !important;
   }
-}
 
-@media (min-width: 640px) {
   .bento-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: 10px;
   }
 
   .bento-card {
-    --card-pad: 22px;
+    border-color: #999 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    break-inside: avoid;
   }
 
-  /* 默认（all）：featured 与 interactive 通栏，adaptive / love 各占一列 */
-  .bento-cell--jiangnan-travel,
-  .bento-cell--interactive-quiz-system {
-    grid-column: 1 / -1;
+  .bento-card.is-evidence {
+    border-color: #111 !important;
+    box-shadow: none !important;
   }
 
-  /* 纵向卡：媒体在上；底部操作贴底 */
-  .bento-card--adaptive-quiz-system .bento-card__inner,
-  .bento-card--love-letter .bento-card__inner {
-    grid-template-rows: auto auto 1fr auto;
+  .bento-card__case,
+  .bento-card__link,
+  .bento-card__value,
+  .bento-stat__value,
+  .bento-stat__unit {
+    color: #111 !important;
   }
 
-  /* featured：左文右图 */
-  .bento-card--jiangnan-travel .bento-card__inner {
-    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-    grid-template-areas:
-      'lead media'
-      'details media'
-      'foot media';
-    grid-template-rows: auto 1fr auto;
-    gap: 16px 24px;
-  }
-
-  /* interactive：左图右文（与 featured 反向） */
-  .bento-card--interactive-quiz-system .bento-card__inner {
-    grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
-    grid-template-areas:
-      'media lead'
-      'media details'
-      'media foot';
-    grid-template-rows: auto 1fr auto;
-    gap: 14px 24px;
-  }
-
-  .bento-card--jiangnan-travel .bento-card__media,
-  .bento-card--interactive-quiz-system .bento-card__media {
-    align-self: start;
-  }
-
-  /* 筛选后：布局收敛为整齐双列，全部纵向（媒体在上） */
-  .bento-grid.is-filtered .bento-cell {
-    grid-column: span 1;
-  }
-
-  .bento-grid.is-filtered .bento-card__inner {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'lead'
-      'media'
-      'details'
-      'foot';
-    grid-template-rows: auto auto 1fr auto;
-    gap: 15px;
-  }
-
-  /* 筛选后只剩 1 张：通栏并改为左图右文，避免手机画框被拉成宽幅 */
-  .bento-grid.is-single .bento-cell {
-    grid-column: 1 / -1;
-  }
-
-  .bento-grid.is-single .bento-card__inner {
-    grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
-    grid-template-areas:
-      'media lead'
-      'media details'
-      'media foot';
-    grid-template-rows: auto 1fr auto;
-    gap: 16px 24px;
-  }
-
-  .bento-grid.is-single .bento-card__media {
-    align-self: start;
-  }
-}
-
-@media (min-width: 900px) {
-  .bento-grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 20px;
-  }
-
-  .bento-cell--jiangnan-travel {
-    grid-column: 1 / -1;
-  }
-
-  .bento-cell--adaptive-quiz-system {
-    grid-column: span 7;
-  }
-
-  .bento-cell--love-letter {
-    grid-column: span 5;
-  }
-
-  .bento-cell--interactive-quiz-system {
-    grid-column: 1 / -1;
-  }
-
-  .bento-card--jiangnan-travel .bento-card__inner {
-    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-    gap: 18px 28px;
-  }
-
-  .bento-card__inner {
-    gap: 16px;
-  }
-
-  .bento-grid.is-filtered {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .bento-grid.is-single {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* 筛选后：清除默认 bento 跨列（jiangnan / interactive 通栏、adaptive 7 / love 5），
-     让 2 卡整齐并排、单卡通栏，避免在 2 列 / 1 列网格里生成隐式轨道 */
-  .bento-grid.is-filtered .bento-cell {
-    grid-column: span 1;
-  }
-
-  .bento-grid.is-single .bento-cell {
-    grid-column: 1 / -1;
-  }
-
-  .bento-grid.is-single .bento-card__inner {
-    grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
-    grid-template-areas:
-      'media lead'
-      'media details'
-      'media foot';
-    grid-template-rows: auto 1fr auto;
-    gap: 18px 28px;
-  }
-}
-
-@media (max-width: 380px) {
-  .bento-card {
-    --card-pad: 16px;
+  .bento-card__frame {
+    border-color: #999 !important;
+    background: #fff !important;
   }
 
   .bento-card__evidence {
-    top: 7px;
-    right: 7px;
-    max-width: calc(100% - 14px);
+    border: 1px solid #111;
+    background: #fff !important;
+    color: #111 !important;
+    box-shadow: none !important;
   }
 
-}
+  .bento-card__cta {
+    border: 1px solid #111;
+    background: #fff !important;
+    color: #111 !important;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .bento-card,
-  .bento-card::before,
-  .bento-card__link,
-  .bento-card__frame,
-  .bento-card__cta,
-  .bento-card__arrow,
   .bento-card__repo,
-  .bento-card__repo-arrow,
-  .bento-card__lab,
-  .bento-card__lab-arrow {
-    transition: none;
+  .bento-card__lab {
+    border-color: #111 !important;
+    background: #fff !important;
+    color: #111 !important;
   }
-
-  .bento-card__lab:hover .bento-card__lab-arrow {
-    transform: none;
-  }
-
 }
 </style>

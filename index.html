@@ -1,137 +1,30 @@
-<!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3efe8" />
-
-    <title>赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI</title>
-    <meta
-      name="description"
-      content="赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。"
-    />
-
-    <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://lai-portfolio-xi.vercel.app/" />
-
-    <!-- 防主题闪烁：无本地记录时默认浅纸白（升级 key 为 site-theme 避免残留旧版 dark 缓存） -->
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('site-theme')
-          var mode = 'light'
-          if (stored === 'light' || stored === 'dark' || stored === 'system') {
-            mode = stored
-          }
-          var resolved = mode
-          if (mode === 'system') {
-            resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-          }
-          document.documentElement.setAttribute('data-theme', resolved)
-          var themeColor = document.querySelector('meta[name="theme-color"]')
-          if (themeColor) {
-            themeColor.setAttribute('content', resolved === 'dark' ? '#131311' : '#f3efe8')
-          }
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'light')
-          var fallbackThemeColor = document.querySelector('meta[name="theme-color"]')
-          if (fallbackThemeColor) {
-            fallbackThemeColor.setAttribute('content', '#f3efe8')
-          }
-        }
-      })()
-    </script>
-
-    <!-- 防速审态闪动：?mode=brief 优先，其次 localStorage site-brief（'1' / 'true'）；规则与 useBriefMode 一致 -->
-    <script>
-      (function () {
-        var brief = false
-        try {
-          var requested = new URLSearchParams(window.location.search).get('mode')
-          if (requested !== null) {
-            brief = requested.trim().toLowerCase() === 'brief'
-          } else {
-            var stored = localStorage.getItem('site-brief')
-            brief = stored === '1' || stored === 'true'
-          }
-        } catch (e) {
-          brief = false
-        }
-        document.documentElement.setAttribute('data-brief', brief ? 'true' : 'false')
-      })()
-    </script>
-
-    <link
-      rel="preload"
-      href="/fonts/geist-sans-600.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/fonts/geist-sans-500.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/fonts/geist-sans-400.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/fonts/geist-mono-400.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-
-    <meta property="og:title" content="赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI" />
-    <meta
-      property="og:description"
-      content="赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。"
-    />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="zh_CN" />
-    <meta property="og:url" content="https://lai-portfolio-xi.vercel.app/" />
-    <meta property="og:site_name" content="赖睿轩" />
-    <meta property="og:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI" />
-    <meta
-      name="twitter:description"
-      content="赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。"
-    />
-    <meta name="twitter:image" content="https://lai-portfolio-xi.vercel.app/og-image.png" />
-
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "赖睿轩",
-        "alumniOf": {
-          "@type": "CollegeOrUniversity",
-          "name": "南昌大学"
-        },
-        "description": "南昌大学软件工程本科（2027 届），方向 Java 后端 / 全栈 / AI 应用。",
-        "jobTitle": "Java 后端 / 全栈 / AI 应用开发",
-        "knowsAbout": ["Java 后端", "并发与事务一致性", "全栈开发", "AI 工程护栏", "离线沙箱安全"],
-        "url": "https://lai-portfolio-xi.vercel.app/",
-        "sameAs": ["https://github.com/l535304334"],
-        "email": "mailto:535304334@qq.com"
-      }
-    </script>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="软件工程作品集：系统实现、质量验证、AI 应用工作流与数字化运营。每个项目给出公开版本、证据与适用边界。">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f7f7f2">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="赖睿轩 · 工程作品集｜精选工程作品">
+  <meta property="og:description" content="公开版本、可核证据、明确边界。">
+  <meta property="og:url" content="https://lai-portfolio-xi.vercel.app/">
+  <meta property="og:image" content="https://lai-portfolio-xi.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="赖睿轩 · 工程作品集">
+  <meta name="twitter:description" content="公开版本、可核证据、明确边界。">
+  <meta name="twitter:image" content="https://lai-portfolio-xi.vercel.app/og-image.png">
+  <link rel="canonical" href="https://lai-portfolio-xi.vercel.app/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>赖睿轩 · 工程作品集｜精选工程作品</title>
+  <style>.boot{margin:12vh auto 0;max-width:520px;padding:24px;font:16px/1.7 system-ui,sans-serif;color:#263e36}.boot a{color:#1b5b4d;text-underline-offset:4px}</style>
+</head>
+<body>
+  <div id="app"><main class="boot"><p id="boot-status" role="status">正在加载公开作品集。</p><p>如果页面未能打开，可以直接 <a href="https://github.com/l535304334/lai-portfolio">查看 GitHub 作品集仓库</a>。</p><noscript>浏览器需启用 JavaScript 才能使用作品案卷导航。</noscript></main></div>
+  <script>window.addEventListener('error',function(event){var status=document.getElementById('boot-status');if(status&&(event.target===window||event.target.tagName==='SCRIPT'))status.textContent='公开作品集暂未能加载。';},true);</script>
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>

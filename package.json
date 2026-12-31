@@ -1,31 +1,26 @@
 {
   "name": "lai-portfolio",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "private": true,
   "type": "module",
-  "description": "赖睿轩 — Tactile Blueprint · 30 秒零疲劳精密实证台（2027 届春招 · Java 后端 / 全栈 / AI）",
+  "description": "赖睿轩 · 可核验的工程作品集",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "preview": "vite preview",
-    "test": "node release-gate-v8.mjs",
-    "gate": "node release-gate-v8.mjs",
+    "test": "node release-gate.mjs",
+    "gate": "node release-gate.mjs",
     "og": "node generate-og-image.mjs"
   },
   "dependencies": {
-    "lucide-vue-next": "^0.460.0",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
-    "@types/markdown-it": "^14.1.2",
     "@types/node": "^22.10.0",
     "@vitejs/plugin-vue": "^5.2.1",
-    "gray-matter": "^4.0.3",
-    "markdown-it": "^14.3.0",
     "playwright": "^1.48.0",
-    "shiki": "^4.3.1",
     "typescript": "~5.6.3",
     "vite": "^6.0.7",
     "vue-tsc": "^2.1.10"

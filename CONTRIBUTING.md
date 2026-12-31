@@ -1,21 +1,7 @@
-# Contributing
+# 维护与贡献
 
-这是一个**个人技术成长档案**（作品集），不是社区协作项目。
-
-## 外部访客
-
-- 欢迎通过 GitHub Issue 反馈：内容事实错误、链接失效、渲染/无障碍问题
-- **不接受外部 Pull Request**（仓库内容代表个人陈述，需保持单一作者性）
-- 引用与使用限制见 [LICENSE](LICENSE)
-
-## 维护者与 AI 协作者
-
-变更流程（唯一路径）：
-
-1. 读 [HANDOFF.md](HANDOFF.md)（快照 + 三条红线）
-2. 按 [docs/development.md](docs/development.md) 开发；内容改动查 [docs/content-model.md](docs/content-model.md)；视觉改动查 [docs/design-system.md](docs/design-system.md)
-3. 验证：`npm run typecheck` → `npm run build` →（发布前）`npm test`
-4. Commit `<type>: <description>`；文档随行为同步（ARCHITECTURE / content-model / CHANGELOG）
-5. push / tag 仅由仓库所有者执行
-
-AI 协作的完整约束（权威优先级、冲突暂停协议、隐私红线）：[AI_RULES.md](AI_RULES.md)。
+1. 修改项目事实前，核实公开仓库可访问性和精确 SHA；同时检查数据许可、适用边界与链接。
+2. 只发布经确认的公开资料，不新增个人联系方式、学号、真实业务/学习数据、私密截图、秘密配置或未获发布许可的项目。
+3. 保持首页精选 3–5 项，每条证据可追溯；不把合成指标当真实表现。
+4. 执行 `npm run typecheck`、`npm run build`、`npm test`，人工复查窄屏与宽屏截图。
+5. 正常提交与快进发布，保留版本历史；未经确认不改变现有部署域或隐私设置。

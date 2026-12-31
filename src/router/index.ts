@@ -1,125 +1,67 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import type { RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHistory, type RouteLocationNormalizedLoaded } from 'vue-router'
+import { getProject, retiredSlugs, siteName, siteOrigin } from '@/data/projects'
+import Home from '@/pages/Home.vue'
+import ProjectDetail from '@/pages/ProjectDetail.vue'
+import About from '@/pages/About.vue'
+import Resume from '@/pages/Resume.vue'
+import NotFound from '@/pages/NotFound.vue'
 
-const SITE_ORIGIN = 'https://lai-portfolio-xi.vercel.app'
-const DEFAULT_TITLE = '赖睿轩 · 2027 春招 · Java 后端 / 全栈 / AI'
-const DEFAULT_DESC =
-  '赖睿轩（南昌大学 2027 届）。并发锁序、单事务一致性、3s AI 熔断与离线沙箱——30 秒速览，源码可验。'
-
-function setMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
-  let tag = document.querySelector(`meta[${attrName}="${attrValue}"]`)
-  if (!tag) {
-    tag = document.createElement('meta')
-    tag.setAttribute(attrName, attrValue)
-    document.head.appendChild(tag)
-  }
-  tag.setAttribute('content', content)
-}
-
-function setCanonicalLink(href: string) {
-  let link = document.querySelector('link[rel="canonical"]')
-  if (!link) {
-    link = document.createElement('link')
-    link.setAttribute('rel', 'canonical')
-    document.head.appendChild(link)
-  }
-  link.setAttribute('href', href)
-}
-
-const routes: RouteRecordRaw[] = [
-  {
-    path: '/',
-    name: 'home',
-    component: () => import('@/pages/Home.vue'),
-    meta: {
-      description: DEFAULT_DESC,
-    },
-  },
-  {
-    path: '/projects/:slug',
-    name: 'project',
-    component: () => import('@/pages/ProjectDetail.vue'),
-    meta: {
-      title: '项目案例',
-      description: '工程案卷：10 秒裁决、核心难点、源码蓝图、分层架构、面试追问与已知边界。',
-    },
-  },
-  {
-    path: '/ai-engineering',
-    name: 'ai-engineering',
-    component: () => import('@/pages/AiEngineering.vue'),
-    meta: {
-      title: 'AI 护栏与开源',
-      description: '开源 Agent Skills 与可控 AI 落地：8 模式状态机、越界注入联动、治理矩阵与可复现评估。',
-    },
-  },
-  {
-    path: '/resume',
-    name: 'resume',
-    component: () => import('@/pages/Resume.vue'),
-    meta: {
-      title: '在线简历',
-      description: '赖睿轩 · 2027 春招在线简历 · Java 后端 / 全栈 / AI，支持 30s 骨架与 A4 打印导出 PDF。',
-    },
-  },
-  {
-    path: '/about',
-    name: 'about',
-    component: () => import('@/pages/About.vue'),
-    meta: {
-      title: '演进与联系',
-      description: '赖睿轩的工程演进与原则：Git Diff 时间轴、真实取舍与联系方式。证据先于主张。',
-    },
-  },
-  // 旧版路由平滑重定向（兼容外链与历史书签）
-  { path: '/ai-practice', redirect: '/ai-engineering' },
-  { path: '/skills', redirect: '/#stack' },
-  { path: '/interview', redirect: '/#projects' },
-  { path: '/projects/exam-system', redirect: '/projects/interactive-quiz-system' },
-  {
-    path: '/:pathMatch(.*)*',
-    name: 'not-found',
-    component: () => import('@/pages/NotFound.vue'),
-    meta: {
-      title: '页面未找到',
-      description: '页面不存在。返回首页看四个真实交付，或按 ⌘/Ctrl K 检索机制词。',
-    },
-  },
-]
-
-const router = createRouter({
+export const router = createRouter({
   history: createWebHistory(),
-  routes,
-  scrollBehavior(to, _from, savedPosition) {
-    if (savedPosition) return savedPosition
-    // drill-back 期间由 useViewTransition 在快照前把原卡片滚回视口，
-    // 这里跳过路由默认滚动，避免把刚定位好的卡片又拉回页面顶部。
-    if (
-      typeof document !== 'undefined' &&
-      document.documentElement.dataset.vtType === 'drill-back'
-    ) {
-      return false
-    }
-    if (to.hash) return { el: to.hash, behavior: 'smooth' }
-    return { top: 0 }
+  routes: [
+    {path:'/',name:'home',component:Home},
+    {path:'/projects/exam-system', redirect:'/projects/interactive-quiz-system'},
+    {path:'/projects/:slug',name:'project',component:ProjectDetail},
+    {path:'/about',name:'about',component:About},
+    {path:'/resume',name:'resume',component:Resume},
+    {path:'/ai-engineering',redirect:'/projects/academic-report-workflow-skill'},
+    {path:'/ai-practice',redirect:'/projects/academic-report-workflow-skill'},
+    {path:'/skills',redirect:{path:'/about',hash:'#capabilities'}},
+    {path:'/interview',redirect:{path:'/',hash:'#projects'}},
+    {path:'/:pathMatch(.*)*',name:'not-found',component:NotFound},
+  ],
+  scrollBehavior(to, _from, saved) {
+    if(saved) return saved
+    if(to.hash === '#projects' || to.hash === '#capabilities') return {el:to.hash, top:16}
+    return {top:0}
   },
 })
-
-router.afterEach((to) => {
-  const title = to.meta.title as string | undefined
-  const pageTitle = title ? `${title} — 赖睿轩` : DEFAULT_TITLE
-  document.title = pageTitle
-
-  const description = (to.meta.description as string | undefined) ?? DEFAULT_DESC
-  const canonicalUrl = `${SITE_ORIGIN}${to.path === '/' ? '/' : to.path}`
-
-  setMetaTag('name', 'description', description)
-  setCanonicalLink(canonicalUrl)
-  setMetaTag('property', 'og:title', pageTitle)
-  setMetaTag('property', 'og:description', description)
-  setMetaTag('property', 'og:url', canonicalUrl)
-  setMetaTag('name', 'twitter:title', pageTitle)
-  setMetaTag('name', 'twitter:description', description)
+// Existing public book­marks from the retired workbench and technology strip.
+router.beforeEach(to=>{
+  if(to.path==='/'&&to.hash==='#stack') return {path:'/about',hash:'#capabilities',replace:true}
+  if(to.path==='/'&&to.hash==='#workbench') return {path:'/',hash:'#projects',replace:true}
+  if(to.path==='/about'&&to.hash==='#contact') return {path:'/about',replace:true}
 })
-
+function meta(name: string, value: string, property = false) {
+  const attr = property?'property':'name'
+  let item=document.head.querySelector<HTMLMetaElement>('meta['+attr+'="'+name+'"]')
+  if(!item){item=document.createElement('meta');item.setAttribute(attr,name);document.head.append(item)}
+  item.content=value
+}
+function setCanonical(url: string|null) {
+  let link=document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  if(!url){link?.remove();return}
+  if(!link){link=document.createElement('link');link.rel='canonical';document.head.append(link)}
+  link.href=url
+}
+function titleAndDescription(route: RouteLocationNormalizedLoaded) {
+  const project=route.name==='project'?getProject(String(route.params.slug??'')):undefined
+  if(project) return {title:project.title,description:project.strap,good:true}
+  if(route.name==='project') return {title:retiredSlugs.has(String(route.params.slug))?'案卷已退役':'未找到项目',description:'返回当前精选的可核验公开作品。',good:false}
+  if(route.name==='home') return {title:'精选工程作品',description:'软件工程作品集：系统实现、质量验证、AI 应用工作流与数字化运营。每个项目给出公开版本、证据与适用边界。',good:true}
+  if(route.name==='about') return {title:'能力与方法',description:'以实际工程证据说明三个职业方向与工作方法。',good:true}
+  if(route.name==='resume') return {title:'公开能力简表',description:'可打印的、基于公开工程证据的能力概览。',good:true}
+  return {title:'页面未找到',description:'返回作品集首页查看当前有效入口。',good:false}
+}
+router.afterEach(to=>{
+  const info=titleAndDescription(to)
+  const title=siteName+'｜'+info.title
+  document.title=title
+  meta('description',info.description)
+  meta('robots',info.good?'index, follow':'noindex, follow')
+  const canonical=info.good?siteOrigin+to.path:null
+  setCanonical(canonical)
+  meta('og:title',title,true);meta('og:description',info.description,true);meta('og:url',canonical??siteOrigin,true)
+  meta('twitter:title',title);meta('twitter:description',info.description)
+})
 export default router
